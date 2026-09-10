@@ -1,0 +1,266 @@
+:root {
+  color-scheme: dark;
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  color: #eff6f7;
+  background: #20282f;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+#journey {
+  height: 420vh;
+}
+#stage {
+  height: 100svh;
+  position: sticky;
+  top: 0;
+  overflow: hidden;
+}
+#viewport {
+  position: absolute;
+  inset: 0;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+header {
+  position: absolute;
+  left: 32px;
+  right: 32px;
+  top: max(28px, env(safe-area-inset-top));
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  pointer-events: none;
+}
+header a {
+  pointer-events: auto;
+  color: #b9d9d2;
+  font-size: 14px;
+  text-decoration: none;
+  padding: 10px;
+}
+h1 {
+  font-size: clamp(23px, 3vw, 38px);
+  font-weight: 550;
+  letter-spacing: -0.04em;
+  margin: 8px 0;
+}
+.eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  color: #86b8ab;
+}
+#panel {
+  position: absolute;
+  top: 145px;
+  left: 32px;
+  width: 270px;
+  padding: 18px;
+  border: 1px solid #ffffff15;
+  background: #172128ed;
+  border-radius: 16px;
+  font-size: 14px;
+  max-height: calc(100svh - 260px);
+  overflow: auto;
+}
+p {
+  line-height: 1.5;
+  margin: 12px 0;
+}
+.secondary {
+  color: #afbec4;
+  font-size: 13px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.modes {
+  display: flex;
+  gap: 6px;
+}
+button,
+select {
+  font: inherit;
+  color: inherit;
+  background: #2c3c44;
+  border: 1px solid #69828b45;
+  border-radius: 8px;
+  padding: 10px;
+  cursor: pointer;
+  min-height: 40px;
+}
+button[aria-pressed="true"] {
+  background: #b2e6d2;
+  color: #183a30;
+}
+button:hover {
+  filter: brightness(1.15);
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 2px solid #b2e6d2;
+  outline-offset: 3px;
+}
+.actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.actions button {
+  font-size: 13px;
+}
+details {
+  border-top: 1px solid #ffffff18;
+  padding-top: 12px;
+  margin-top: 14px;
+}
+summary {
+  cursor: pointer;
+  padding: 3px 0;
+}
+details label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+  gap: 10px;
+}
+input[type="range"] {
+  accent-color: #b2e6d2;
+  max-width: 145px;
+}
+input[type="color"] {
+  width: 52px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+}
+footer {
+  position: absolute;
+  left: calc(50% - 160px);
+  bottom: max(20px, env(safe-area-inset-bottom));
+  width: 320px;
+}
+footer > div {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+footer #progress {
+  max-width: none;
+  width: 100%;
+  margin: 12px 0 0;
+}
+footer p {
+  font-size: 12px;
+  text-align: center;
+  color: #98abb4;
+  margin: 8px 0;
+}
+#loading {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  transform: translateX(-50%);
+  background: #14212be8;
+  border-radius: 12px;
+  padding: 20px;
+  max-width: 80%;
+  z-index: 4;
+}
+#loading[hidden] {
+  display: none;
+}
+@media (max-width: 700px) {
+  header {
+    left: 18px;
+    right: 12px;
+    top: max(16px, env(safe-area-inset-top));
+  }
+  header a {
+    font-size: 13px;
+  }
+  h1 {
+    font-size: 24px;
+  }
+  .eyebrow {
+    font-size: 11px;
+  }
+  #panel {
+    top: auto;
+    bottom: 96px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: 31svh;
+    padding: 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    background: #172128f5;
+  }
+  #panel p {
+    margin: 0;
+  }
+  #hint {
+    font-size: 12px;
+    align-self: center;
+  }
+  #panel .secondary {
+    grid-column: 1/-1;
+    font-size: 12px;
+  }
+  #panel details {
+    grid-column: 1/-1;
+    margin: 0;
+    padding: 8px 0 0;
+  }
+  #panel .actions {
+    margin: 0;
+    justify-content: end;
+    align-items: center;
+  }
+  .actions button {
+    font-size: 12px;
+    padding: 7px;
+    min-height: 36px;
+  }
+  .row {
+    font-size: 13px;
+  }
+  .row select {
+    max-width: 130px;
+    min-height: 36px;
+    padding: 6px;
+  }
+  footer {
+    width: calc(100% - 40px);
+    left: 20px;
+    bottom: max(15px, env(safe-area-inset-bottom));
+  }
+  footer p {
+    font-size: 11px;
+  }
+  .modes button {
+    padding: 8px;
+    min-height: 36px;
+  }
+}
