@@ -18,7 +18,7 @@ Clone Gamer-Assets beside Gamer. Use LFS's selective fetch to download only the 
 ```sh
 git lfs install
 GIT_LFS_SKIP_SMUDGE=1 gh repo clone nyc-design/Gamer-Assets ../Gamer-Assets
-GIT_LFS_SKIP_SMUDGE=1 git -C ../Gamer-Assets checkout 5c3e067c7e34ba39d8c7ea3ecf4f0d0ebce0c037
+GIT_LFS_SKIP_SMUDGE=1 git -C ../Gamer-Assets checkout 292948ea82b37fb9839bd617f1bad0f729699efe
 git -C ../Gamer-Assets lfs pull --include='material-examples/gba_translucent_emerald.glb,final-models/game-boy-advance/boxes/gameboyadvance_box/gameboyadvance_box.glb,final-models/game-boy-advance/manuals/gameboyadvance_manual/gameboyadvance_manual.glb'
 cd proof-of-concepts/model-tester
 npm ci
