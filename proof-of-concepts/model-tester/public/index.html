@@ -1,0 +1,107 @@
+<!doctype html>
+<html>
+  <head>
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta charset="utf-8" />
+    <title>Gamer asset compatibility check</title>
+    <style>
+      body {
+        margin: 0;
+        background: #20282f;
+        color: white;
+        font: 14px system-ui;
+      }
+      canvas {
+        display: block;
+      }
+      #info {
+        position: absolute;
+        top: 16px;
+        left: 20px;
+        background: #182028dc;
+        padding: 16px;
+        border-radius: 10px;
+        max-width: 420px;
+        white-space: pre-line;
+      }
+      #info b {
+        font-size: 18px;
+      }
+      label {
+        display: block;
+        margin-top: 10px;
+      }
+      input {
+        vertical-align: middle;
+      }
+      #status {
+        margin-top: 12px;
+      }
+      @media (max-width: 600px) {
+        #info {
+          font-size: 12px;
+          left: 12px;
+          right: 12px;
+          top: 12px;
+          padding: 12px;
+          max-width: none;
+        }
+        #info b {
+          font-size: 15px;
+        }
+        #status {
+          font-size: 11px;
+        }
+        label {
+          display: inline-block;
+          margin-right: 8px;
+        }
+        input[type="range"] {
+          width: 90px;
+        }
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/three/build/three.module.js",
+          "three/addons/": "/three/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="info">
+      <a
+        href="/unboxing.html"
+        style="color: #b2e6d2; display: block; margin-bottom: 12px"
+        >Scroll to unbox ↗</a
+      ><b>Actual GLB · Three.js compatibility check</b
+      ><label
+        >Shell color <input id="color" type="color" value="#0bb56d" /></label
+      ><label
+        >Translucency
+        <input
+          id="trans"
+          type="range"
+          min="0"
+          max="1"
+          step=".01"
+          value=".96" /></label
+      ><label
+        >Metallic
+        <input id="metal" type="range" min="0" max="1" step=".01" value="0"
+      /></label>
+      <div id="status">Loading detailed GBA…</div>
+      <small
+        >Lower translucency adds frosting and blurs the board.<br />Drag to
+        rotate. Two fingers to pan on touch. Live frame intervals are a quick
+        check, not a full benchmark.</small
+      >
+    </div>
+    <script type="module" src="/material-viewer.js"></script>
+  </body>
+</html>
