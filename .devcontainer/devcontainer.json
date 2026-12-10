@@ -5,9 +5,7 @@
   "customizations": {
     "vscode": {
       "settings": {
-        "workbench.colorTheme": "Default Dark Modern",
-        "typescript.preferences.quoteStyle": "double",
-        "python.defaultInterpreterPath": "/usr/local/bin/python"
+        "workbench.colorTheme": "Solarized Moon"
       }
     }
   },
