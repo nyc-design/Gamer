@@ -45,9 +45,3 @@ services
 
 ```
 
-## User Flow 1
-```mermaid
-
- 
-```
-
