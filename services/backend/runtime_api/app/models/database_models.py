@@ -1,0 +1,165 @@
+"""MongoDB documents owned by the Runtime API: emulators and tools.
+
+RomM keeps its emulators in config.yml, because its streaming containers come
+with the emulators already installed (docs/romm-reference.md). Gamer has to
+deliver each emulator to the runtime host through the session WebDAV, built for
+the host's OS and CPU, so emulators and tools are database records with packages.
+What RomM's config does carry is reused here: capabilities per platform
+(handler/streaming/capabilities.py), the libretro core per platform, and the
+display label.
+
+The session WebDAV exposes a chosen release as /emulators/<emulator>/<version>/
+or /tools/<tool>/<version>/, holding the package for the session's runtime host.
+
+Collections:
+    emulators  Emulator
+    tools      Tool
+The command queue's model comes with the Runtime Route's endpoint contracts.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+# --- shared types ---
+
+HostOS = Literal["windows", "macos", "linux"]
+HostArch = Literal["x86_64", "arm64"]
+
+# "run_from_cache": a single executable or AppImage that runs straight from the
+# rclone cache after a script reads it fully. "extract": an archive that a script
+# pre-caches, extracts to local disk, and then drops from the cache with
+# vfs/forget, which suits packages of many small files.
+PackageInstall = Literal["run_from_cache", "extract"]
+
+# How a save travels, as Sigil packs it (RomM SaveShape). Mirrors the Saves API's type.
+SaveShape = Literal["single", "multi", "folder"]
+
+
+class MongoDocument(BaseModel):
+    """A stored document whose `id` is MongoDB's `_id`."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    id: str = Field(alias="_id")
+    created_at: datetime
+    updated_at: datetime
+
+
+class ReleasePackage(BaseModel):
+    """A release built for one OS and CPU, held by the Storage API."""
+
+    os: HostOS
+    arch: HostArch
+    storage_file_id: str
+    size_bytes: int
+    sha256: str
+    install: PackageInstall
+    # What to run, relative to the package root or the extracted directory,
+    # e.g. "melonDS.exe" or "Azahar.app/Contents/MacOS/azahar".
+    executable: str
+
+
+class Release(BaseModel):
+    """One version of an emulator or tool, with a package per host it supports."""
+
+    version: str
+    released_at: datetime | None = None
+    packages: list[ReleasePackage]
+
+
+# --- emulators ---
+
+
+class FirmwareRequirement(BaseModel):
+    """A BIOS, firmware or key file that an emulator needs for a platform.
+
+    The user provides these files; the session WebDAV serves them under
+    /firmware/<platform>/. RomM verifies firmware by hash the same way
+    (models/firmware.py, is_verified).
+    """
+
+    file_name: str
+    # Hashes of known-good dumps. A user file matching none is still served, but flagged as unverified.
+    known_sha1: list[str] = []
+    required: bool = True
+
+
+class EmulatorCapabilities(BaseModel):
+    """What an emulator can do for one platform (RomM: PlatformCapabilities)."""
+
+    save_shape: SaveShape
+    # Saves live on a memory card shared by every game (a Saves API slot with scope "emulator").
+    uses_memory_card: bool = False
+    max_state_slots: int = 0
+    has_autosave: bool = False
+    supports_disc_swap: bool = False
+    # Whether the emulator closes its save file after writing. rclone uploads a
+    # file only after close, so an emulator that keeps its save open uploads
+    # nothing until it exits (docs/runtime-architecture.md, Saves).
+    closes_saves_after_write: bool
+    # The emulator draws two screens, as the DS and 3DS do.
+    dual_screen: bool = False
+
+
+class PlatformSupport(BaseModel):
+    """One platform an emulator runs, and how."""
+
+    # A universal platform slug shared with the Library, Games and Saves APIs, e.g. "nds".
+    platform: str
+    # The libretro core for this platform, when the emulator is RetroArch.
+    core: str | None = None
+    capabilities: EmulatorCapabilities
+    firmware: list[FirmwareRequirement] = []
+
+
+class Emulator(MongoDocument):
+    """An emulator Gamer can deliver to runtime hosts. `id` is its slug, e.g. "melonds"."""
+
+    name: str
+    homepage: str | None = None
+    platforms: list[PlatformSupport]
+    releases: list[Release]
+    # The release a new session gets unless the user picks another one.
+    default_version: str
+    # The emulator's name in Sigil, when Sigil knows its save layout.
+    sigil_emulator: str | None = None
+    # The format of the config files that the Configurations Route generates.
+    config_format: Literal["ini", "json", "xml", "yaml", "toml", "cfg"]
+    is_enabled: bool = True
+
+
+# --- tools ---
+
+# When a tool runs relative to the emulator.
+# "before_launch": prepares something and exits, e.g. applies a patch.
+# "wraps_emulator": changes how the emulator process starts, e.g. libfaketime
+# through LD_PRELOAD or DYLD_INSERT_LIBRARIES.
+# "alongside": its own process for the length of the session, e.g. an overlay.
+ToolTiming = Literal["before_launch", "wraps_emulator", "alongside"]
+
+
+class Tool(MongoDocument):
+    """Something that runs with the emulator during a session. `id` is its slug, e.g. "timekeeper".
+
+    RomM has no general tool concept. Its nearest features are ROM patching,
+    shaders and RetroAchievements login, which Gamer would model as tools.
+    """
+
+    name: str
+    description: str
+    timing: ToolTiming
+    # Empty for a tool that the command scripts implement without a package.
+    releases: list[Release] = []
+    default_version: str | None = None
+    host_os: list[HostOS]
+    # Empty means every emulator or every platform.
+    emulators: list[str] = []
+    platforms: list[str] = []
+    # JSON Schema for the options the user sets in Tools Selection. For example,
+    # timekeeper's options choose whether to use the save slot's fake time.
+    options_schema: dict[str, Any] = {}
+    is_enabled: bool = True

@@ -3,6 +3,8 @@ model {
         route EmulatorRoute {
             title 'Emulator Route'
             description 'Lists the emulators and versions that can run the selected games, with a package for each OS and architecture a runtime host can have. The chosen package is what the session WebDAV exposes under /emulators.'
+
+            -> Database.RuntimeDatabase.Emulators 'reads emulators'
         }
     }
 }

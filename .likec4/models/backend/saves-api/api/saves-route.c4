@@ -2,7 +2,12 @@ model {
     extend Backend.SavesAPI {
         route SavesRoute {
             title 'Saves Route'
-            description 'Lists, creates and renames save slots for the Save Selection step. At session start it checks out the chosen slot and takes its lock, so two sessions cannot write the same slot. During play it records each file that the WebDAV Route receives under /saves as a new save version. At session end, after the flush command has confirmed that rclone uploaded everything, it finalizes the save with Sigil into permanent storage and releases the lock.'
+            description 'Lists, creates and renames save slots for the Save Selection step. At session start it checks out the chosen slot and takes its lock, so two sessions cannot write the same slot. During play it records each file that the WebDAV Route receives under /saves as a working file of the checkout. At session end, after the flush command has confirmed that rclone uploaded everything, it finalizes the working files with Sigil into one new save version and releases the lock. If a checkout lease expires because a runtime died, it finalizes what was uploaded.'
+
+            -> Database.SavesDatabase.SaveSlots 'reads and updates slots, checkouts'
+            -> Database.SavesDatabase.SaveVersions 'reads and writes versions'
+            -> Database.SavesDatabase.SaveWorkingFiles 'records and finalizes working files'
+            -> Backend.StorageAPI.FilesRoute 'stores save files'
         }
     }
 }

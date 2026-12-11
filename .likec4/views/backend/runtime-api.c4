@@ -6,6 +6,7 @@ views {
 
         include Backend.RuntimeAPI, Backend.RuntimeAPI.*
         include * -> Backend.RuntimeAPI.*, Backend.RuntimeAPI.* -> *
+        include Database.RuntimeDatabase, Database.RuntimeDatabase.*
     }
 
 }
