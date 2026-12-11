@@ -18,19 +18,19 @@ form when Sigil defines one for the platform. When a session checks a slot out,
 the WebDAV Route serves the unit unpacked into the layout the session's
 emulator expects, so a neutral save follows the user from one emulator to another.
 
-A version is either an in-game save or an emulator save state (SaveKind). Both
-are ways to hold one playthrough's progress, so a slot has one current version
-of either kind, and a session loads exactly that version. If it is a state, the
-launch script starts the emulator from it; otherwise the emulator boots the game
-and reads the save. This differs from RomM, which keeps states in a bank beside
-each save.
+A slot holds either in-game saves or emulator save states, fixed when the slot
+is created (SaveKind), and every version of the slot is that kind. A session
+loads the slot's current version: a save slot boots the game, which reads the
+save, and a state slot starts the emulator from the state. Finalizing considers
+only files of the slot's kind, so the session can never switch the slot to the
+other kind. This differs from RomM, which keeps states in a bank beside each save.
 
-At session end the kind that was written last wins. A user who loads a state,
-plays, and then saves in game ends with a save version as the slot's current,
-and one who saves a state after their last in-game save ends with a state
-version. The configure script points the emulator's state directory at states/
-inside the slot directory, so the Saves API tells state files from save files by
-their path, and if several state files were written it keeps the newest.
+The configure script points the emulator's state directory at states/ inside
+the slot directory, so the Saves API tells the two kinds apart by path. Files of
+the other kind are still accepted as working files during the session, so the
+user can turn one into a new slot from the web app while playing. Finalizing
+deletes the ones the user did not keep. When a state slot's session wrote
+several state files, the newest is the new version.
 
 Collections:
     save_slots          SaveSlot
@@ -69,6 +69,7 @@ SaveFormat = Literal["neutral", "native"]
 # again, which copies it as a new version so history stays linear.
 SaveVersionSource = Literal["session", "upload", "restore"]
 
+# What a slot holds, fixed for its lifetime.
 # "save": the game's own save data, written when the player saves in game.
 # "state": an emulator snapshot of the whole machine. It loads only in the
 # emulator that wrote it, usually the same version, so Sigil never converts it.
@@ -144,6 +145,7 @@ class SaveSlot(MongoDocument):
 
     user_id: str
     scope: SaveScope
+    kind: SaveKind
     name: str
     # Set when scope is "game".
     game_id: str | None = None
@@ -153,9 +155,9 @@ class SaveSlot(MongoDocument):
     # A universal platform slug shared with the Library and Games APIs, as RomM
     # names platforms (utils/platform_slugs.py), e.g. "nds", "ngc", "switch".
     platform: str
-    # Required when scope is "emulator". For a game slot, the emulator that wrote
-    # the current version, so Session Builder can warn before switching, and
-    # refuse a different emulator when the current version is a state.
+    # Required when scope is "emulator" or kind is "state"; a state slot can only
+    # be played with this emulator. For a save slot, the emulator that wrote the
+    # current version, so Session Builder can warn before switching.
     emulator: str | None = None
     current_version_id: str | None = None
     checkout: SaveCheckout | None = None
@@ -186,16 +188,14 @@ class SaveVersion(MongoDocument):
     emulator_version: str | None = None
     # The libretro core that wrote it, when the emulator is RetroArch.
     core: str | None = None
-    kind: SaveKind
     unit: SaveUnit
     # SHA-256 over the unit's member files (each path and its content, sorted by
     # path), not over the zip's bytes, so two identical saves always match.
     content_digest: str
     # Sigil's hash of a save without its clock (and, on Pokémon carts, its
-    # scratch RAM); None for a state. Finalizing skips a new version when the
-    # parent is the same kind and this hash, or for a state the content_digest,
-    # is unchanged, because the session made no progress. RomM answers
-    # "unchanged" the same way.
+    # scratch RAM); None in a state slot. Finalizing skips a new version when
+    # this hash, or in a state slot the content_digest, equals the parent's,
+    # because the session made no progress. RomM answers "unchanged" the same way.
     identity_hash: str | None = None
     # The slot's clock and the session's play time when this version was made.
     fake_time: FakeTime | None = None
