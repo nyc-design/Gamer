@@ -4,6 +4,8 @@ A cloud-streamed emulator and PC gaming platform. User picks a game in the web a
 
 **Canonical architecture reference**: `ARCHITECTURE.md` — always defer to it for detailed technical decisions. This CLAUDE.md is a working summary for agents.
 
+**Runtime design (2026-12-10)**: `docs/runtime-architecture.md` supersedes the Gamer Agent, Wolf and VM material below and in `ARCHITECTURE.md`. LikeC4: `.likec4/models/runtime.c4` and `.likec4/views/runtime-views.likec4`.
+
 ## Core Flow
 
 1. User logs into web app, browses game library
