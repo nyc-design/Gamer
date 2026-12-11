@@ -6,6 +6,7 @@ views {
 
         include Backend.SavesAPI, Backend.SavesAPI.*
         include * -> Backend.SavesAPI.*, Backend.SavesAPI.* -> *
+        include Database.SavesDatabase, Database.SavesDatabase.*
     }
 
 }

@@ -16,7 +16,7 @@ model {
             description 'Thin, generic command runner with no Gamer business logic. It subscribes to Redis for nudges and also checks for commands on start, on reconnect and every 60 s. It verifies each command\'s signature, runs its script with uv run --script, and forwards the ::progress:: and ::result:: marker lines that the script prints. The result comes from the script, not from the agent supervising processes.'
 
             -[nudge]-> RedisPubSub 'subscribes'
-            -> Backend.RuntimeAPI.RuntimeRoute 'fetches commands, reports markers'
+            -> Backend.RuntimeAPI.RuntimeRoute 'claims commands, reports markers'
             -> Host.Rclone 'runs scripts: mount, cache, flush, unmount'
             -> Host.Emulator 'runs scripts: launch, stop'
             -> Host.Punktfunk 'runs scripts: stream'

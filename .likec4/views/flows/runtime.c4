@@ -9,9 +9,9 @@ views {
         Backend.RuntimeAPI.SessionRoute -> Database.RuntimeDatabase.CommandQueue 'queue a signed command with dependencies'
         Backend.RuntimeAPI.SessionRoute -> RedisPubSub 'publish nudge'
         Host.RuntimeAgent <- RedisPubSub 'nudge (the agent also checks on start, on reconnect and every 60 s)'
-        Host.RuntimeAgent -> Backend.RuntimeAPI.RuntimeRoute 'GET pending commands'
-        Backend.RuntimeAPI.RuntimeRoute -> Database.RuntimeDatabase.CommandQueue 'read released commands'
-        Host.RuntimeAgent <- Backend.RuntimeAPI.RuntimeRoute 'released commands and cancellations'
+        Host.RuntimeAgent -> Backend.RuntimeAPI.RuntimeRoute 'POST claim'
+        Backend.RuntimeAPI.RuntimeRoute -> Database.RuntimeDatabase.CommandQueue 'move released commands to claimed'
+        Host.RuntimeAgent <- Backend.RuntimeAPI.RuntimeRoute 'every command this runtime holds claimed, and cancellations'
         Host.RuntimeAgent -> Host.Rclone 'verify Ed25519 signature, expiry and runtime ID, then uv run --script (example: a cache script)'
         loop 'while the script runs' {
             Host.RuntimeAgent -> Backend.RuntimeAPI.RuntimeRoute 'POST ::progress:: markers'
@@ -27,7 +27,7 @@ views {
 
         Host.Emulator -> Host.Rclone 'write save file into the local cache'
         Host.Rclone -> Backend.RuntimeAPI.WebDAVRoute 'PUT or MOVE under /saves, after close and --vfs-write-back'
-        Backend.RuntimeAPI.WebDAVRoute -> Backend.SavesAPI.SavesRoute 'record save version'
+        Backend.RuntimeAPI.WebDAVRoute -> Backend.SavesAPI.SavesRoute 'record working file of the checkout'
     }
 
     dynamic view flowSessionEnd {
@@ -42,10 +42,10 @@ views {
         Host.RuntimeAgent -> Host.Emulator 'stop'
         Host.RuntimeAgent -> Host.Rclone 'flush: poll rclone rc vfs/stats until uploadsInProgress and uploadsQueued are 0'
         Host.Rclone -> Backend.RuntimeAPI.WebDAVRoute 'last pending save uploads'
-        Backend.RuntimeAPI.WebDAVRoute -> Backend.SavesAPI.SavesRoute 'record save versions'
+        Backend.RuntimeAPI.WebDAVRoute -> Backend.SavesAPI.SavesRoute 'record working files'
         Host.RuntimeAgent -> Backend.RuntimeAPI.RuntimeRoute 'flush result'
         Host.RuntimeAgent -> Host.Rclone 'unmount'
-        Backend.RuntimeAPI.SessionRoute -> Backend.SavesAPI.SavesRoute 'finalize with Sigil, release lock'
+        Backend.RuntimeAPI.SessionRoute -> Backend.SavesAPI.SavesRoute 'finalize working files with Sigil into one save version, release lock'
     }
 
 }

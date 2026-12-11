@@ -11,7 +11,7 @@ Files reach the machine through one rclone mount of a **session WebDAV** that th
 The loop on the machine is:
 
 1. Redis tells the agent that work is waiting, or the agent's periodic check finds it.
-2. The agent fetches the released commands from the Runtime API.
+2. The agent claims its released commands from the Runtime API.
 3. The agent verifies each script's signature and runs it.
 4. The script prints progress and result markers, and the agent forwards them to the Runtime API.
 5. The Runtime API records the result and releases the commands that depended on it.
@@ -48,6 +48,7 @@ Each session sees one directory tree, built by the Runtime API from the session'
 
 ```
 /emulators/<emulator>/<version>/   emulator package for this OS and architecture (read-only)
+/tools/<tool>/<version>/            tool package for this OS and architecture (read-only)
 /games/<game>/                      ROM, disc image or archive (read-only)
 /firmware/<platform>/               user-provided BIOS, firmware and keys (read-only)
 /configs/<emulator>/                generated and user config files (read-write)
@@ -64,7 +65,7 @@ The proposal is that the Runtime API serves the WebDAV, because it already owns 
 | `PROPFIND` on any path | Runtime API, from the session's records |
 | `GET` / `HEAD` on read-only files | Runtime API asks the Storage API for a presigned URL and answers `302` to it |
 | `GET` on configs and saves | Served directly (small files) |
-| `PUT`, `MOVE`, `DELETE`, `MKCOL` under `/saves` | Save API records a new save version |
+| `PUT`, `MOVE`, `DELETE`, `MKCOL` under `/saves` | Save API records a working file of the slot's checkout |
 | `PUT`, `MOVE`, `DELETE`, `MKCOL` under `/configs` | Runtime API stores the user's config change |
 | Writes anywhere else | Refused with `403` |
 
@@ -103,8 +104,8 @@ rclone mount gamer-session: <mountpoint> \
 
 Saves are read and written through `/saves` on the mount, and Sigil runs on the server.
 
-- **During play.** The emulator writes to rclone's local cache, so a slow network never blocks the game. rclone uploads a file once it is closed and has not been touched for `--vfs-write-back`. Each upload reaches the Save API as a new save version. Pending uploads survive an rclone restart because they live in the cache directory.
-- **At session end.** A flush script waits until `rclone rc vfs/stats` reports `uploadsInProgress` and `uploadsQueued` as zero, using `vfs/queue` to report what is still pending. Only then does the Runtime API ask the Save API to finalize the save with Sigil into permanent storage and release the checkout lock.
+- **During play.** The emulator writes to rclone's local cache, so a slow network never blocks the game. rclone uploads a file once it is closed and has not been touched for `--vfs-write-back`. Each upload reaches the Save API as a working file of the slot's checkout, one per path, so a temporary file renamed over the save ends as a single row. Pending uploads survive an rclone restart because they live in the cache directory.
+- **At session end.** A flush script waits until `rclone rc vfs/stats` reports `uploadsInProgress` and `uploadsQueued` as zero, using `vfs/queue` to report what is still pending. Only then does the Runtime API ask the Save API to finalize the save. Finalizing runs Sigil over the working files, makes them one new save version, and releases the checkout lock. If Sigil's clock-free identity hash shows no progress since the parent version, no version is made. If a runtime dies, its checkout lease expires and the Save API finalizes what was uploaded.
 - **Server-side restores.** If the server changes a save during a session, a script runs `rclone rc vfs/refresh` so the machine does not keep a stale directory listing for up to 5 minutes.
 
 rclone uploads on **close**, not on each write. An emulator that keeps its save file open for the whole session would upload nothing until it exits. Each emulator's save behaviour must be checked before it is supported.
@@ -122,10 +123,10 @@ rclone uploads on **close**, not on each write. An emulator that keeps its save 
 The MongoDB command queue in the Runtime API is the source of truth. Redis carries only a nudge, because Redis pub/sub drops messages sent while a subscriber is disconnected.
 
 1. The agent subscribes to its runtime's Redis channel. It also asks the Runtime API for work on startup, after every reconnect, and every 60 seconds.
-2. On a nudge or a check, the agent calls `GET /api/runtimes/{runtime_id}/commands/pending`. The response lists commands released to this runtime and commands whose cancellation was requested.
+2. On a nudge or a check, the agent calls `POST /api/runtimes/{runtime_id}/commands/claim`. The claim moves every released command to claimed in one step. It returns all the commands this runtime holds claimed, plus the commands whose cancellation was requested, so an agent that lost a response gets its work back. An agent that sees a claimed command it is not running, because it restarted, reports the command as lost instead of running it again. This follows RomM's device install queue (see [romm-reference.md](romm-reference.md)).
 3. For each new command, the agent verifies the signature and starts the script. Commands released together run concurrently. Ordering comes from the queue's dependencies, which the server enforces by releasing a command only after the commands it depends on finish.
 4. The agent forwards each marker line to `POST /api/runtimes/{runtime_id}/commands/{command_id}/markers` as it appears.
-5. When the script exits, the agent calls `POST /api/runtimes/{runtime_id}/commands/{command_id}/finished` with the exit code and the end of the log.
+5. When the script exits, the agent calls `POST /api/runtimes/{runtime_id}/commands/{command_id}/finished` with the exit code and the end of the log. A `404` means the command no longer exists, and the agent treats the report as already handled.
 6. For a cancellation, the agent kills the script and all of its child processes, and reports the command as cancelled.
 
 These endpoint paths are proposals. Their Pydantic request and response contracts come next.
@@ -198,7 +199,7 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 
 ### During play
 
-- Each closed save file uploads through the mount. The Save API records a version, and Sigil processes it on the server.
+- Each closed save file uploads through the mount, and the Save API records it as a working file of the checkout.
 - Commands such as a save-state request or a stop request arrive through the same loop.
 
 ### Session end
@@ -208,7 +209,7 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
    1. **stop**: cancel the launch script if it is still running.
    2. **flush**: wait for rclone's upload queue to drain.
    3. **unmount**: unmount the session WebDAV (on Linux, stop the session container).
-3. After the flush command's result arrives, the Runtime API asks the Save API to finalize the save with Sigil and release the checkout lock.
+3. After the flush command's result arrives, the Runtime API asks the Save API to finalize the save. Sigil turns the working files into one save version on the server, and the checkout lock is released.
 
 ## Open questions
 

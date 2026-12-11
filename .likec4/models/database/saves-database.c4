@@ -1,0 +1,23 @@
+model {
+    extend Database {
+        database SavesDatabase {
+            title 'Saves Database'
+            description 'Owned by the Saves API. Modelled on RomM\'s save channels and snapshots: a slot is a playthrough pointing at its current version, and versions are immutable checkpoints. Because a session holds a checkout lock while it plays, versions never branch as they can in RomM. Pydantic models: services/backend/saves_api/app/models/database_models.py.'
+
+            collection SaveSlots {
+                title 'save_slots'
+                description 'One playthrough of one game (scope game, like a RomM channel), or one memory card shared by every game an emulator runs (scope emulator, like a RomM memory card). Fields: user_id, scope, name, game_id, game_file_sha1, platform, emulator, current_version_id, checkout (session_id, runtime_id, base_version_id, expires_at lease), fake_time (epoch, accumulated_seconds), play_time_seconds, last_played_at, is_favorite, labels.'
+            }
+
+            collection SaveVersions {
+                title 'save_versions'
+                description 'Immutable checkpoints of a slot (RomM: snapshots). Fields: slot_id, parent_version_id, source (session, upload or restore), session_id, emulator, emulator_version, core, shape, native_files, neutral_file (Sigil\'s emulator-neutral form), digest, identity_hash (Sigil\'s clock-free hash; an unchanged one means no new version), fake_time, play_time_seconds, is_pinned.'
+            }
+
+            collection SaveWorkingFiles {
+                title 'save_working_files'
+                description 'The latest content of each path written to a checked-out slot during a session, one row per (session_id, path). A WebDAV MOVE becomes a delete of the source and a write of the target. Finalizing turns the rows into one save version with Sigil and deletes them.'
+            }
+        }
+    }
+}
