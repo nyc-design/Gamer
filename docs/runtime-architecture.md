@@ -1,6 +1,6 @@
 # Gamer Runtime architecture
 
-Status: agreed design, 2026-12-10. Nothing here is implemented yet. This document replaces the Gamer Agent, Wolf and VM sections of [ARCHITECTURE.md](../ARCHITECTURE.md). The research behind the execution-environment decision is in [research/runtime-environment-2026-12.md](research/runtime-environment-2026-12.md). The LikeC4 model for this design is `.likec4/models/runtime.c4`, with views in `.likec4/views/runtime-views.likec4`.
+Status: agreed design, 2026-12-10. Nothing here is implemented yet. This document replaces the Gamer Agent, Wolf and VM sections of [ARCHITECTURE.md](../ARCHITECTURE.md). The research behind the execution-environment decision is in [research/runtime-environment-2026-12.md](research/runtime-environment-2026-12.md). The LikeC4 model for this design is the Runtime API in `.likec4/models/backend/runtime-api/` and the host in `.likec4/models/host/runtime-host.c4`, with flows in `.likec4/views/flows/`.
 
 ## Summary
 

@@ -1,0 +1,10 @@
+model {
+    extend Backend.ClientAPI {
+        route LibraryRoute {
+            title 'Library Route'
+            description 'Serves the Library Page and the Game(s) Selection step of the Session Builder: lists the games in the user\'s library. Reads from the Library API.'
+
+            -> Backend.LibraryAPI.LibraryRoute 'reads library'
+        }
+    }
+}

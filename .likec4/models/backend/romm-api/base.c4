@@ -1,0 +1,9 @@
+model {
+    extend Backend {
+        api RommAPI {
+            title 'RomM API'
+            technology 'Python, FastAPI'
+            description 'Integration with RomM, the self-hosted ROM manager. Not part of a mapped flow yet, so it has no routes or relationships.'
+        }
+    }
+}

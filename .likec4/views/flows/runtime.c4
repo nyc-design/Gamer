@@ -1,0 +1,51 @@
+// Runtime flows from docs/runtime-architecture.md: the command loop, save writes, and session end.
+views {
+
+    dynamic view flowCommandLoop {
+        variant sequence
+        title 'Flow: Command loop'
+        description 'How any command reaches a runtime host and how its result comes back. The script produces the result; the agent only forwards its marker lines.'
+
+        Backend.RuntimeAPI.SessionRoute -> Database.RuntimeDatabase.CommandQueue 'queue a signed command with dependencies'
+        Backend.RuntimeAPI.SessionRoute -> RedisPubSub 'publish nudge'
+        Host.RuntimeAgent <- RedisPubSub 'nudge (the agent also checks on start, on reconnect and every 60 s)'
+        Host.RuntimeAgent -> Backend.RuntimeAPI.RuntimeRoute 'GET pending commands'
+        Backend.RuntimeAPI.RuntimeRoute -> Database.RuntimeDatabase.CommandQueue 'read released commands'
+        Host.RuntimeAgent <- Backend.RuntimeAPI.RuntimeRoute 'released commands and cancellations'
+        Host.RuntimeAgent -> Host.Rclone 'verify Ed25519 signature, expiry and runtime ID, then uv run --script (example: a cache script)'
+        loop 'while the script runs' {
+            Host.RuntimeAgent -> Backend.RuntimeAPI.RuntimeRoute 'POST ::progress:: markers'
+        }
+        Host.RuntimeAgent -> Backend.RuntimeAPI.RuntimeRoute 'POST finished: ::result:: marker, exit code, log tail'
+        Backend.RuntimeAPI.RuntimeRoute -> Database.RuntimeDatabase.CommandQueue 'record result, release dependent commands'
+    }
+
+    dynamic view flowSaveWrites {
+        variant sequence
+        title 'Flow: Save writes during play'
+        description 'Saves go through the session WebDAV, so Sigil runs on the server.'
+
+        Host.Emulator -> Host.Rclone 'write save file into the local cache'
+        Host.Rclone -> Backend.RuntimeAPI.WebDAVRoute 'PUT or MOVE under /saves, after close and --vfs-write-back'
+        Backend.RuntimeAPI.WebDAVRoute -> Backend.SavesAPI.SavesRoute 'record save version'
+    }
+
+    dynamic view flowSessionEnd {
+        variant sequence
+        title 'Flow: Session end'
+        description 'Each agent step is a signed command delivered through Flow: Command loop. The save is finalized only after the flush script reports that rclone has uploaded everything.'
+
+        Backend.ClientAPI.RuntimeRoute -> Backend.RuntimeAPI.SessionRoute 'stop session (or the launch script reported emulator exit)'
+        Backend.RuntimeAPI.SessionRoute -> Database.RuntimeDatabase.CommandQueue 'cancel launch; queue stop, flush, unmount' {
+            navigateTo flowCommandLoop
+        }
+        Host.RuntimeAgent -> Host.Emulator 'stop'
+        Host.RuntimeAgent -> Host.Rclone 'flush: poll rclone rc vfs/stats until uploadsInProgress and uploadsQueued are 0'
+        Host.Rclone -> Backend.RuntimeAPI.WebDAVRoute 'last pending save uploads'
+        Backend.RuntimeAPI.WebDAVRoute -> Backend.SavesAPI.SavesRoute 'record save versions'
+        Host.RuntimeAgent -> Backend.RuntimeAPI.RuntimeRoute 'flush result'
+        Host.RuntimeAgent -> Host.Rclone 'unmount'
+        Backend.RuntimeAPI.SessionRoute -> Backend.SavesAPI.SavesRoute 'finalize with Sigil, release lock'
+    }
+
+}

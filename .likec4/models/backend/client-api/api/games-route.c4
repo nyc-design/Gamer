@@ -1,0 +1,10 @@
+model {
+    extend Backend.ClientAPI {
+        route GamesRoute {
+            title 'Games Route'
+            description 'Serves the Game Details Page: one game\'s details and metadata. Reads from the Games API.'
+
+            -> Backend.GamesAPI 'reads game details'
+        }
+    }
+}

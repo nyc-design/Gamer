@@ -1,0 +1,8 @@
+model {
+    extend Backend.RuntimeAPI {
+        route ToolsRoute {
+            title 'Tools Route'
+            description 'Lists the tools a user can add to a session to run alongside the emulator, and records the tools chosen in Tools Selection.'
+        }
+    }
+}
