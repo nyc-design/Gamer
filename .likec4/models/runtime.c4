@@ -1,0 +1,142 @@
+// Gamer Runtime: the agent on each play machine, the session WebDAV, and the command loop.
+// Design: docs/runtime-architecture.md
+
+model {
+
+    ext upstashRedis {
+        title 'Upstash Redis'
+        description 'Carries only nudges that a runtime has work waiting. The command queue in MongoDB is the source of truth.'
+    }
+
+    storage objectStorage {
+        title 'Object storage and file providers'
+        description 'R2, GCS, Google Drive and other providers. Runtimes reach them only through presigned URLs.'
+    }
+
+    extend gamerDatabase {
+        collection runtimeCommands {
+            title 'Runtime Commands'
+            description 'Signed commands per runtime, with dependencies, state, markers and results.'
+        }
+    }
+
+    extend gamerBackend {
+        api RuntimeAPI {
+            title 'Runtime API'
+            technology 'Python, FastAPI'
+            description 'Owns runtimes, sessions and the command queue. Serves each session its WebDAV tree.'
+
+            route SessionsRoute {
+                title 'Sessions Route'
+                description 'Starts and stops sessions, and queues their commands.'
+            }
+
+            route CommandsRoute {
+                title 'Runtime Commands Route'
+                description 'GET pending commands, POST markers, POST finished. Signs every command with Ed25519.'
+            }
+
+            route SessionDavRoute {
+                title 'Session WebDAV Route'
+                description 'PROPFIND from session records. GET on read-only files answers 302 to a presigned URL. Writes under /saves go to the Save API.'
+            }
+        }
+
+        api SaveAPI {
+            title 'Save API'
+            technology 'Python, FastAPI'
+            description 'Save records, versions, checkout locks and Sigil finalization.'
+
+            route SaveVersionsRoute {
+                title 'Save Versions Route'
+                description 'Records each save file written through the session WebDAV as a new version.'
+            }
+
+            route SaveFinalizeRoute {
+                title 'Save Finalize Route'
+                description 'Finalizes a session save with Sigil into permanent storage and releases the checkout lock.'
+            }
+        }
+
+        api StorageAPI {
+            title 'Storage API'
+            technology 'Python, FastAPI'
+            description 'Unified file management across storage providers.'
+
+            route DownloadUrlsRoute {
+                title 'Download URLs Route'
+                description 'Returns presigned download URLs for registered files.'
+            }
+        }
+    }
+
+    extend gamerNode {
+        agent GamerRuntime {
+            title 'Gamer Runtime'
+            technology 'Rust'
+            description 'Generic signed-command runner. Holds no Gamer business logic.'
+
+            function CommandLoop {
+                title 'Command loop'
+                description 'Subscribes to Redis, checks for pending commands on start, reconnect and every 60 s, and reports results.'
+            }
+
+            function ScriptRunner {
+                title 'Script runner'
+                description 'Verifies signatures, runs scripts with uv, forwards marker lines, cancels script process trees.'
+            }
+        }
+
+        script CommandScript {
+            title 'Command script'
+            technology 'Python via uv'
+            description 'One signed script per command. Prints ::progress:: and ::result:: marker lines.'
+        }
+
+        service RcloneMount {
+            title 'rclone mount'
+            technology 'rclone (FUSE, WinFsp, or NFS on macOS)'
+            description 'Mounts the session WebDAV with a full local cache. Uploads closed files after --vfs-write-back.'
+        }
+
+        streamServer Punktfunk {
+            title 'Punktfunk'
+            technology 'Rust'
+            description 'Virtual displays, virtual input, capture, hardware encode and transport.'
+        }
+
+        container Emulator {
+            title 'Emulator or game'
+            description 'Runs from the mount cache, or from a local extracted copy for archived games.'
+        }
+    }
+
+    // Session start and stop
+    gamerBackend.ClientAPI -> gamerBackend.RuntimeAPI.SessionsRoute 'starts and stops sessions'
+    gamerBackend.RuntimeAPI.SessionsRoute -> gamerBackend.SaveAPI.SaveFinalizeRoute 'checks out and finalizes saves'
+    gamerBackend.RuntimeAPI.SessionsRoute -> gamerDatabase.runtimeCommands 'queues commands with dependencies'
+    gamerBackend.RuntimeAPI.SessionsRoute -> upstashRedis 'publishes a nudge'
+
+    // Command loop
+    upstashRedis -> gamerNode.GamerRuntime.CommandLoop 'nudges'
+    gamerNode.GamerRuntime.CommandLoop -> gamerBackend.RuntimeAPI.CommandsRoute 'fetches pending commands, reports markers and results'
+    gamerBackend.RuntimeAPI.CommandsRoute -> gamerDatabase.runtimeCommands 'reads and updates'
+    gamerNode.GamerRuntime.CommandLoop -> gamerNode.GamerRuntime.ScriptRunner 'hands verified commands'
+    gamerNode.GamerRuntime.ScriptRunner -> gamerNode.CommandScript 'runs, reads marker lines, cancels'
+
+    // What scripts do
+    gamerNode.CommandScript -> gamerNode.RcloneMount 'mounts, pre-caches, flushes, refreshes'
+    gamerNode.CommandScript -> gamerNode.Punktfunk 'prepares the stream session'
+    gamerNode.CommandScript -> gamerNode.Emulator 'launches and waits for exit'
+
+    // Files
+    gamerNode.Emulator -> gamerNode.RcloneMount 'reads games, writes saves'
+    gamerNode.RcloneMount -> gamerBackend.RuntimeAPI.SessionDavRoute 'WebDAV: PROPFIND, GET, PUT, MOVE, DELETE, MKCOL'
+    gamerNode.RcloneMount -> objectStorage 'follows 302 redirects with byte ranges'
+    gamerBackend.RuntimeAPI.SessionDavRoute -> gamerBackend.StorageAPI.DownloadUrlsRoute 'gets presigned URLs'
+    gamerBackend.RuntimeAPI.SessionDavRoute -> gamerBackend.SaveAPI.SaveVersionsRoute 'forwards save writes'
+    gamerBackend.StorageAPI.DownloadUrlsRoute -> objectStorage 'presigns'
+
+    // Streaming
+    gamerNode.Punktfunk -> gamerNode.Emulator 'captures display, injects input'
+}

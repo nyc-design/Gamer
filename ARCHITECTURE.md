@@ -1,5 +1,7 @@
 # Gamer Streaming Architecture — v3
 
+> **Superseded in part (2026-12-10).** The runtime design in [docs/runtime-architecture.md](docs/runtime-architecture.md) replaces this document's Gamer Agent, Wolf, VM, session-manifest and rclone sections. Runtimes now run natively on Windows and macOS and in containers on Linux, stream with Punktfunk, and receive files through a per-session WebDAV.
+
 ## Summary
 
 Cloud-streamed emulator and PC gaming platform. User picks a game in the web app, we spin up a GPU VM, launch the emulator/Steam in a Docker container via Wolf (Games on Whales), and stream video to the user's browser via moonlight-web-stream (v1) or MoQ (v2). Dual-screen emulators (DS/3DS) stream to two separate browser clients with client-side crop. ROMs live in Cloudflare R2 (zero egress fees); saves, configs, firmware, and Steam files live in GCS. A FastAPI agent on each VM orchestrates setup, and a main server handles metadata, session lifecycle, and VM management.
