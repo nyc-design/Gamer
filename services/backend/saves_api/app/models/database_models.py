@@ -12,6 +12,14 @@ file that rclone uploads is recorded as a working file of the checkout. At
 session end, after the flush command confirms that rclone uploaded everything,
 finalizing runs Sigil over the working files and turns them into one version.
 
+Every version stores its save as one Sigil unit. Sigil packs a save that spans
+several files or a folder into one zip, and stores it in the emulator-neutral
+form when Sigil defines one for the platform. When a session checks a slot out,
+the WebDAV Route serves the unit unpacked into the layout the session's
+emulator expects, so a neutral save follows the user from one emulator to another.
+
+Save states are not modelled yet.
+
 Collections:
     save_slots          SaveSlot
     save_versions       SaveVersion
@@ -37,9 +45,11 @@ SaveScope = Literal["game", "emulator"]
 # files, or a whole directory.
 SaveShape = Literal["single", "multi", "folder"]
 
-# "save": in-game save data. "state": an emulator save state, which only the same
-# emulator (and usually the same version) can load.
-SaveFileKind = Literal["save", "state"]
+# "neutral": Sigil's emulator-independent form, defined for cartridge-style
+# platforms such as GB, GBA, N64, DS and Saturn, e.g. "save.sram" plus "clock.rtc".
+# "native": the files exactly as the emulator wrote them, for platforms with no
+# neutral form, e.g. a PS2 memory card or a Switch save folder (RomM SaveFormat).
+SaveFormat = Literal["neutral", "native"]
 
 # "session": finalized from a session's working files. "upload": the user
 # uploaded it in the web app. "restore": the user made an older version current
@@ -57,14 +67,15 @@ class MongoDocument(BaseModel):
     updated_at: datetime
 
 
-class StoredFile(BaseModel):
-    """One file held by the Storage API, as a save version or working file refers to it."""
+class SaveUnit(BaseModel):
+    """A save as Sigil packs it: one file, or one zip holding several files or a folder."""
 
-    # Path inside the slot directory, e.g. "pokemon-black.sav" or "states/slot1.ss0".
-    path: str
-    kind: SaveFileKind = "save"
+    format: SaveFormat
+    shape: SaveShape
     storage_file_id: str
     size_bytes: int
+    # Hash of the stored bytes, to check the download. Two zips of the same save
+    # can differ in timestamps, so version comparisons use content_digest instead.
     sha256: str
 
 
@@ -86,12 +97,16 @@ class SaveCheckout(BaseModel):
     alive. RomM bounds container claims the same way (HOLD_CEILING_SECONDS), so a
     crashed runtime cannot hold a slot forever. When a lease expires, the working
     files are finalized as they are and the lock is released.
+
+    The version the session started from is the slot's current_version_id. A
+    checkout refuses every other write to the slot, including uploads and
+    restores in the web app, so the current version cannot move until this
+    session finalizes. Finalizing records it as the new version's parent, so a
+    failed or bad session can always be undone by restoring that parent.
     """
 
     session_id: str
     runtime_id: str
-    # The version the session started from; finalizing records it as the parent.
-    base_version_id: str | None
     checked_out_at: datetime
     expires_at: datetime
 
@@ -101,6 +116,9 @@ class SaveCheckout(BaseModel):
 
 class SaveSlot(MongoDocument):
     """One playthrough, or one shared memory card (RomM: Channel or MemoryCard).
+
+    A session checks out its game slot, and also the emulator slot when the
+    emulator keeps saves on a memory card shared by every game.
 
     Unique: (user_id, game_id, name) when scope is "game", and
     (user_id, emulator, name) when scope is "emulator".
@@ -125,10 +143,10 @@ class SaveSlot(MongoDocument):
     fake_time: FakeTime | None = None
     play_time_seconds: int = 0
     last_played_at: datetime | None = None
-    # Owner-only annotations, as in RomM: favourites sort first, and labels tell
+    # Owner-only annotations, as in RomM: favourites sort first, and tags tell
     # runs apart where a name and a date cannot (a route, a seed, a challenge).
     is_favorite: bool = False
-    labels: list[str] = []
+    tags: list[str] = []
 
 
 # --- save_versions ---
@@ -149,14 +167,10 @@ class SaveVersion(MongoDocument):
     emulator_version: str | None = None
     # The libretro core that wrote it, when the emulator is RetroArch.
     core: str | None = None
-    shape: SaveShape | None = None
-    # The files exactly as the emulator wrote them.
-    native_files: list[StoredFile]
-    # Sigil's emulator-neutral form of the save, which any emulator Sigil knows
-    # can be given. None when Sigil has no rule for the platform.
-    neutral_file: StoredFile | None = None
-    # SHA-256 over every native file, sorted by path.
-    digest: str
+    unit: SaveUnit
+    # SHA-256 over the unit's member files (each path and its content, sorted by
+    # path), not over the zip's bytes, so two identical saves always match.
+    content_digest: str
     # Sigil's hash of the save without its clock (and, on Pokémon carts, its
     # scratch RAM). Finalizing skips a new version when it equals the parent's,
     # because the session made no progress. RomM answers "unchanged" the same way.
@@ -186,7 +200,6 @@ class SaveWorkingFile(MongoDocument):
     slot_id: str
     session_id: str
     path: str
-    kind: SaveFileKind = "save"
     # None when the latest operation on the path was a delete.
     storage_file_id: str | None
     size_bytes: int = 0
