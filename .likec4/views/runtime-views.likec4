@@ -1,0 +1,90 @@
+// Views for the Gamer Runtime design (docs/runtime-architecture.md).
+
+views {
+
+    view runtimeComponents {
+        title 'Runtime / Components'
+        description 'A play machine, the session WebDAV and the command loop.'
+
+        include
+            gamerNode.*,
+            gamerNode.GamerRuntime.*,
+            gamerBackend.RuntimeAPI.*,
+            gamerBackend.SaveAPI.*,
+            gamerBackend.StorageAPI.*,
+            gamerBackend.ClientAPI,
+            gamerDatabase.runtimeCommands,
+            upstashRedis,
+            objectStorage
+        exclude gamerNode.OblivionAgent, gamerNode.OblivionTool, gamerNode.SetupScripts
+    }
+
+    dynamic view runtimeCommandLoop {
+        variant sequence
+        title 'Flow / Command loop'
+        description 'How any command reaches a runtime and how its result comes back.'
+
+        gamerBackend.RuntimeAPI.SessionsRoute -> gamerDatabase.runtimeCommands 'queues a signed command with dependencies'
+        gamerBackend.RuntimeAPI.SessionsRoute -> upstashRedis 'publishes a nudge'
+        upstashRedis -> gamerNode.GamerRuntime.CommandLoop 'nudge (also: check on start, reconnect, every 60 s)'
+        gamerNode.GamerRuntime.CommandLoop -> gamerBackend.RuntimeAPI.CommandsRoute 'GET pending commands'
+        gamerNode.GamerRuntime.CommandLoop <- gamerBackend.RuntimeAPI.CommandsRoute 'released commands and cancellations'
+        gamerNode.GamerRuntime.CommandLoop -> gamerNode.GamerRuntime.ScriptRunner 'verify Ed25519 signature, expiry, runtime ID'
+        gamerNode.GamerRuntime.ScriptRunner -> gamerNode.CommandScript 'uv run --script'
+        loop 'while the script runs' {
+            gamerNode.GamerRuntime.ScriptRunner <- gamerNode.CommandScript '::progress:: marker line'
+            gamerNode.GamerRuntime.ScriptRunner -> gamerBackend.RuntimeAPI.CommandsRoute 'POST markers'
+        }
+        gamerNode.GamerRuntime.ScriptRunner <- gamerNode.CommandScript '::result:: marker line, then exit'
+        gamerNode.GamerRuntime.ScriptRunner -> gamerBackend.RuntimeAPI.CommandsRoute 'POST finished: result, exit code, log tail'
+        gamerBackend.RuntimeAPI.CommandsRoute -> gamerDatabase.runtimeCommands 'records result, releases dependent commands'
+    }
+
+    dynamic view runtimeSessionStart {
+        variant sequence
+        title 'Flow / Session start'
+        description 'Each script step below is one command delivered through Flow / Command loop.'
+
+        gamerBackend.ClientAPI -> gamerBackend.RuntimeAPI.SessionsRoute 'start session'
+        gamerBackend.RuntimeAPI.SessionsRoute -> gamerBackend.SaveAPI.SaveFinalizeRoute 'check out save slot'
+        gamerBackend.RuntimeAPI.SessionsRoute -> gamerDatabase.runtimeCommands 'queue mount, cache, configure, stream, launch' {
+            navigateTo runtimeCommandLoop
+        }
+        gamerNode.CommandScript -> gamerNode.RcloneMount 'mount: rclone mount (nfsmount on macOS) of the session WebDAV'
+        gamerNode.RcloneMount -> gamerBackend.RuntimeAPI.SessionDavRoute 'PROPFIND session tree'
+        gamerNode.CommandScript -> gamerNode.RcloneMount 'cache: read emulator and game files fully'
+        gamerNode.RcloneMount -> gamerBackend.RuntimeAPI.SessionDavRoute 'GET file'
+        gamerBackend.RuntimeAPI.SessionDavRoute -> gamerBackend.StorageAPI.DownloadUrlsRoute 'presigned URL'
+        gamerNode.RcloneMount <- gamerBackend.RuntimeAPI.SessionDavRoute '302 to presigned URL'
+        gamerNode.RcloneMount -> objectStorage 'GET with Range, bytes stored in the VFS cache'
+        gamerNode.CommandScript -> gamerNode.RcloneMount 'configure: write generated configs to /configs'
+        gamerNode.CommandScript -> gamerNode.Punktfunk 'stream: prepare session'
+        gamerNode.CommandScript -> gamerNode.Emulator 'launch: start and wait for exit'
+        gamerNode.Punktfunk -> gamerNode.Emulator 'capture display, inject input'
+    }
+
+    dynamic view runtimeSessionPlay {
+        variant sequence
+        title 'Flow / Save writes during play'
+
+        gamerNode.Emulator -> gamerNode.RcloneMount 'write save file into the local cache'
+        gamerNode.RcloneMount -> gamerBackend.RuntimeAPI.SessionDavRoute 'PUT or MOVE under /saves, after close + --vfs-write-back'
+        gamerBackend.RuntimeAPI.SessionDavRoute -> gamerBackend.SaveAPI.SaveVersionsRoute 'record save version'
+    }
+
+    dynamic view runtimeSessionEnd {
+        variant sequence
+        title 'Flow / Session end'
+        description 'Each script step below is one command delivered through Flow / Command loop.'
+
+        gamerBackend.ClientAPI -> gamerBackend.RuntimeAPI.SessionsRoute 'stop session (or launch script reported emulator exit)'
+        gamerBackend.RuntimeAPI.SessionsRoute -> gamerDatabase.runtimeCommands 'cancel launch; queue flush, unmount' {
+            navigateTo runtimeCommandLoop
+        }
+        gamerNode.CommandScript -> gamerNode.RcloneMount 'flush: poll rclone rc vfs/stats until uploadsInProgress and uploadsQueued are 0'
+        gamerNode.RcloneMount -> gamerBackend.RuntimeAPI.SessionDavRoute 'last pending save uploads'
+        gamerBackend.RuntimeAPI.SessionDavRoute -> gamerBackend.SaveAPI.SaveVersionsRoute 'record save versions'
+        gamerNode.CommandScript -> gamerNode.RcloneMount 'unmount'
+        gamerBackend.RuntimeAPI.SessionsRoute -> gamerBackend.SaveAPI.SaveFinalizeRoute 'after flush result: finalize with Sigil, release lock'
+    }
+}
