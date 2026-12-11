@@ -1,36 +1,43 @@
+// Top-level systems. Children live in models/<system>/, one API per folder under models/backend/.
+// Flows these elements follow: docs/user-flows.md. Runtime design: docs/runtime-architecture.md.
 
 model {
     actor user {
         title 'User'
-        description 'End user playing games via browser or native Moonlight client'
-
-        -> gamerFrontend.AndroidApp
-        -> gamerFrontend.iOSApp
-        -> gamerFrontend.WebApp
+        description 'Builds a session in the web app, then plays the streamed game from a Punktfunk client.'
     }
 
-    system gamerFrontend {
+    system Frontend {
         title 'Gamer Frontend'
-        description ''
+        description 'Client applications. Today only the web app.'
     }
 
-    system gamerBackend {
+    system Backend {
         title 'Gamer Backend'
         technology 'Python'
-        description ''
+        description 'The Client API that the frontend calls, and the internal APIs behind it.'
     }
 
-    system gamerNode {
-        title 'Gamer Node'
-        description ''
+    system Host {
+        title 'Runtime Host'
+        description 'A machine that plays games: a Linux PC or cloud GPU VM (a container per session), or a Windows or macOS machine (native). It runs the Runtime Agent, rclone, the emulator and Punktfunk.'
     }
 
-    storage gamerDatabase {
+    system Database {
         title 'Gamer Database'
-        description ''
+        technology 'MongoDB'
+        description 'Per-API databases. Only the collections that the mapped flows touch are modelled so far.'
     }
 
-    user -> gamerFrontend 'User accesses frontend'
-    gamerFrontend -> gamerBackend 'Frontend communicates with backend'
-    gamerBackend -> gamerNode 'Backend communicates with node'
+    external RedisPubSub {
+        title 'Redis Pub/Sub'
+        technology 'Upstash Redis'
+        description 'Tells a Runtime Agent that commands are waiting. Carries no command data: a missed nudge only delays work until the agent\'s next check, because the Command Queue is the source of truth.'
+        icon tech:redis
+    }
+
+    external ObjectStorage {
+        title 'Object Storage / Providers'
+        description 'R2, GCS, Google Drive and the other providers that hold emulators, games, firmware and saves. Runtime hosts reach them only through presigned URLs, so file bytes never pass through the backend.'
+    }
 }

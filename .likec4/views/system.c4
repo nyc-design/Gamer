@@ -1,0 +1,42 @@
+// Structural views. Per-API views: views/backend/. Flows: views/flows/.
+views {
+
+    view index {
+        title '1. System Context'
+        description 'User, the four Gamer systems, and the two external services.'
+
+        include user, Frontend, Backend, Host, Database, RedisPubSub, ObjectStorage
+    }
+
+    view frontend of Frontend.WebApp {
+        title '2. Frontend'
+        description 'Pages and Session Builder steps, and the Client API routes each one calls.'
+
+        include user
+        include Frontend.WebApp.*, Frontend.WebApp.SessionBuilder.*
+        include Backend.ClientAPI.*
+    }
+
+    view backend of Backend {
+        title '2. Backend'
+        description 'The Client API, the internal APIs behind it, and what they call.'
+
+        include Backend.*, Database.*, RedisPubSub, ObjectStorage, Host
+    }
+
+    view host of Host {
+        title '2. Runtime Host'
+        description 'The programs on a machine that plays games, and the routes and services they reach.'
+
+        include user, Host.*, RedisPubSub, ObjectStorage
+        include Backend.RuntimeAPI.RuntimeRoute, Backend.RuntimeAPI.WebDAVRoute
+    }
+
+    view data of Database {
+        title '2. Data'
+        description 'Databases and the collections the mapped flows touch.'
+
+        include Database.**
+    }
+
+}

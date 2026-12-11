@@ -1,0 +1,13 @@
+model {
+    extend Backend.RuntimeAPI {
+        route WebDAVRoute {
+            title 'WebDAV Route'
+            description 'Serves each session one WebDAV tree: /emulators, /games, /firmware, /configs, /saves and /scripts, authorised by a short-lived bearer token scoped to the session. PROPFIND is answered from the session\'s records. GET on read-only files answers 302 to a presigned URL from the Storage API, so file bytes go straight from the provider to rclone. Writes under /saves go to the Saves API as new save versions, writes under /configs go to the Configurations Route, and writes anywhere else are refused with 403.'
+
+            -> Backend.StorageAPI.FilesRoute 'gets presigned URLs'
+            -> Backend.SavesAPI.SavesRoute 'records save writes'
+            -> Backend.LibraryAPI.LibraryRoute 'resolves game files'
+            -> Backend.RuntimeAPI.ConfigurationsRoute 'stores config writes'
+        }
+    }
+}

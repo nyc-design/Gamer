@@ -1,0 +1,13 @@
+model {
+    extend Database {
+        database RuntimeDatabase {
+            title 'Runtime Database'
+            description 'Owned by the Runtime API.'
+
+            collection CommandQueue {
+                title 'Command Queue'
+                description 'Signed commands per runtime, each with its dependencies, state, progress markers and result. A command is released to the agent only when the commands it depends on have succeeded. Redis nudges are hints; this collection is the source of truth.'
+            }
+        }
+    }
+}

@@ -1,0 +1,8 @@
+model {
+    extend Backend.LibraryAPI {
+        route LibraryRoute {
+            title 'Library Route'
+            description 'Lists and manages the games in a user\'s library. The Client API reads it for the Library Page and Game(s) Selection. The Runtime API WebDAV Route reads it to resolve which game files a session\'s /games entries point to.'
+        }
+    }
+}

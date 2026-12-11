@@ -1,0 +1,11 @@
+views {
+
+    view clientApi of Backend.ClientAPI {
+        title 'API: Client API'
+        description 'Backend-for-frontend routes and the frontend pages and internal routes they connect.'
+
+        include Backend.ClientAPI, Backend.ClientAPI.*
+        include * -> Backend.ClientAPI.*, Backend.ClientAPI.* -> *
+    }
+
+}

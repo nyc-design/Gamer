@@ -1,0 +1,8 @@
+model {
+    extend Backend.SavesAPI {
+        route SavesRoute {
+            title 'Saves Route'
+            description 'Lists, creates and renames save slots for the Save Selection step. At session start it checks out the chosen slot and takes its lock, so two sessions cannot write the same slot. During play it records each file that the WebDAV Route receives under /saves as a new save version. At session end, after the flush command has confirmed that rclone uploaded everything, it finalizes the save with Sigil into permanent storage and releases the lock.'
+        }
+    }
+}

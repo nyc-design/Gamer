@@ -1,0 +1,86 @@
+// Session start, following docs/user-flows.md: the overview is User Flow 1 and the detail is the Session Start Flow.
+views {
+
+    dynamic view flowSessionStart {
+        title 'Flow: Session start overview'
+        description 'From the library to a running stream, at API level (User Flow 1 in docs/user-flows.md). Open the Session Builder step for the route-level detail in two parts, build and launch.'
+
+        user -> Frontend.WebApp.LibraryPage 'browses library'
+        Frontend.WebApp.LibraryPage -> Backend.ClientAPI 'lists library'
+        Backend.ClientAPI -> Backend.LibraryAPI 'reads library'
+        Frontend.WebApp.LibraryPage -> Frontend.WebApp.GameDetailsPage 'opens game'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI 'gets game details'
+        Backend.ClientAPI -> Backend.GamesAPI 'reads game details'
+        Frontend.WebApp.GameDetailsPage -> Frontend.WebApp.SessionBuilder 'builds session'
+        Frontend.WebApp.SessionBuilder -> Backend.ClientAPI 'session choices, launch' {
+            navigateTo flowSessionBuild
+        }
+        Backend.ClientAPI -> Backend.SavesAPI 'lists save slots'
+        Backend.ClientAPI -> Backend.RuntimeAPI 'starts session'
+        Backend.RuntimeAPI -> Backend.SavesAPI 'checks out save'
+        Backend.RuntimeAPI -> RedisPubSub 'publishes nudge'
+        Host -> Backend.RuntimeAPI 'fetches commands, mounts session WebDAV'
+        Backend.RuntimeAPI -> Backend.StorageAPI 'gets presigned URLs'
+        Backend.StorageAPI -> Backend.CredentialsAPI 'gets provider credentials'
+        Host -> ObjectStorage 'downloads file bytes'
+        user -> Host 'plays the stream'
+    }
+
+    dynamic view flowSessionBuild {
+        title 'Flow: Session start part 1, build'
+        description 'Route-level Session Builder half of the Session Start Flow in docs/user-flows.md: which Client API route each step calls, and which internal route serves it. Session Launch continues in Flow: Session start part 2, launch.'
+
+        Frontend.WebApp.SessionBuilder.GameSelection -> Backend.ClientAPI.LibraryRoute 'lists games'
+        Backend.ClientAPI.LibraryRoute -> Backend.LibraryAPI.LibraryRoute 'reads library'
+        Frontend.WebApp.SessionBuilder.SaveSelection -> Backend.ClientAPI.SavesRoute 'lists save slots'
+        Backend.ClientAPI.SavesRoute -> Backend.SavesAPI.SavesRoute 'lists save slots'
+        Frontend.WebApp.SessionBuilder.EmulatorSelection -> Backend.ClientAPI.RuntimeRoute 'lists emulators'
+        Backend.ClientAPI.RuntimeRoute -> Backend.RuntimeAPI.EmulatorRoute 'lists emulators'
+        Frontend.WebApp.SessionBuilder.RuntimeSelection -> Backend.ClientAPI.RuntimeRoute 'lists runtimes'
+        Backend.ClientAPI.RuntimeRoute -> Backend.RuntimeAPI.SessionRoute 'lists runtimes'
+        Frontend.WebApp.SessionBuilder.ToolsSelection -> Backend.ClientAPI.RuntimeRoute 'lists tools'
+        Backend.ClientAPI.RuntimeRoute -> Backend.RuntimeAPI.ToolsRoute 'lists tools'
+        Frontend.WebApp.SessionBuilder.ControllerMapping -> Backend.ClientAPI.RuntimeRoute 'saves controller mapping'
+        Frontend.WebApp.SessionBuilder.SessionConfigurations -> Backend.ClientAPI.RuntimeRoute 'saves configurations'
+        Backend.ClientAPI.RuntimeRoute -> Backend.RuntimeAPI.ConfigurationsRoute 'saves mapping and configurations'
+        Frontend.WebApp.SessionBuilder.SessionLaunch -> Backend.ClientAPI.RuntimeRoute 'launch' {
+            navigateTo flowSessionLaunch
+        }
+    }
+
+    dynamic view flowSessionLaunch {
+        variant sequence
+        title 'Flow: Session start part 2, launch'
+        description 'Route-level launch half of the Session Start Flow in docs/user-flows.md, from Session Launch to the stream. Each agent step is a signed command delivered through Flow: Command loop.'
+
+        Frontend.WebApp.SessionBuilder.SessionLaunch -> Backend.ClientAPI.RuntimeRoute 'launch'
+        Backend.ClientAPI.RuntimeRoute -> Backend.RuntimeAPI.SessionRoute 'start session'
+        Backend.RuntimeAPI.SessionRoute -> Backend.SavesAPI.SavesRoute 'check out save slot, take lock'
+        Backend.RuntimeAPI.SessionRoute -> Database.RuntimeDatabase.CommandQueue 'queue mount, cache, configure, stream, launch' {
+            navigateTo flowCommandLoop
+        }
+        Backend.RuntimeAPI.SessionRoute -> RedisPubSub 'publish nudge'
+        Host.RuntimeAgent <- RedisPubSub 'nudge'
+        Host.RuntimeAgent -> Backend.RuntimeAPI.RuntimeRoute 'fetch released commands'
+        Backend.RuntimeAPI.RuntimeRoute -> Database.RuntimeDatabase.CommandQueue 'read pending commands'
+        Host.RuntimeAgent -> Host.Rclone 'mount: rclone mount (nfsmount on macOS) of the session WebDAV'
+        Host.Rclone -> Backend.RuntimeAPI.WebDAVRoute 'PROPFIND session tree'
+        Backend.RuntimeAPI.WebDAVRoute -> Backend.LibraryAPI.LibraryRoute 'resolve game files'
+        Host.RuntimeAgent -> Host.Rclone 'cache: read emulator and game files fully'
+        Host.Rclone -> Backend.RuntimeAPI.WebDAVRoute 'GET file'
+        Backend.RuntimeAPI.WebDAVRoute -> Backend.StorageAPI.FilesRoute 'presigned URL'
+        Backend.StorageAPI.FilesRoute -> Backend.CredentialsAPI 'provider credentials'
+        Host.Rclone <- Backend.RuntimeAPI.WebDAVRoute '302 to presigned URL'
+        Host.Rclone -> ObjectStorage 'GET with Range, bytes kept in the VFS cache'
+        Host.RuntimeAgent -> Host.Rclone 'configure: write generated configs to /configs'
+        Host.Rclone -> Backend.RuntimeAPI.WebDAVRoute 'PUT under /configs'
+        Backend.RuntimeAPI.WebDAVRoute -> Backend.RuntimeAPI.ConfigurationsRoute 'store config files'
+        Host.RuntimeAgent -> Host.Punktfunk 'stream: prepare virtual display and input'
+        Host.RuntimeAgent -> Host.Emulator 'launch: start and wait for exit'
+        Host.Emulator -> Host.Rclone 'read games from the cache'
+        Host.Punktfunk -> Host.Emulator 'capture, input'
+        Host.RuntimeAgent -> Backend.RuntimeAPI.RuntimeRoute 'progress and result markers from each script'
+        user -> Host.Punktfunk 'stream'
+    }
+
+}

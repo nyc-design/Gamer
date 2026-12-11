@@ -1,0 +1,10 @@
+model {
+    extend Backend.RuntimeAPI {
+        route RuntimeRoute {
+            title 'Runtime Route'
+            description 'The agent-facing route. A Runtime Agent fetches its released commands here, each signed with Ed25519 over the command ID, runtime ID, script SHA-256 and expiry. While a script runs, the agent posts the script\'s progress markers here, and when it exits, the result marker, exit code and log tail. Recording a result releases the commands that depended on it.'
+
+            -> Database.RuntimeDatabase.CommandQueue 'pending commands, results'
+        }
+    }
+}

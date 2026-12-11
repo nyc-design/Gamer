@@ -1,9 +1,9 @@
 model {
-    extend gamerBackend {
+    extend Backend {
         api ClientAPI {
-            title 'Gamer Client API'
-            technology 'Python'
-            description ''
+            title 'Client API'
+            technology 'Python, FastAPI'
+            description 'Backend-for-frontend. The only API the web app calls. Each route serves one area of the frontend and forwards to the internal API that owns the data, so the internal APIs never face the browser. Route-to-API relationships are defined on the routes.'
         }
     }
 }

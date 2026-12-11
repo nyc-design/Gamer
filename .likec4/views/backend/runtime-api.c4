@@ -1,0 +1,11 @@
+views {
+
+    view runtimeApi of Backend.RuntimeAPI {
+        title 'API: Runtime API'
+        description 'Client-facing session routes, the agent-facing Runtime Route, and the session WebDAV.'
+
+        include Backend.RuntimeAPI, Backend.RuntimeAPI.*
+        include * -> Backend.RuntimeAPI.*, Backend.RuntimeAPI.* -> *
+    }
+
+}

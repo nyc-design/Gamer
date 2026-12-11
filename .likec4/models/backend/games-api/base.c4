@@ -1,0 +1,9 @@
+model {
+    extend Backend {
+        api GamesAPI {
+            title 'Games API'
+            technology 'Python, FastAPI'
+            description 'Game records and metadata, shown on the Game Details Page. Its routes are not mapped yet.'
+        }
+    }
+}
