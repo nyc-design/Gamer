@@ -6,6 +6,8 @@ A cloud-streamed emulator and PC gaming platform. User picks a game in the web a
 
 **Runtime design (2026-12-10)**: `docs/runtime-architecture.md` supersedes the Gamer Agent, Wolf and VM material below and in `ARCHITECTURE.md`. LikeC4: `.likec4/models/runtime.c4` and `.likec4/views/runtime-views.likec4`.
 
+**Reference project**: RomM is close to 1:1 with Gamer, with a different deployment architecture. Check how RomM does something before designing it here; see `docs/romm-reference.md`.
+
 ## Core Flow
 
 1. User logs into web app, browses game library
