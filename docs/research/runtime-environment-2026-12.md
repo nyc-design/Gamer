@@ -110,4 +110,4 @@ None of these could run here, because this workspace has no GPU, KVM or input de
 - "Guesthouse provides GPU virtualization across all three OSes" is true for Windows guests. Linux guests are a preview on Linux hosts, use Dozen on Windows hosts, and are nightly on Macs.
 - "FX Steam Launcher implements hardware-accelerated streaming" is true, but its path is not zero-copy (libkrun copies the scanout to CPU memory) and it sets bitrate only once per session [source: steamac `StreamCapture.swift`, `StreamVideo.swift:280`].
 - "Kosmodrom versus PVG": Linux guests now use a Kosmodrom-only device that never touches Apple's ParavirtualizedGraphics device, which also skips the build guard [source: `mac/host/src/graphics_device.rs:45-54`]. That path is unproven on unprofiled builds.
-- Gamer's `ARCHITECTURE.md` still describes Wolf + moonlight-web-stream on cloud VMs. It should be rewritten around this decision once the spikes confirm it.
+- Gamer's old `ARCHITECTURE.md`, which described Wolf and moonlight-web-stream on cloud VMs, was removed on 2026-12-11. `docs/runtime-architecture.md` replaces it.
