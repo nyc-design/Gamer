@@ -21,7 +21,7 @@ emulator expects, so a neutral save follows the user from one emulator to anothe
 A slot holds either in-game saves or emulator save states, fixed when the slot
 is created (SaveKind), and every version of the slot is that kind. A session
 loads the slot's current version: a save slot boots the game, which reads the
-save, and a state slot starts the emulator from the state. Finalizing considers
+save, and a state slot serves its state for the emulator to load. Finalizing considers
 only files of the slot's kind, so the session can never switch the slot to the
 other kind. This differs from RomM, which keeps states in a bank beside each save.
 
@@ -31,6 +31,18 @@ the other kind are still accepted as working files during the session, so the
 user can turn one into a new slot from the web app while playing. Finalizing
 deletes the ones the user did not keep. When a state slot's session wrote
 several state files, the newest is the new version.
+
+Gamer supports states on every emulator that has them. A state slot serves its
+current state in states/ as a file named after the slot, for example
+"Before Elite Four.state", instead of the emulator's numbered slot files. A new
+state therefore never overwrites it unless the user loads it and saves over it.
+Where the emulator can start from a state file (loads_state_at_launch), the
+launch script passes it. Otherwise the user loads it from the emulator's
+load-from-file menu. A state slot serves no in-game save, so a user who has not
+loaded the state sees a fresh game and knows to load it. A shared memory card
+slot can still show in-game saves, which is the one exception. States only load
+in the emulator version that wrote them, so the session launches the version's
+emulator_version.
 
 Collections:
     save_slots          SaveSlot
