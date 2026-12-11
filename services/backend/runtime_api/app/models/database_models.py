@@ -94,8 +94,10 @@ class EmulatorCapabilities(BaseModel):
     save_shape: SaveShape
     # Saves live on a memory card shared by every game (a Saves API slot with scope "emulator").
     uses_memory_card: bool = False
-    max_state_slots: int = 0
-    has_autosave: bool = False
+    # The emulator can write save states into the slot's states/ directory and
+    # start from one at launch, so a slot whose current version is a state can
+    # be played with it.
+    supports_states: bool = False
     supports_disc_swap: bool = False
     # Whether the emulator closes its save file after writing. rclone uploads a
     # file only after close, so an emulator that keeps its save open uploads

@@ -18,12 +18,19 @@ form when Sigil defines one for the platform. When a session checks a slot out,
 the WebDAV Route serves the unit unpacked into the layout the session's
 emulator expects, so a neutral save follows the user from one emulator to another.
 
-A version also carries the slot's save states, which RomM calls a bank (see
-SaveState). Users mostly load the in-game save; states are an extra. The configure
-script points the emulator's state directory at states/ inside the slot
-directory, so the Saves API tells state files from save files by their path.
-Sigil does not convert states, because a state only loads in the emulator that
-wrote it.
+A version is either an in-game save or an emulator save state (SaveKind). Both
+are ways to hold one playthrough's progress, so a slot has one current version
+of either kind, and a session loads exactly that version. If it is a state, the
+launch script starts the emulator from it; otherwise the emulator boots the game
+and reads the save. This differs from RomM, which keeps states in a bank beside
+each save.
+
+At session end the kind that was written last wins. A user who loads a state,
+plays, and then saves in game ends with a save version as the slot's current,
+and one who saves a state after their last in-game save ends with a state
+version. The configure script points the emulator's state directory at states/
+inside the slot directory, so the Saves API tells state files from save files by
+their path, and if several state files were written it keeps the newest.
 
 Collections:
     save_slots          SaveSlot
@@ -50,6 +57,7 @@ SaveScope = Literal["game", "emulator"]
 # files, or a whole directory.
 SaveShape = Literal["single", "multi", "folder"]
 
+# A state is always "native".
 # "neutral": Sigil's emulator-independent form, defined for cartridge-style
 # platforms such as GB, GBA, N64, DS and Saturn, e.g. "save.sram" plus "clock.rtc".
 # "native": the files exactly as the emulator wrote them, for platforms with no
@@ -60,6 +68,11 @@ SaveFormat = Literal["neutral", "native"]
 # uploaded it in the web app. "restore": the user made an older version current
 # again, which copies it as a new version so history stays linear.
 SaveVersionSource = Literal["session", "upload", "restore"]
+
+# "save": the game's own save data, written when the player saves in game.
+# "state": an emulator snapshot of the whole machine. It loads only in the
+# emulator that wrote it, usually the same version, so Sigil never converts it.
+SaveKind = Literal["save", "state"]
 
 
 class MongoDocument(BaseModel):
@@ -116,25 +129,6 @@ class SaveCheckout(BaseModel):
     expires_at: datetime
 
 
-class SaveState(BaseModel):
-    """One emulator save state in a version's bank (RomM: SnapshotState plus State).
-
-    Unique within a version: (emulator, slot). Finalizing replaces the entries a
-    session wrote, drops the ones it deleted, and carries the parent version's
-    other entries forward, so a state survives sessions that did not touch it.
-    The WebDAV Route serves a session only the states of its own emulator.
-    """
-
-    emulator: str
-    emulator_version: str | None = None
-    # The emulator's own slot name, e.g. "1" or "auto".
-    slot: str
-    storage_file_id: str
-    size_bytes: int
-    sha256: str
-    saved_at: datetime
-
-
 # --- save_slots ---
 
 
@@ -160,7 +154,8 @@ class SaveSlot(MongoDocument):
     # names platforms (utils/platform_slugs.py), e.g. "nds", "ngc", "switch".
     platform: str
     # Required when scope is "emulator". For a game slot, the emulator that wrote
-    # the current version, so Session Builder can warn before switching.
+    # the current version, so Session Builder can warn before switching, and
+    # refuse a different emulator when the current version is a state.
     emulator: str | None = None
     current_version_id: str | None = None
     checkout: SaveCheckout | None = None
@@ -191,15 +186,16 @@ class SaveVersion(MongoDocument):
     emulator_version: str | None = None
     # The libretro core that wrote it, when the emulator is RetroArch.
     core: str | None = None
+    kind: SaveKind
     unit: SaveUnit
     # SHA-256 over the unit's member files (each path and its content, sorted by
     # path), not over the zip's bytes, so two identical saves always match.
     content_digest: str
-    states: list[SaveState] = []
-    # Sigil's hash of the save without its clock (and, on Pokémon carts, its
-    # scratch RAM). Finalizing skips a new version when it equals the parent's
-    # and the states are unchanged, because the session made no progress. RomM
-    # answers "unchanged" the same way when a snapshot's save and bank both match.
+    # Sigil's hash of a save without its clock (and, on Pokémon carts, its
+    # scratch RAM); None for a state. Finalizing skips a new version when the
+    # parent is the same kind and this hash, or for a state the content_digest,
+    # is unchanged, because the session made no progress. RomM answers
+    # "unchanged" the same way.
     identity_hash: str | None = None
     # The slot's clock and the session's play time when this version was made.
     fake_time: FakeTime | None = None
