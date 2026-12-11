@@ -4,7 +4,7 @@
 
 **Rule for every design step.** Whenever you design part of Gamer, look at how RomM does the same thing first. This covers the LikeC4 architecture, database models, endpoints, contracts and UI. Borrow what fits. Then write down where Gamer deliberately differs and why, either in the design doc for that area or in the LikeC4 element's description.
 
-**License.** RomM is AGPL-3.0. Learn from its designs, data models and edge cases, but do not copy its code into Gamer.
+**Copying code.** Gamer is a personal project, so copy RomM code when it is valuable rather than rewriting it. RomM is AGPL-3.0, which only adds obligations if Gamer is later distributed or offered as a service to other people. Note the RomM source path in a comment above copied code, so it can be found again if that changes.
 
 ## How the two projects differ
 
