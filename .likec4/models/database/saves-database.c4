@@ -6,12 +6,12 @@ model {
 
             collection SaveSlots {
                 title 'save_slots'
-                description 'One playthrough of one game (scope game, like a RomM channel), or one memory card shared by every game an emulator runs (scope emulator, like a RomM memory card). Fields: user_id, scope, name, game_id, game_file_sha1, platform, emulator, current_version_id, checkout (session_id, runtime_id, expires_at lease; the base version is current_version_id, which the checkout freezes), fake_time (epoch, accumulated_seconds), play_time_seconds, last_played_at, is_favorite, tags. A session checks out its game slot, plus the emulator slot when the emulator uses a shared memory card.'
+                description 'One playthrough of one game (scope game, like a RomM channel), or one memory card shared by every game an emulator runs (scope emulator, like a RomM memory card). Fields: user_id, scope, kind (save or state, fixed for the slot\'s lifetime; a session only versions files of the slot\'s kind), name, game_id, game_file_sha1, platform, emulator, current_version_id, checkout (session_id, runtime_id, expires_at lease; the base version is current_version_id, which the checkout freezes), fake_time (epoch, accumulated_seconds), play_time_seconds, last_played_at, is_favorite, tags. A session checks out its game slot, plus the emulator slot when the emulator uses a shared memory card.'
             }
 
             collection SaveVersions {
                 title 'save_versions'
-                description 'Immutable checkpoints of a slot (RomM: snapshots). Fields: slot_id, parent_version_id, source (session, upload or restore), session_id, emulator, emulator_version, core, kind (save or state: a version is either the in-game save or an emulator save state, and at session end whichever was written last becomes current), unit (one Sigil unit: format neutral or native, shape single, multi or folder, and the stored file), content_digest (over the unit\'s member files), identity_hash (Sigil\'s clock-free hash; an unchanged one means no new version), fake_time, play_time_seconds, is_pinned.'
+                description 'Immutable checkpoints of a slot (RomM: snapshots). Fields: slot_id, parent_version_id, source (session, upload or restore), session_id, emulator, emulator_version, core, unit (one Sigil unit: format neutral or native, shape single, multi or folder, and the stored file), content_digest (over the unit\'s member files), identity_hash (Sigil\'s clock-free hash; an unchanged one means no new version), fake_time, play_time_seconds, is_pinned.'
             }
 
             collection SaveWorkingFiles {
