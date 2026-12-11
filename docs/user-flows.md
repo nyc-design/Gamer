@@ -29,11 +29,11 @@ flowchart TD
 
     subgraph J[Host]
         J1[Runtime Agent]
-        J4[WebDAV]
+        J2[Rclone]
     end
 ```
 
-## Seassion Start Flow
+## Session Start Flow
 ```mermaid
 flowchart LR
     A([User]) --> B
@@ -51,8 +51,8 @@ flowchart LR
 
     subgraph C[Client API]
         C1[Library Route]
-        C3[Saves Route]
-        C4[Runtime Route]
+        C2[Saves Route]
+        C3[Runtime Route]
     end
 
     subgraph D[Library API]
@@ -79,18 +79,35 @@ flowchart LR
     subgraph J[Host]
         J1[Rclone]
         J2[Runtime Agent]
+        J3[Emulator]
+        J4[Punktfunk]
     end
+
+    G[Redis Pub/Sub]
+    K[(Command Queue)]
+    L[Credentials API]
+    M[(Object Storage / Providers)]
 
     B1 --> C1
     C1 --> D1
-    B2 --> C3
-    B3 & B4 & B5 & B6 & B7 & B8 --> C4
-    C3 --> E1
-    C4 --> F1 & F2 & F4 & F5
+    B2 --> C2
+    B3 & B4 & B5 & B6 & B7 & B8 --> C3
+    C2 --> E1
+    C3 --> F1 & F2 & F4 & F5
+
+    F1 -->|check out save| E1
+    F1 -->|queue session commands| K
+    F1 -->|publish nudge| G
+    F3 -->|pending commands, results| K
 
     F6 --> H1 & E1 & D1
-    F3 --> G[Redis Pub/Sub]
-    J2 --> G
-    J2 --> F3
-    J1 --> F6
+    H1 --> L
+    J2 -->|subscribe| G
+    J2 -->|fetch commands, report markers| F3
+    J2 -->|run scripts: mount, cache, launch| J1 & J3 & J4
+    J1 -->|WebDAV listings and save writes| F6
+    J1 -->|302 redirect, file bytes| M
+    J3 -->|reads games, writes saves| J1
+    J4 -->|capture, input| J3
+    A -.->|stream| J4
 ```
