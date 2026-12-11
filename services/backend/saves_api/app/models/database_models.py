@@ -18,7 +18,12 @@ form when Sigil defines one for the platform. When a session checks a slot out,
 the WebDAV Route serves the unit unpacked into the layout the session's
 emulator expects, so a neutral save follows the user from one emulator to another.
 
-Save states are not modelled yet.
+A version also carries the slot's save states, which RomM calls a bank (see
+SaveState). Users mostly load the in-game save; states are an extra. The configure
+script points the emulator's state directory at states/ inside the slot
+directory, so the Saves API tells state files from save files by their path.
+Sigil does not convert states, because a state only loads in the emulator that
+wrote it.
 
 Collections:
     save_slots          SaveSlot
@@ -111,6 +116,25 @@ class SaveCheckout(BaseModel):
     expires_at: datetime
 
 
+class SaveState(BaseModel):
+    """One emulator save state in a version's bank (RomM: SnapshotState plus State).
+
+    Unique within a version: (emulator, slot). Finalizing replaces the entries a
+    session wrote, drops the ones it deleted, and carries the parent version's
+    other entries forward, so a state survives sessions that did not touch it.
+    The WebDAV Route serves a session only the states of its own emulator.
+    """
+
+    emulator: str
+    emulator_version: str | None = None
+    # The emulator's own slot name, e.g. "1" or "auto".
+    slot: str
+    storage_file_id: str
+    size_bytes: int
+    sha256: str
+    saved_at: datetime
+
+
 # --- save_slots ---
 
 
@@ -171,9 +195,11 @@ class SaveVersion(MongoDocument):
     # SHA-256 over the unit's member files (each path and its content, sorted by
     # path), not over the zip's bytes, so two identical saves always match.
     content_digest: str
+    states: list[SaveState] = []
     # Sigil's hash of the save without its clock (and, on Pokémon carts, its
-    # scratch RAM). Finalizing skips a new version when it equals the parent's,
-    # because the session made no progress. RomM answers "unchanged" the same way.
+    # scratch RAM). Finalizing skips a new version when it equals the parent's
+    # and the states are unchanged, because the session made no progress. RomM
+    # answers "unchanged" the same way when a snapshot's save and bank both match.
     identity_hash: str | None = None
     # The slot's clock and the session's play time when this version was made.
     fake_time: FakeTime | None = None

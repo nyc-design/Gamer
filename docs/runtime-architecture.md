@@ -53,6 +53,7 @@ Each session sees one directory tree, built by the Runtime API from the session'
 /firmware/<platform>/               user-provided BIOS, firmware and keys (read-only)
 /configs/<emulator>/                generated and user config files (read-write)
 /saves/<game>/<slot>/               the checked-out save slot (read-write)
+/saves/<game>/<slot>/states/        save states for the session's emulator (read-write)
 /scripts/                           helper files that scripts import (read-only)
 ```
 

@@ -11,7 +11,7 @@ model {
 
             collection SaveVersions {
                 title 'save_versions'
-                description 'Immutable checkpoints of a slot (RomM: snapshots). Fields: slot_id, parent_version_id, source (session, upload or restore), session_id, emulator, emulator_version, core, unit (one Sigil unit: format neutral or native, shape single, multi or folder, and the stored file), content_digest (over the unit\'s member files), identity_hash (Sigil\'s clock-free hash; an unchanged one means no new version), fake_time, play_time_seconds, is_pinned.'
+                description 'Immutable checkpoints of a slot (RomM: snapshots). Fields: slot_id, parent_version_id, source (session, upload or restore), session_id, emulator, emulator_version, core, unit (one Sigil unit: format neutral or native, shape single, multi or folder, and the stored file), content_digest (over the unit\'s member files), states (the bank: one save state per emulator and state slot, carried forward from the parent unless the session replaced or deleted it), identity_hash (Sigil\'s clock-free hash; an unchanged one means no new version), fake_time, play_time_seconds, is_pinned.'
             }
 
             collection SaveWorkingFiles {
