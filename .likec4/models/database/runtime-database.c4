@@ -2,7 +2,7 @@ model {
     extend Database {
         database RuntimeDatabase {
             title 'Runtime Database'
-            description 'Owned by the Runtime API. Pydantic models for every collection: services/backend/runtime_api/app/models/database_models.py.'
+            description 'Owned by the Runtime API. Pydantic models for every collection: services/backend/runtime_api/app/models/database/, one file per area.'
 
             collection CommandQueue {
                 title 'Command Queue'
@@ -16,7 +16,17 @@ model {
 
             collection Sessions {
                 title 'sessions'
-                description 'One play session on a runtime. Fields: user_id, runtime_id, game_ids, platform, emulator_id, emulator_version, save_slot_id, tools, configurations (one optional ID for each of the four kinds: emulator, hotkeys, controller and appearance, with the user\'s defaults filled in at start), status (starting, running, stopping, ended, failed), error, ended_at. The session WebDAV tree is worked out from these choices and not stored.'
+                description 'One play session on a runtime. Fields: user_id, runtime_id, game_ids, platform, emulator_id, emulator_version, save_slot_id, tools, configurations (emulator_configuration_id, hotkeys_configuration_id, controller_configuration_id and appearance_configuration_id, each optional, with the user\'s defaults filled in at start), status (starting, running, stopping, ended, failed), error, ended_at. The session WebDAV tree is worked out from these choices and not stored.'
+            }
+
+            collection Configurations {
+                title 'configurations'
+                description 'The four kinds of configuration a session selects, in one collection and told apart by kind, so an ID is unique across kinds. Every kind has user_id (empty for a configuration Gamer offers to every user) and name. emulator: emulator_id, optional platform, and files (a path in the emulator config folder with the settings that differ from the emulator defaults). hotkeys: bindings from an emulator-independent action such as save_state or fast_forward to a key and a controller combination. controller: platform, and bindings from each control of the platform to an input on the user controller. appearance: platforms, a shader package held by the Storage API with the Slang preset to load, and parameter values; one preset covers shader effects, bezels and artwork. Moving overlays such as an FPS counter are tools, not configurations.'
+            }
+
+            collection ConfigurationDefaults {
+                title 'configuration_defaults'
+                description 'One document per user: the configuration of each kind that a session gets when its request names none. Fields: hotkeys_configuration_id, emulator_configuration_ids by emulator, controller_configuration_ids by platform, appearance_configuration_ids by platform. Kept apart from the configurations because a default can be one that Gamer offers to everyone.'
             }
 
             collection Emulators {

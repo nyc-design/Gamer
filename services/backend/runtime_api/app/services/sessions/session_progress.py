@@ -2,7 +2,7 @@
 
 """What a session does when one of its commands stops running. The Runtime Route calls this, because command results arrive there."""
 
-from app.models.database_models import Command
+from app.models.database.session_models import Command
 
 
 # STUB: advance_session
