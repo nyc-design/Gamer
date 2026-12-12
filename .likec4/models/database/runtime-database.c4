@@ -2,7 +2,7 @@ model {
     extend Database {
         database RuntimeDatabase {
             title 'Runtime Database'
-            description 'Owned by the Runtime API. Pydantic models for emulators and tools: services/backend/runtime_api/app/models/database_models.py.'
+            description 'Owned by the Runtime API. Pydantic models for emulators, tools and firmware files: services/backend/runtime_api/app/models/database_models.py.'
 
             collection CommandQueue {
                 title 'Command Queue'
@@ -12,6 +12,11 @@ model {
             collection Emulators {
                 title 'emulators'
                 description 'Emulators Gamer can deliver to runtime hosts, keyed by slug. RomM keeps emulators in config, because its streaming containers have them installed; Gamer ships them through the session WebDAV, so they are records. Fields: name, platforms (platform slug, libretro core, capabilities such as save_shape, uses_memory_card, supports_states, closes_saves_after_write, save_upload_delay_seconds (how long a save must be untouched before rclone uploads it) and dual_screen, and firmware requirements with known SHA-1s), releases (version; launch with argument groups and environment templated by placeholders such as {rom} and {state}, setup arguments and a stop method; and one package per OS and CPU with storage_file_id, sha256, install mode, executable and an optional launch override), default_version, sigil_emulator, config_format, is_enabled.'
+            }
+
+            collection FirmwareFiles {
+                title 'firmware_files'
+                description 'BIOS, firmware and key files that a user uploaded for a platform, one row per (user_id, platform, file_name). The Runtime API owns them because only emulators need them, and they are not something a user takes to other devices, as games and saves are. Fields: user_id, platform, file_name, storage_file_id, size_bytes, sha1. A file is verified when its sha1 is among the known SHA-1s of an emulator firmware requirement.'
             }
 
             collection Tools {

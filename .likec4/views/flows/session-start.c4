@@ -22,7 +22,7 @@ views {
         Host -> Backend.RuntimeAPI 'claims commands, mounts session WebDAV'
         Backend.RuntimeAPI -> Backend.LibraryAPI 'gets presigned URLs for game files'
         Backend.LibraryAPI -> Backend.StorageAPI 'gets presigned URLs'
-        Backend.RuntimeAPI -> Backend.StorageAPI 'gets presigned URLs for emulator and tool packages'
+        Backend.RuntimeAPI -> Backend.StorageAPI 'gets presigned URLs for emulator packages, tool packages and firmware'
         Backend.StorageAPI -> Backend.CredentialsAPI 'gets provider credentials'
         Host -> ObjectStorage 'downloads file bytes'
         user -> Host 'plays the stream'
