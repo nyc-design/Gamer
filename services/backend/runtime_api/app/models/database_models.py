@@ -47,6 +47,26 @@ StopMethod = Literal["signal", "close_window"]
 ArgumentGroup = list[str]
 
 
+class FilePlacement(BaseModel):
+    """A file from a release's package that must sit at a fixed path inside the
+    emulator's own directories before launch, as a 3GX plugin must.
+
+    PokeReader's placement is source "default.3gx" and destination
+    "{user_dir}/sdmc/luma/plugins/default.3gx". The session makes the file
+    appear at the destination before the launch script runs.
+    """
+
+    # Relative to the package root or the extracted directory.
+    source: str
+    # A template with the launch placeholders, plus {user_dir} (the emulator's
+    # user directory, holding sdmc/ and nand/ for Azahar) and {title_id} (the
+    # game's title ID, for a plugin that loads in one game only).
+    destination: str
+    # The emulators this placement applies to. Empty means every emulator the
+    # tool supports, which suits Citra and Azahar because they share sdmc/luma/.
+    emulators: list[str] = []
+
+
 class MongoDocument(BaseModel):
     """A stored document whose `id` is MongoDB's `_id`."""
 
@@ -112,6 +132,9 @@ class Release(BaseModel):
     released_at: datetime | None = None
     packages: list[ReleasePackage]
     launch: LaunchSpec = Field(default_factory=LaunchSpec)
+    # Package files that must sit inside the emulator's directories. Empty for
+    # most emulators and tools. The paths can change between versions.
+    placements: list[FilePlacement] = []
 
 
 # --- emulators ---
@@ -186,7 +209,11 @@ class Emulator(MongoDocument):
 # "wraps_emulator": changes how the emulator process starts, e.g. libfaketime
 # through LD_PRELOAD or DYLD_INSERT_LIBRARIES.
 # "alongside": its own process for the length of the session, e.g. an overlay.
-ToolTiming = Literal["before_launch", "wraps_emulator", "alongside"]
+# "loaded_by_emulator": no process runs; the emulator loads the tool's placed
+# files itself, e.g. PokeReader's 3GX plugin in Azahar.
+ToolTiming = Literal[
+    "before_launch", "wraps_emulator", "alongside", "loaded_by_emulator"
+]
 
 
 class Tool(MongoDocument):

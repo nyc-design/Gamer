@@ -16,7 +16,7 @@ model {
 
             collection Tools {
                 title 'tools'
-                description 'Tools that run with the emulator during a session, such as timekeeper (clock spoofing with libfaketime) or an overlay. RomM has no general tool concept. Fields: name, description, timing (before_launch, wraps_emulator or alongside; a wrapping tool puts its launch before the emulator command and merges its environment), releases (same shape as emulators), default_version, host_os, emulators and platforms it works with, options_schema (JSON Schema for Tools Selection), is_enabled.'
+                description 'Tools that run with the emulator during a session, such as timekeeper (clock spoofing with libfaketime) or an overlay. RomM has no general tool concept. Fields: name, description, timing (before_launch, wraps_emulator, alongside or loaded_by_emulator, as for a 3GX plugin such as PokeReader; a wrapping tool puts its launch before the emulator command and merges its environment), releases (same shape as emulators, plus placements: package files that must sit at a templated path inside the emulator directories, such as {user_dir}/sdmc/luma/plugins/default.3gx, optionally limited to some emulators), default_version, host_os, emulators and platforms it works with, options_schema (JSON Schema for Tools Selection), is_enabled.'
             }
         }
     }
