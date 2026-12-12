@@ -95,7 +95,7 @@ The proposal is that the Runtime API serves the WebDAV, because it already owns 
 | Request | Handled by |
 |---|---|
 | `PROPFIND` on any path | Runtime API, from the session's records |
-| `GET` / `HEAD` on read-only files | Runtime API asks the Storage API for a presigned URL and answers `302` to it |
+| `GET` / `HEAD` on read-only files | Runtime API gets a presigned URL from the API that owns the file and answers `302` to it. The Library API owns games and firmware, and asks the Storage API itself. The Runtime API owns emulator and tool packages, so it asks the Storage API directly. |
 | `GET` on configs and saves | Served directly |
 | `PUT`, `MOVE`, `DELETE`, `MKCOL` in a save or state folder | Save API records a working file of the slot's checkout |
 | Writes anywhere else | Refused with `403`. The local overlay keeps these on the host, so this should never happen. |
@@ -105,6 +105,8 @@ Emulators often save by writing a temporary file and renaming it over the old on
 **Uploads pass through the Runtime API.** rclone does not follow a redirect on `PUT` (tested on 2026-12-12: a `307` to another server failed the upload, with and without `Expect: 100-continue`), so save bytes cannot go straight to storage the way downloads do. Two things follow for Cloud Run. The Runtime API must run an HTTP/2 server (h2c, for example hypercorn), because Cloud Run limits an HTTP/1 request to 32 MiB and some save files and save states are larger. It must also stream each upload to storage and not hold it in memory.
 
 **Tested on 2026-12-10.** A stub server answered `PROPFIND` itself and answered `GET` with a `302` to a separate storage server. rclone 1.76 listed the files, a 4,096-byte read at offset 10,000,000 returned the right bytes, and a full copy of a 64 MB file matched its checksum. The storage server received the request at the right offset, so rclone keeps the byte range across the redirect. The stub never sent file bytes. A real `rclone mount` on top of this was not tested, because the test machine has no FUSE.
+
+**How often rclone comes back for a redirect (tested on 2026-12-12).** rclone asks the WebDAV again for each chunk it downloads, not for each read. Chunks start at 128 MiB and double, so pre-caching a 700 MB file made three requests to the WebDAV. After that, 200 random reads of the cached file made none. A presigned URL therefore only has to outlive the download of one chunk, and the hop through the owning API costs a few requests per file.
 
 ### Authentication
 
