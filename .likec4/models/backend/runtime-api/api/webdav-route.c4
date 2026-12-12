@@ -2,7 +2,7 @@ model {
     extend Backend.RuntimeAPI {
         route WebDAVRoute {
             title 'WebDAV Route'
-            description 'Serves each session one WebDAV tree: /emulators, /tools, /games, /firmware, /configs, /saves and /scripts, authorised by a short-lived bearer token scoped to the session. PROPFIND is answered from the session\'s records. GET on read-only files answers 302 to a presigned URL from the Storage API, so file bytes go straight from the provider to rclone. Writes under /saves go to the Saves API as working files of the checkout, writes under /configs go to the Configurations Route, and writes anywhere else are refused with 403.'
+            description 'Serves each session one WebDAV tree: /emulators, /tools, /games, /firmware, /configs, /users, /saves and /scripts, authorised by a short-lived bearer token scoped to the session. PROPFIND is answered from the session\'s records. GET on read-only files answers 302 to a presigned URL from the Storage API, so file bytes go straight from the provider to rclone. Writes under /saves go to the Saves API as working files of the checkout, writes under /configs go to the Configurations Route, writes under /users (the emulator user directory) are kept until the session ends and then deleted, and writes anywhere else are refused with 403. Tool file placements, such as the PokeReader plugin, are served inside /users at their destination, so nothing is copied.'
 
             -> Backend.StorageAPI.FilesRoute 'gets presigned URLs'
             -> Backend.SavesAPI.SavesRoute 'records save writes'

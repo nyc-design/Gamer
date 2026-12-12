@@ -33,14 +33,14 @@ views {
     dynamic view flowSessionEnd {
         variant sequence
         title 'Flow: Session end'
-        description 'Each agent step is a signed command delivered through Flow: Command loop. The save is finalized only after the flush script reports that rclone has uploaded everything.'
+        description 'Each agent step is a signed command delivered through Flow: Command loop. The save is finalized only after the flush script reports that rclone has uploaded every file under /saves.'
 
         Backend.ClientAPI.RuntimeRoute -> Backend.RuntimeAPI.SessionRoute 'stop session (or the launch script reported emulator exit)'
         Backend.RuntimeAPI.SessionRoute -> Database.RuntimeDatabase.CommandQueue 'cancel launch; queue stop, flush, unmount' {
             navigateTo flowCommandLoop
         }
         Host.RuntimeAgent -> Host.Emulator 'stop'
-        Host.RuntimeAgent -> Host.Rclone 'flush: poll rclone rc vfs/stats until uploadsInProgress and uploadsQueued are 0'
+        Host.RuntimeAgent -> Host.Rclone 'flush: poll rclone rc vfs/queue until nothing under /saves is pending'
         Host.Rclone -> Backend.RuntimeAPI.WebDAVRoute 'last pending save uploads'
         Backend.RuntimeAPI.WebDAVRoute -> Backend.SavesAPI.SavesRoute 'record working files'
         Host.RuntimeAgent -> Backend.RuntimeAPI.RuntimeRoute 'flush result'
