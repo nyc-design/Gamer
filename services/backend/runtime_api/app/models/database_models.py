@@ -30,6 +30,7 @@ from gamer_shared.contracts.runtime_contracts import (
     CommandStatus,
     HostArch,
     HostOS,
+    SessionConfigurations,
     SessionStatus,
     ToolSelection,
 )
@@ -316,7 +317,8 @@ class Session(MongoDocument):
     # The Saves API slot this session holds checked out until its save is finalized.
     save_slot_id: str
     tools: list[ToolSelection] = []
-    configuration_id: str | None = None
+    # The request's choices with every omitted kind already replaced by the user's default at start, so changing a default later does not change this session.
+    configurations: SessionConfigurations = Field(default_factory=SessionConfigurations)
     status: SessionStatus = "starting"
     # Which command failed and the end of its log, when status is "failed".
     error: str | None = None

@@ -150,6 +150,24 @@ class ToolSelection(BaseModel):
     options: dict[str, Any] = {}  # checked against the tool's options_schema
 
 
+class SessionConfigurations(BaseModel):
+    """The four kinds of configuration a session uses, each chosen on its own, so one hotkeys configuration serves every emulator and one appearance serves every emulator of a platform.
+
+    Each field is the ID of a configuration of that kind from the Configurations Route. In a request, None means the user's default configuration of that kind. On a stored session, None means the user had no default, so the emulator's own defaults apply.
+    """
+
+    emulator_id: str | None = (
+        None  # the emulator's own settings, such as "mgba-performance"; it must be for the session's emulator
+    )
+    hotkeys_id: str | None = None  # shortcuts such as save state, fast forward and exit
+    controller_id: str | None = (
+        None  # the controller mapping for the session's platform
+    )
+    appearance_id: str | None = (
+        None  # the picture pipeline: shader effects, bezels and artwork, and visual overlays, such as "gba-authentic"
+    )
+
+
 class StartSessionRequest(BaseModel):
     """What the Session Builder collected."""
 
@@ -163,9 +181,7 @@ class StartSessionRequest(BaseModel):
     )
     save_slot_id: str
     tools: list[ToolSelection] = []
-    configuration_id: str | None = (
-        None  # a configuration from the Configurations Route; None: the emulator's defaults
-    )
+    configurations: SessionConfigurations = Field(default_factory=SessionConfigurations)
 
 
 class SessionStage(BaseModel):

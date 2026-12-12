@@ -58,6 +58,8 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
 
     # Find each selected tool and its release the same way as the emulator, and answer 422 if a tool is disabled, does not support this emulator, platform or OS, or its options do not fit its `options_schema`
 
+    # For each of the four configuration kinds (emulator, hotkeys, controller, appearance), take the configuration the request names or otherwise the user's default of that kind; answer 404 if a named configuration does not exist for the user, and 422 if the emulator configuration is for another emulator or the controller or appearance configuration does not fit the session's platform or emulator
+
     # Check out the save slot for this session through the Saves API, which locks the slot, and answer 409 if another session already holds it
 
     # Store the Session record with the choices above and the status "starting"; if this or any later step fails, release the save checkout through the Saves API before answering with the error, so the slot is not left locked
