@@ -20,7 +20,7 @@ from gamer_shared.contracts.runtime_contracts import (
     SessionStatus,
     ToolSelection,
 )
-from pydantic import Field
+from pydantic import BaseModel, Field
 
 from app.models.database.shared_models import MongoDocument
 
@@ -59,12 +59,21 @@ class Session(MongoDocument):
     # The Saves API slot this session holds checked out until its save is finalized.
     save_slot_id: str
     tools: list[ToolSelection] = []
-    # The request's choices with every omitted kind already replaced by the user's default at start, so changing a default later does not change this session.
+    # The request's choices with every omitted kind already replaced by the user's default at start, so changing a default later does not change this session. The hotkeys, controller and appearance choices can change during play.
     configurations: SessionConfigurations = Field(default_factory=SessionConfigurations)
     status: SessionStatus = "starting"
     # Which command failed and the end of its log, when status is "failed".
     error: str | None = None
     ended_at: datetime | None = None
+
+
+class CommandAction(BaseModel):
+    """What the user asked for, on a command of kind "action"."""
+
+    # None for an action of the emulator itself.
+    tool_id: str | None = None
+    name: str
+    parameters: dict[str, Any] = {}
 
 
 class Command(MongoDocument):
@@ -79,6 +88,8 @@ class Command(MongoDocument):
     # None for a command that belongs to no session.
     session_id: str | None = None
     kind: CommandKind
+    # Set only when kind is "action".
+    action: CommandAction | None = None
     # The whole Python file. The values this command needs, such as paths and the launch arguments, are written into it, so the signature covers them.
     script: str
     # IDs of the commands that must succeed before this one is released.

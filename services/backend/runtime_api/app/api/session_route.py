@@ -11,8 +11,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, Header, HTTPException
 from gamer_shared.contracts.runtime_contracts import (
+    ChangeSessionConfigurationsRequest,
     RuntimeSummary,
+    SessionAction,
     SessionDetails,
+    StartActionRequest,
     StartSessionRequest,
 )
 
@@ -58,13 +61,13 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
 
     # Find each selected tool and its release the same way as the emulator, and answer 422 if a tool is disabled, does not support this emulator, platform or OS, or its options do not fit its `options_schema`
 
-    # For each of the four configuration kinds (emulator, hotkeys, controller, appearance), take the configuration the request names or otherwise the user's default of that kind from the user's ConfigurationDefaults; answer 404 if a named configuration does not exist for the user, and 422 if the emulator configuration is for another emulator or the controller or appearance configuration does not fit the session's platform or emulator
+    # For each of the four configuration kinds (emulator, hotkeys, controller, appearance), take the configuration the request names or otherwise the user's default of that kind from the user's ConfigurationDefaults; answer 404 if a named configuration does not exist for the user, and 422 if the emulator configuration is for another emulator or the controller or appearance configuration does not fit the session's platform
 
     # Check out the save slot for this session through the Saves API, which locks the slot, and answer 409 if another session already holds it
 
     # Store the Session record with the choices above and the status "starting"; if this or any later step fails, release the save checkout through the Saves API before answering with the error, so the slot is not left locked
 
-    # Queue the five start commands for the runtime, each with its script and the session's values written into it: mount is "released", cache and configure wait for mount, stream waits for mount, and launch waits for cache, configure and stream
+    # Queue the five start commands for the runtime, each with its script and the session's values written into it: mount is "released", cache and configure wait for mount, stream waits for mount, and launch waits for cache, configure and stream; configure writes the emulator configuration and Gamer's fixed controls, and stream sets up the controller mapping, the hotkeys and the appearance shader pass
 
     # Publish a nudge on the runtime's Redis channel so the agent claims the mount command now
 
@@ -100,7 +103,7 @@ async def get_session(session_id: str, user_id: UserId) -> SessionDetails:
 
     # Find the session by `session_id` among the acting user's sessions, and answer 404 if there is none
 
-    # Read the session's commands in the order they were queued and return each as a stage with its status and latest progress marker
+    # Read the session's start and end commands in the order they were queued, leaving out "apply" and "action" commands, and return each as a stage with its status and latest progress marker
 
     raise HTTPException(status_code=501, detail="Not implemented")
 
@@ -119,12 +122,85 @@ async def stop_session(session_id: str, user_id: UserId) -> SessionDetails:
 
     # Set the session's status to "stopping"
 
-    # Set to "cancelled" every start command that is still "queued" or "released", and set `cancel_requested` on every claimed start command except launch, because the stop command has to end the emulator before its launch script is killed
+    # Set to "cancelled" every start, "apply" and "action" command that is still "queued" or "released", and set `cancel_requested` on every such command that is claimed, except launch, because the stop command has to end the emulator before its launch script is killed
 
     # Queue the end commands for the runtime: stop is "released" only if the launch command was claimed, flush waits for stop when stop was queued, and unmount waits for flush; if the mount command never succeeded there is nothing to end, so set the session to "ended" and release the save checkout instead
 
     # Publish a nudge on the runtime's Redis channel so the agent claims the new commands and sees the cancellations
 
     # Return the session with its stages, now including the end commands
+
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+# STUB: change_session_configurations
+@router.patch("/{session_id}/configurations")
+async def change_session_configurations(
+    session_id: str, body: ChangeSessionConfigurationsRequest, user_id: UserId
+) -> SessionDetails:
+    """Changes the hotkeys, controller or appearance configuration of a session while it plays, without restarting the emulator. Returns the session with its new configurations.
+
+    `session_id` names the session. `body` holds the kinds to change; a kind left out stays as it is, and a kind sent as null is turned off. `user_id` is the acting user, who must own the session.
+    """
+
+    # Find the session by `session_id` among the acting user's sessions, and answer 404 if there is none
+
+    # Answer 409 if the session is not "starting" or "running", because a session that is stopping or over has no stream left to change
+
+    # For each kind the request names with an ID, find that configuration among the user's own and Gamer's shared ones; answer 404 if it does not exist, and 422 if it is of another kind or a controller or appearance configuration does not fit the session's platform
+
+    # If no named kind differs from what the session already uses, return the session unchanged and queue nothing
+
+    # Store the new IDs in the session's `configurations`, leaving the emulator configuration and every kind the request left out as they were
+
+    # Queue one "apply" command for the runtime, already "released", whose script makes the running stream use the changed kinds: the new controller mapping and hotkeys on the input path, and the new shader preset in the shader pass
+
+    # Publish a nudge on the runtime's Redis channel so the agent claims the command now
+
+    # Return the session with its new configurations
+
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+# STUB: start_action
+@router.post("/{session_id}/actions", status_code=201)
+async def start_action(
+    session_id: str, body: StartActionRequest, user_id: UserId
+) -> SessionAction:
+    """Asks one of the session's tools, or the emulator, to do something now, such as save the last 30 seconds as a clip. Returns the new action with the status "released"; its progress and result arrive later and are read with `list_actions`.
+
+    `session_id` names the session. `body` names the tool, the action and its parameters. `user_id` is the acting user, who must own the session.
+    """
+
+    # Find the session by `session_id` among the acting user's sessions, and answer 404 if there is none
+
+    # Answer 409 if the session's status is not "running", because a tool or an emulator that is not up cannot act
+
+    # For a tool action, find the tool among the session's selected tools and the action among the tool's `actions`; answer 404 if the session does not use that tool or the tool has no such action
+
+    # For an emulator action, where `tool_id` is None, answer 422 unless the emulator supports the action on the session's platform: "save_state" and "load_state" need `supports_states`, and "swap_disc" needs `supports_disc_swap`
+
+    # Check the request's parameters against the action's `parameters_schema`, and answer 422 naming the first parameter that does not fit
+
+    # Queue one "action" command for the runtime, already "released", with the tool, the action name and the parameters stored on it and written into its script; when the action has an `output`, the script writes its files into that /outputs/<type>/ folder of the session mount
+
+    # Publish a nudge on the runtime's Redis channel so the agent claims the command now
+
+    # Return the action built from the new command
+
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+# STUB: list_actions
+@router.get("/{session_id}/actions")
+async def list_actions(session_id: str, user_id: UserId) -> list[SessionAction]:
+    """Returns the session's actions, newest first, each with its status, latest progress and result, which the web app polls after starting one.
+
+    `session_id` names the session. `user_id` is the acting user, who must own it.
+    """
+
+    # Find the session by `session_id` among the acting user's sessions, and answer 404 if there is none
+
+    # Read the session's commands of kind "action", newest first, and return each as an action with its status, latest progress marker and result marker
 
     raise HTTPException(status_code=501, detail="Not implemented")

@@ -9,7 +9,7 @@ Two of the six routes are declared, with their request and result contracts. Eve
 | Route | File | Endpoints |
 |---|---|---|
 | Runtime Route, called by the Runtime Agent | `app/api/runtime_route.py` | `POST /api/runtimes/{runtime_id}/commands/claim`, `POST .../commands/{command_id}/markers`, `POST .../commands/{command_id}/finished` |
-| Session Route, called by the Client API | `app/api/session_route.py` | `GET /api/sessions/runtimes`, `POST /api/sessions`, `GET /api/sessions`, `GET /api/sessions/{session_id}`, `POST /api/sessions/{session_id}/stop` |
+| Session Route, called by the Client API | `app/api/session_route.py` | `GET /api/sessions/runtimes`, `POST /api/sessions`, `GET /api/sessions`, `GET /api/sessions/{session_id}`, `POST /api/sessions/{session_id}/stop`, `PATCH /api/sessions/{session_id}/configurations`, `POST /api/sessions/{session_id}/actions`, `GET /api/sessions/{session_id}/actions` |
 
 The Emulator, Tools, Configurations and WebDAV Routes are not declared yet.
 

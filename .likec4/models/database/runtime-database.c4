@@ -6,7 +6,7 @@ model {
 
             collection CommandQueue {
                 title 'Command Queue'
-                description 'The commands collection. One script per command for a runtime, each with its dependencies, status (queued, released, claimed, succeeded, failed, cancelled, lost), latest progress marker and result. A command is released only when the commands it depends on have succeeded, and a claim moves it from released to claimed and signs it. Redis nudges are hints; this collection is the source of truth.'
+                description 'The commands collection. One script per command for a runtime, each with its dependencies, status (queued, released, claimed, succeeded, failed, cancelled, lost), latest progress marker and result. Besides the session start and end commands there are apply commands (a configuration change during play) and action commands (a tool or emulator action the user started, with the tool, action name and parameters). A command is released only when the commands it depends on have succeeded, and a claim moves it from released to claimed and signs it. Redis nudges are hints; this collection is the source of truth.'
             }
 
             collection Runtimes {
@@ -21,7 +21,7 @@ model {
 
             collection Configurations {
                 title 'configurations'
-                description 'The four kinds of configuration a session selects, in one collection and told apart by kind, so an ID is unique across kinds. Every kind has user_id (empty for a configuration Gamer offers to every user) and name. emulator: emulator_id, optional platform, and files (a path in the emulator config folder with the settings that differ from the emulator defaults). hotkeys: bindings from an emulator-independent action such as save_state or fast_forward to a key and a controller combination. controller: platform, and bindings from each control of the platform to an input on the user controller. appearance: platforms, a shader package held by the Storage API with the Slang preset to load, and parameter values; one preset covers shader effects, bezels and artwork. Moving overlays such as an FPS counter are tools, not configurations.'
+                description 'The four kinds of configuration a session selects, in one collection and told apart by kind, so an ID is unique across kinds. Every kind has user_id (empty for a configuration Gamer offers to every user) and name. emulator: emulator_id, optional platform, and files (a path in the emulator config folder with the settings that differ from the emulator defaults). hotkeys: bindings from an emulator-independent action such as save_state or fast_forward to a key and a controller combination. controller: platform, and bindings from each control of the platform to an input on the user controller. appearance: platforms, a shader package held by the Storage API with the Slang preset to load, and parameter values; one preset covers shader effects, bezels and artwork. Only the emulator kind becomes emulator config files. The other three are applied to the stream, outside the emulator, whose own controls Gamer fixes. Moving overlays such as an FPS counter are tools, not configurations.'
             }
 
             collection ConfigurationDefaults {
@@ -41,7 +41,7 @@ model {
 
             collection Tools {
                 title 'tools'
-                description 'Tools that run with the emulator during a session, such as timekeeper (clock spoofing with libfaketime) or an overlay. RomM has no general tool concept. Fields: name, description, timing (before_launch, wraps_emulator, alongside or loaded_by_emulator, as for a 3GX plugin such as PokeReader; a wrapping tool puts its launch before the emulator command and merges its environment), releases (same shape as emulators, plus placements: package files that must sit at a templated path inside the emulator directories, such as {user_dir}/sdmc/luma/plugins/default.3gx, optionally limited to some emulators), default_version, host_os, emulators and platforms it works with, options_schema (JSON Schema for Tools Selection), is_enabled.'
+                description 'Tools that run with the emulator during a session, such as timekeeper (clock spoofing with libfaketime) or an overlay. RomM has no general tool concept. Fields: name, description, timing (before_launch, wraps_emulator, alongside or loaded_by_emulator, as for a 3GX plugin such as PokeReader; a wrapping tool puts its launch before the emulator command and merges its environment), releases (same shape as emulators, plus placements: package files that must sit at a templated path inside the emulator directories, such as {user_dir}/sdmc/luma/plugins/default.3gx, optionally limited to some emulators), default_version, host_os, emulators and platforms it works with, options_schema (JSON Schema for Tools Selection), actions (what the user can ask the tool to do during play: name, title, parameters_schema and the output type its files go to, such as captures), is_enabled.'
             }
         }
     }

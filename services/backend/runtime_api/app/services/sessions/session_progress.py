@@ -12,6 +12,8 @@ async def advance_session(command: Command) -> bool:
     `command` is the command that just finished, already stored with its final status. Its `session_id` names the session.
     """
 
+    # If the command's kind is "apply" or "action", return False without changing anything, because the session carries on whether or not a configuration change or a tool action worked
+
     # Read the session and all of its commands, because every decision below depends on which commands have finished and how
 
     # If a start command (mount, cache, configure or stream) did not succeed while the session is "starting": set the session to "failed" with the command's kind and log tail as the error, cancel the start commands that have not finished, release the save checkout through the Saves API without finalizing, and queue unmount if the mount command succeeded

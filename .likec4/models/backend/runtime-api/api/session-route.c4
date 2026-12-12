@@ -2,12 +2,13 @@ model {
     extend Backend.RuntimeAPI {
         route SessionRoute {
             title 'Session Route'
-            description 'The client-facing route for starting and managing sessions, including the list of the user\'s runtimes for Runtime Selection. On start it checks out the save slot through the Saves API, builds the session\'s WebDAV tree, queues the session commands (mount, cache, configure, stream, launch) with their dependencies, and publishes a nudge to the chosen runtime. On end it cancels the launch command and queues stop, flush and unmount; once the flush result arrives it asks the Saves API to finalize the save.'
+            description 'The client-facing route for starting and managing sessions, including the list of the user\'s runtimes for Runtime Selection. On start it checks out the save slot through the Saves API, builds the session\'s WebDAV tree, queues the session commands (mount, cache, configure, stream, launch) with their dependencies, and publishes a nudge to the chosen runtime. On end it cancels the launch command and queues stop, flush and unmount; once the flush result arrives it asks the Saves API to finalize the save. During play it changes the session\'s hotkeys, controller or appearance configuration by queuing an apply command, and starts tool and emulator actions, such as saving the last 30 seconds as a clip, by queuing an action command.'
 
             -> Backend.SavesAPI.SavesRoute 'checks out and finalizes save'
             -> Database.RuntimeDatabase.CommandQueue 'queues session commands'
             -> Database.RuntimeDatabase.Sessions 'stores sessions'
             -> Database.RuntimeDatabase.Runtimes 'lists the user\'s runtimes'
+            -> Database.RuntimeDatabase.Tools 'reads the actions of the session\'s tools'
             -> Database.RuntimeDatabase.Configurations 'checks the selected configurations'
             -> Database.RuntimeDatabase.ConfigurationDefaults 'fills in the user\'s defaults'
             -[nudge]-> RedisPubSub 'publishes nudge'

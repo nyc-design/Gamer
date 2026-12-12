@@ -9,6 +9,9 @@ Session Route, called by the Client API for a user::
     GET  /api/sessions                     -> list[SessionDetails]
     GET  /api/sessions/{session_id}        -> SessionDetails
     POST /api/sessions/{session_id}/stop   -> SessionDetails
+    PATCH /api/sessions/{session_id}/configurations   ChangeSessionConfigurationsRequest -> SessionDetails
+    POST /api/sessions/{session_id}/actions           StartActionRequest -> SessionAction
+    GET  /api/sessions/{session_id}/actions           -> list[SessionAction]
 
 The Emulator, Tools and Configurations Routes have no contracts yet.
 
@@ -31,9 +34,19 @@ from pydantic import BaseModel, Field
 HostOS = Literal["windows", "macos", "linux"]
 HostArch = Literal["x86_64", "arm64"]
 
-# What a command's script does. The first five start a session and the last three end it (docs/runtime-architecture.md, Flows).
+# What a command's script does. The first five start a session and the next three end it (docs/runtime-architecture.md, Flows).
+# "apply": makes the running stream use the session's changed controller, hotkeys or appearance configuration. "action": something the user asked a tool or the emulator to do during play, such as record 30 seconds.
 CommandKind = Literal[
-    "mount", "cache", "configure", "stream", "launch", "stop", "flush", "unmount"
+    "mount",
+    "cache",
+    "configure",
+    "stream",
+    "launch",
+    "stop",
+    "flush",
+    "unmount",
+    "apply",
+    "action",
 ]
 
 # Where a command is in the queue.
@@ -80,12 +93,14 @@ class ToolSelection(BaseModel):
 class SessionConfigurations(BaseModel):
     """The four kinds of configuration a session uses, each chosen on its own, so one hotkeys configuration serves every emulator and one appearance serves every emulator of a platform.
 
-    Each field is the ID of a configuration of that kind from the Configurations Route. In a request, None means the user's default configuration of that kind. On a stored session, None means the user had no default, so the emulator's own defaults apply.
+    Only the emulator configuration reaches the emulator, as config files. The other three are applied to the stream: the controller mapping and the hotkeys where input arrives, and the appearance as a shader pass over the picture. The emulator's own controls are fixed by Gamer and the user cannot change them. That is why those three can change during play, and why every emulator gets the same options.
+
+    Each field is the ID of a configuration of that kind from the Configurations Route. In a request, None means the user's default configuration of that kind. On a stored session, None means the user had no default, so nothing of that kind is applied: the emulator keeps its own settings, input passes through unmapped, there are no hotkeys, or there is no shader pass.
 
     Moving overlays, such as an FPS counter or an on-screen controller, are not here. They are tools.
     """
 
-    # The emulator's own settings, such as "mgba-performance". It must be for the session's emulator.
+    # The emulator's own settings, such as "mgba-performance". It must be for the session's emulator, and it cannot change during play.
     emulator_configuration_id: str | None = None
     # Shortcuts such as save state, fast forward and exit.
     hotkeys_configuration_id: str | None = None
@@ -130,7 +145,55 @@ class SessionDetails(BaseModel):
     emulator_id: str
     emulator_version: str
     save_slot_id: str
-    stages: list[SessionStage]  # in the order the commands were queued
+    configurations: (
+        SessionConfigurations  # what the session uses now, after any change during play
+    )
+    stages: list[
+        SessionStage
+    ]  # the start and end commands in the order they were queued; actions are listed by GET .../actions
     error: str | None = None  # set when status is "failed"
     started_at: datetime
     ended_at: datetime | None = None
+
+
+# PATCH /api/sessions/{session_id}/configurations
+
+
+class ChangeSessionConfigurationsRequest(BaseModel):
+    """The configurations to change while the session plays. A field left out of the request is not changed. A field sent as null turns that kind off, for example no shader pass.
+
+    The emulator configuration is not here, because an emulator reads its settings only when it starts.
+    """
+
+    hotkeys_configuration_id: str | None = None
+    controller_configuration_id: str | None = None
+    appearance_configuration_id: str | None = None
+
+
+# POST /api/sessions/{session_id}/actions
+
+
+class StartActionRequest(BaseModel):
+    """Something for a tool or the emulator to do now, such as the recorder tool's "save_replay" with {"seconds": 30}."""
+
+    tool_id: str | None = (
+        None  # one of the session's tools; None: an action of the emulator itself, such as "save_state"
+    )
+    action: str  # the action's name, as the tool lists it
+    parameters: dict[str, Any] = {}  # checked against the action's parameters_schema
+
+
+class SessionAction(BaseModel):
+    """One action and how far it has got. An action is a command in the queue, so it has a command's status."""
+
+    action_id: str
+    tool_id: str | None = None
+    action: str
+    parameters: dict[str, Any] = {}
+    status: CommandStatus
+    progress: dict[str, Any] | None = None  # the script's latest progress marker
+    result: dict[str, Any] | None = (
+        None  # the script's result marker, such as {"file": "clip-0001.mp4"}
+    )
+    started_at: datetime
+    finished_at: datetime | None = None
