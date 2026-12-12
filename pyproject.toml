@@ -1,0 +1,20 @@
+[project]
+name = "gamer"
+version = "0.1.0"
+description = "Gamer backend monorepo (uv workspace root)"
+requires-python = ">=3.12,<4.0"
+dependencies = []
+
+[tool.uv.workspace]
+members = ["services/backend/gamer_shared", "services/backend/runtime_api"]
+
+[dependency-groups]
+dev = [
+    # fastapi.testclient needs httpx.
+    "httpx>=0.28.0",
+    "pytest>=9.0.0",
+]
+
+# Each service imports itself as `app`, so ruff needs every service folder to sort those imports as first-party.
+[tool.ruff]
+src = ["services/backend/runtime_api", "services/backend/saves_api"]

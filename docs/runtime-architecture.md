@@ -165,7 +165,7 @@ The MongoDB command queue in the Runtime API is the source of truth. Redis carri
 5. When the script exits, the agent calls `POST /api/runtimes/{runtime_id}/commands/{command_id}/finished` with the exit code and the end of the log. A `404` means the command no longer exists, and the agent treats the report as already handled.
 6. For a cancellation, the agent kills the script and all of its child processes, and reports the command as cancelled.
 
-These endpoint paths are proposals. Their Pydantic request and response contracts come next.
+The request and result contracts of these endpoints are in `services/backend/gamer_shared/src/gamer_shared/contracts/runtime_contracts.py`, and the endpoints are stubbed in `services/backend/runtime_api/app/api/runtime_route.py`.
 
 ### Script contract
 

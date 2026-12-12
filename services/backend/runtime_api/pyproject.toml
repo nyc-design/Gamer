@@ -1,0 +1,23 @@
+[project]
+name = "gamer-runtime-api"
+version = "0.1.0"
+description = "Runtimes, sessions, emulators, tools and the command queue for Gamer"
+requires-python = ">=3.12,<4.0"
+dependencies = [
+    "gamer-shared",
+    "fastapi>=0.135.0",
+    "pydantic-settings>=2.12.0",
+    # HTTP/2 without TLS (h2c): Cloud Run caps an HTTP/1 request body at 32 MiB, and save uploads through the session WebDAV can be larger.
+    "hypercorn>=0.18.0",
+]
+
+# Run from this directory as `app.main:app`; nothing here is installed as a package.
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+gamer-shared = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
