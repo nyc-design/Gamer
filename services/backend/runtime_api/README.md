@@ -20,7 +20,11 @@ The Emulator, Tools, Configurations and WebDAV Routes are not declared yet.
 | `app/main.py` | The FastAPI app and its routers. |
 | `app/api/` | One file per route. |
 | `app/core/settings.py` | Environment settings. |
-| `app/models/database_models.py` | MongoDB documents: `Emulator`, `Tool`, `FirmwareFile`, `Runtime`, `Session`, `Command`. |
+| `app/models/database/shared_models.py` | `MongoDocument`, and the release types that emulators and tools share (`Release`, `ReleasePackage`, `LaunchSpec`, `FilePlacement`). |
+| `app/models/database/emulator_models.py` | `Emulator` and `FirmwareFile`. |
+| `app/models/database/tool_models.py` | `Tool`. |
+| `app/models/database/session_models.py` | `Runtime`, `Session` and `Command`. |
+| `app/models/database/configuration_models.py` | The four kinds of configuration (`EmulatorConfiguration`, `HotkeysConfiguration`, `ControllerConfiguration`, `AppearanceConfiguration`) and `ConfigurationDefaults`. |
 | `app/services/sessions/session_progress.py` | `advance_session`, which decides what a session does when one of its commands finishes. |
 | `tests/test_routes.py` | Checks that the OpenAPI schema holds exactly the designed routes. |
 

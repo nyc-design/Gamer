@@ -10,7 +10,7 @@ Nothing is implemented yet. The project is in the design phase: user flows, then
 - `docs/runtime-architecture.md`: the runtime design (Runtime Agent, session WebDAV, signed command scripts, saves). Research behind it: `docs/research/`.
 - `docs/gamer-tree.md`: the planned file tree. `services/` is scaffolded to service level from it, one README per service.
 - `.likec4/`: the canonical architecture model, at route level so far. `specs/` holds element kinds, `models/<system>/` has one folder per API with one route per file, and `views/` holds structure, per-API and `flows/` views. Validate with `likec4 validate --json .likec4`. Descriptions are single-quoted strings, so an apostrophe such as "tool's" ends the string early and causes parse errors.
-- `services/backend/<api>/app/models/database_models.py`: Pydantic database models (MongoDB documents), mirrored by collections in `.likec4/models/database/`.
+- `services/backend/<api>/app/models/database_models.py`: Pydantic database models (MongoDB documents), mirrored by collections in `.likec4/models/database/`. The Runtime API splits them by area into `app/models/database/<area>_models.py`.
 
 ## Conventions
 

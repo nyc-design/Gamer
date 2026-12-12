@@ -8,6 +8,8 @@ model {
             -> Database.RuntimeDatabase.CommandQueue 'queues session commands'
             -> Database.RuntimeDatabase.Sessions 'stores sessions'
             -> Database.RuntimeDatabase.Runtimes 'lists the user\'s runtimes'
+            -> Database.RuntimeDatabase.Configurations 'checks the selected configurations'
+            -> Database.RuntimeDatabase.ConfigurationDefaults 'fills in the user\'s defaults'
             -[nudge]-> RedisPubSub 'publishes nudge'
         }
     }

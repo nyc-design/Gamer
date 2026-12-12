@@ -154,18 +154,18 @@ class SessionConfigurations(BaseModel):
     """The four kinds of configuration a session uses, each chosen on its own, so one hotkeys configuration serves every emulator and one appearance serves every emulator of a platform.
 
     Each field is the ID of a configuration of that kind from the Configurations Route. In a request, None means the user's default configuration of that kind. On a stored session, None means the user had no default, so the emulator's own defaults apply.
+
+    Moving overlays, such as an FPS counter or an on-screen controller, are not here. They are tools.
     """
 
-    emulator_id: str | None = (
-        None  # the emulator's own settings, such as "mgba-performance"; it must be for the session's emulator
-    )
-    hotkeys_id: str | None = None  # shortcuts such as save state, fast forward and exit
-    controller_id: str | None = (
-        None  # the controller mapping for the session's platform
-    )
-    appearance_id: str | None = (
-        None  # the picture pipeline: shader effects, bezels and artwork, and visual overlays, such as "gba-authentic"
-    )
+    # The emulator's own settings, such as "mgba-performance". It must be for the session's emulator.
+    emulator_configuration_id: str | None = None
+    # Shortcuts such as save state, fast forward and exit.
+    hotkeys_configuration_id: str | None = None
+    # The controller mapping for the session's platform, such as "xbox-gba".
+    controller_configuration_id: str | None = None
+    # How the picture looks: shader effects, bezels and artwork, such as "gba-authentic".
+    appearance_configuration_id: str | None = None
 
 
 class StartSessionRequest(BaseModel):
