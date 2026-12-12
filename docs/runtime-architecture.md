@@ -216,6 +216,7 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 
 - **Who serves the WebDAV.** This document proposes the Runtime API. A separate WebDAV service is the alternative, if WebDAV handling turns out to be large.
 - **Per-emulator save behaviour.** Each emulator must be checked to see whether it closes its save files promptly.
+- **Tool file placements.** A tool such as PokeReader must sit inside the emulator's user directory (`FilePlacement` in the Runtime database models). If that directory is on the session WebDAV, the WebDAV Route can serve the file there with no copy. If it is local, a script must copy it. A plugin can also need an emulator setting turned on, such as Azahar's 3GX plugin loader, which the Configurations Route would have to apply when the tool is selected.
 - **Executables on mounts.** Running emulators from a WinFsp mount on Windows and an NFS mount on macOS needs a check, including Gatekeeper behaviour for `.app` bundles.
 - **Linux session containers.** Punktfunk has never been run in a container. Wolf is the fallback if it cannot be.
 - **Multiple sessions per machine.** Two simultaneous sessions, such as a Pokémon trade between two Azahar instances, get two mounts and two working directories. On Windows and macOS they share one Punktfunk host, which supports up to 4 concurrent sessions.
