@@ -5,6 +5,7 @@ model {
             description 'The agent-facing route. A Runtime Agent claims its commands here, each signed with Ed25519 over the command ID, runtime ID, script SHA-256 and expiry. A claim moves every released command to claimed in one step and returns all the commands the runtime holds claimed, plus requested cancellations, so an agent that lost a response or restarted gets them back. This follows RomM\'s device install queue. An agent that finds a claimed command it is not running reports it as lost instead of running it again, because scripts such as launch are not safe to repeat. A report for a command that no longer exists answers 404, which the agent treats as already handled. While a script runs, the agent posts the script\'s progress markers here, and when it exits, the result marker, exit code and log tail. Recording a result releases the commands that depended on it.'
 
             -> Database.RuntimeDatabase.CommandQueue 'claims commands, records results'
+            -> Database.RuntimeDatabase.Runtimes 'records when the agent last asked for work'
         }
     }
 }

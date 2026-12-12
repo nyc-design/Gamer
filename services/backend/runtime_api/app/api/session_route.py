@@ -1,0 +1,128 @@
+# runtime_api/app/api/session_route.py
+
+"""Session Route: starting, following and stopping sessions, for users through the Client API. Runtime Selection also gets its list of the user's runtimes here.
+
+A session is a `Session` record plus its commands in the command queue. Starting a session only queues commands; the Runtime Agent runs them, and each result that arrives on the Runtime Route moves the session forward (`app/services/sessions/session_progress.py`).
+
+The acting user arrives as the `X-User-Id` header that the Client API sets. Checking that the caller is the Client API comes with the shared auth code.
+"""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Header, HTTPException
+from gamer_shared.contracts.runtime_contracts import (
+    RuntimeSummary,
+    SessionDetails,
+    StartSessionRequest,
+)
+
+router = APIRouter(prefix="/api/sessions", tags=["session-route"])
+
+UserId = Annotated[str, Header(alias="X-User-Id")]
+
+
+# STUB: list_runtimes
+@router.get("/runtimes")
+async def list_runtimes(user_id: UserId) -> list[RuntimeSummary]:
+    """Returns the user's runtimes for Runtime Selection, ordered by name, each with whether its agent is online.
+
+    `user_id` is the acting user, whose runtimes are listed.
+    """
+
+    # Read every runtime whose `user_id` is the acting user, ordered by name
+
+    # Mark each runtime as online when its `last_seen_at` is less than two minutes old, which allows the agent to miss one of its 60-second checks
+
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+# STUB: start_session
+@router.post("", status_code=201)
+async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDetails:
+    """Starts a session on one of the user's runtimes: checks the choices, checks out the save slot, queues the start commands and nudges the Runtime Agent. Returns the new session with the status "starting".
+
+    `body` holds what the Session Builder collected. `user_id` is the acting user, who must own the runtime and the save slot.
+    """
+
+    # Find the runtime named in the request among the acting user's runtimes, answer 404 if there is none, and answer 409 if its agent has not asked for work in the last two minutes, because an offline runtime would leave the session waiting forever
+
+    # Ask the Library API for the requested games, answer 404 if the user does not have one of them, and answer 422 if they are not all on one platform, which becomes the session's platform
+
+    # Find the emulator, answer 404 if there is none, and answer 422 if it is disabled or does not support the session's platform
+
+    # Ask the Saves API for the save slot, and answer 404 if the user has no such slot or 422 if it is a state slot and the emulator does not support states on this platform
+
+    # Choose the emulator release: the requested version, otherwise for a state slot the version that wrote the slot's current state, otherwise the emulator's `default_version`; answer 422 if that release does not exist or has no package for the runtime's OS and CPU
+
+    # Compare the emulator's required firmware for the platform with the user's firmware files, and answer 409 naming the missing file names if any required file is absent
+
+    # Find each selected tool and its release the same way as the emulator, and answer 422 if a tool is disabled, does not support this emulator, platform or OS, or its options do not fit its `options_schema`
+
+    # Check out the save slot for this session through the Saves API, which locks the slot, and answer 409 if another session already holds it
+
+    # Store the Session record with the choices above and the status "starting"; if this or any later step fails, release the save checkout through the Saves API before answering with the error, so the slot is not left locked
+
+    # Queue the five start commands for the runtime, each with its script and the session's values written into it: mount is "released", cache and configure wait for mount, stream waits for mount, and launch waits for cache, configure and stream
+
+    # Publish a nudge on the runtime's Redis channel so the agent claims the mount command now
+
+    # Return the session with one stage per queued command
+
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+# STUB: list_sessions
+@router.get("")
+async def list_sessions(
+    user_id: UserId, active_only: bool = True
+) -> list[SessionDetails]:
+    """Returns the user's sessions, newest first, so the frontend can offer to reconnect to one that is still running.
+
+    `user_id` is the acting user. `active_only` leaves out sessions whose status is "ended" or "failed"; pass False for the session history.
+    """
+
+    # Read the acting user's sessions, newest first, leaving out "ended" and "failed" ones when `active_only` is set
+
+    # Read the commands of those sessions in one query and attach them to their sessions as stages, in the order they were queued
+
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+# STUB: get_session
+@router.get("/{session_id}")
+async def get_session(session_id: str, user_id: UserId) -> SessionDetails:
+    """Returns one session with the status and latest progress of each of its commands, which the frontend polls to show the loading stages.
+
+    `session_id` names the session. `user_id` is the acting user, who must own it.
+    """
+
+    # Find the session by `session_id` among the acting user's sessions, and answer 404 if there is none
+
+    # Read the session's commands in the order they were queued and return each as a stage with its status and latest progress marker
+
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+# STUB: stop_session
+@router.post("/{session_id}/stop")
+async def stop_session(session_id: str, user_id: UserId) -> SessionDetails:
+    """Begins ending a session: queues the end commands so the emulator closes, the save uploads and the mount is removed. Returns the session with the status "stopping"; the save is finalized later, when the flush command's result arrives.
+
+    `session_id` names the session. `user_id` is the acting user, who must own it.
+    """
+
+    # Find the session by `session_id` among the acting user's sessions, and answer 404 if there is none
+
+    # If the session is already "stopping", "ended" or "failed", return it unchanged, so pressing Stop twice queues nothing new
+
+    # Set the session's status to "stopping"
+
+    # Set to "cancelled" every start command that is still "queued" or "released", and set `cancel_requested` on every claimed start command except launch, because the stop command has to end the emulator before its launch script is killed
+
+    # Queue the end commands for the runtime: stop is "released" only if the launch command was claimed, flush waits for stop when stop was queued, and unmount waits for flush; if the mount command never succeeded there is nothing to end, so set the session to "ended" and release the save checkout instead
+
+    # Publish a nudge on the runtime's Redis channel so the agent claims the new commands and sees the cancellations
+
+    # Return the session with its stages, now including the end commands
+
+    raise HTTPException(status_code=501, detail="Not implemented")

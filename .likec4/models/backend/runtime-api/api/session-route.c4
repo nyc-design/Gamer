@@ -6,6 +6,8 @@ model {
 
             -> Backend.SavesAPI.SavesRoute 'checks out and finalizes save'
             -> Database.RuntimeDatabase.CommandQueue 'queues session commands'
+            -> Database.RuntimeDatabase.Sessions 'stores sessions'
+            -> Database.RuntimeDatabase.Runtimes 'lists the user\'s runtimes'
             -[nudge]-> RedisPubSub 'publishes nudge'
         }
     }

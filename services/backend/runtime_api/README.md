@@ -1,5 +1,37 @@
 # Runtime API
 
-Runtimes, sessions, emulators, tools, configurations, the command queue, and each session's WebDAV tree. LikeC4: `Backend.RuntimeAPI`. Database models: `app/models/database_models.py`. Design: `docs/runtime-architecture.md`.
+Runtimes, sessions, emulators, tools, configurations, the command queue, and each session's WebDAV tree. LikeC4: `Backend.RuntimeAPI`. Design: `docs/runtime-architecture.md`.
 
-Not implemented yet.
+## State
+
+Two of the six routes are declared, with their request and result contracts. Every endpoint is a stub that answers 501. Its body holds the planned steps as comments under a `# STUB:` marker (the implementation-outline stages are STUB, OUTLINED, IMPLEMENTED and REVIEWED).
+
+| Route | File | Endpoints |
+|---|---|---|
+| Runtime Route, called by the Runtime Agent | `app/api/runtime_route.py` | `POST /api/runtimes/{runtime_id}/commands/claim`, `POST .../commands/{command_id}/markers`, `POST .../commands/{command_id}/finished` |
+| Session Route, called by the Client API | `app/api/session_route.py` | `GET /api/sessions/runtimes`, `POST /api/sessions`, `GET /api/sessions`, `GET /api/sessions/{session_id}`, `POST /api/sessions/{session_id}/stop` |
+
+The Emulator, Tools, Configurations and WebDAV Routes are not declared yet.
+
+## Layout
+
+| Path | Holds |
+|---|---|
+| `app/main.py` | The FastAPI app and its routers. |
+| `app/api/` | One file per route. |
+| `app/core/settings.py` | Environment settings. |
+| `app/models/database_models.py` | MongoDB documents: `Emulator`, `Tool`, `FirmwareFile`, `Runtime`, `Session`, `Command`. |
+| `app/services/sessions/session_progress.py` | `advance_session`, which decides what a session does when one of its commands finishes. |
+| `tests/test_routes.py` | Checks that the OpenAPI schema holds exactly the designed routes. |
+
+The contracts are in the shared package, `services/backend/gamer_shared/src/gamer_shared/contracts/runtime_contracts.py`, so that the Client API can import them.
+
+## Commands
+
+Run from the repository root, which is the uv workspace:
+
+```bash
+uv sync --all-packages
+cd services/backend/runtime_api && uv run pytest
+cd services/backend && uvx ruff check . && uvx ruff format --check .
+```

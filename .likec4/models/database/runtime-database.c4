@@ -2,11 +2,21 @@ model {
     extend Database {
         database RuntimeDatabase {
             title 'Runtime Database'
-            description 'Owned by the Runtime API. Pydantic models for emulators, tools and firmware files: services/backend/runtime_api/app/models/database_models.py.'
+            description 'Owned by the Runtime API. Pydantic models for every collection: services/backend/runtime_api/app/models/database_models.py.'
 
             collection CommandQueue {
                 title 'Command Queue'
-                description 'Signed commands per runtime, each with its dependencies, state (queued, released, claimed, finished, cancelled), progress markers and result. A command is released only when the commands it depends on have succeeded, and a claim moves it from released to claimed. Redis nudges are hints; this collection is the source of truth.'
+                description 'The commands collection. One script per command for a runtime, each with its dependencies, status (queued, released, claimed, succeeded, failed, cancelled, lost), latest progress marker and result. A command is released only when the commands it depends on have succeeded, and a claim moves it from released to claimed and signs it. Redis nudges are hints; this collection is the source of truth.'
+            }
+
+            collection Runtimes {
+                title 'runtimes'
+                description 'The machines of a user that run the Runtime Agent. Fields: user_id, name, os, arch, agent_version, last_seen_at. A runtime is online when its agent asked for work within the last two minutes, which is worked out from last_seen_at and not stored.'
+            }
+
+            collection Sessions {
+                title 'sessions'
+                description 'One play session on a runtime. Fields: user_id, runtime_id, game_ids, platform, emulator_id, emulator_version, save_slot_id, tools, configuration_id, status (starting, running, stopping, ended, failed), error, ended_at. The session WebDAV tree is worked out from these choices and not stored.'
             }
 
             collection Emulators {

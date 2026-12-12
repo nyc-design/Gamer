@@ -1,4 +1,4 @@
-"""MongoDB documents owned by the Runtime API: emulators, tools and firmware.
+"""MongoDB documents owned by the Runtime API: emulators, tools, firmware, runtimes, sessions and the command queue.
 
 RomM keeps its emulators in config.yml, because its streaming containers come
 with the emulators already installed (docs/romm-reference.md). Gamer has to
@@ -15,7 +15,9 @@ Collections:
     emulators       Emulator
     tools           Tool
     firmware_files  FirmwareFile
-The command queue's model comes with the Runtime Route's endpoint contracts.
+    runtimes        Runtime
+    sessions        Session
+    commands        Command
 """
 
 from __future__ import annotations
@@ -23,12 +25,17 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
+from gamer_shared.contracts.runtime_contracts import (
+    CommandKind,
+    CommandStatus,
+    HostArch,
+    HostOS,
+    SessionStatus,
+    ToolSelection,
+)
 from pydantic import BaseModel, ConfigDict, Field
 
 # --- shared types ---
-
-HostOS = Literal["windows", "macos", "linux"]
-HostArch = Literal["x86_64", "arm64"]
 
 # "run_from_cache": a single executable or AppImage that runs straight from the
 # rclone cache after a script reads it fully. "extract": an archive that a script
@@ -270,3 +277,75 @@ class Tool(MongoDocument):
     # timekeeper's options choose whether to use the save slot's fake time.
     options_schema: dict[str, Any] = {}
     is_enabled: bool = True
+
+
+# --- runtimes, sessions and commands ---
+
+
+class Runtime(MongoDocument):
+    """A machine of the user's that runs the Runtime Agent and plays games.
+
+    Whether the runtime is online is not stored. It is worked out from `last_seen_at`, which every claim call updates.
+    """
+
+    user_id: str
+    name: str
+    os: HostOS
+    arch: HostArch
+    # Both are None until the agent has asked for work once.
+    agent_version: str | None = None
+    last_seen_at: datetime | None = None
+
+
+class Session(MongoDocument):
+    """One play session on a runtime: what the user chose in the Session Builder, and how far the session has got.
+
+    The session's start time is `created_at`. The session WebDAV tree is not stored. The WebDAV Route works it out from the choices here.
+
+    Index: (user_id, status).
+    """
+
+    user_id: str
+    runtime_id: str
+    # Library API game IDs. The first is the game launched.
+    game_ids: list[str]
+    platform: str
+    emulator_id: str
+    # The release that was chosen when the session started, never None.
+    emulator_version: str
+    # The Saves API slot this session holds checked out until its save is finalized.
+    save_slot_id: str
+    tools: list[ToolSelection] = []
+    configuration_id: str | None = None
+    status: SessionStatus = "starting"
+    # Which command failed and the end of its log, when status is "failed".
+    error: str | None = None
+    ended_at: datetime | None = None
+
+
+class Command(MongoDocument):
+    """One signed script for a Runtime Agent to run, in the command queue.
+
+    The queue is the source of truth, and a Redis nudge only tells the agent to ask. The signature is not stored. It is made at each claim, so that its expiry counts from the claim.
+
+    Index: (runtime_id, status), (session_id, created_at).
+    """
+
+    runtime_id: str
+    # None for a command that belongs to no session.
+    session_id: str | None = None
+    kind: CommandKind
+    # The whole Python file. The values this command needs, such as paths and the launch arguments, are written into it, so the signature covers them.
+    script: str
+    # IDs of the commands that must succeed before this one is released.
+    depends_on: list[str] = []
+    status: CommandStatus = "queued"
+    # The server wants a claimed command's script killed. The agent learns of it from its next claim call.
+    cancel_requested: bool = False
+    # The script's latest progress marker and its last result marker.
+    progress: dict[str, Any] | None = None
+    result: dict[str, Any] | None = None
+    exit_code: int | None = None
+    log_tail: str = ""
+    claimed_at: datetime | None = None
+    finished_at: datetime | None = None
