@@ -6,7 +6,7 @@ The session WebDAV exposes a chosen release as /emulators/<emulator>/<version>/ 
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from gamer_shared.contracts.runtime_contracts import HostArch, HostOS
 from pydantic import BaseModel, ConfigDict, Field
@@ -116,3 +116,30 @@ class Release(BaseModel):
     # Package files that must sit inside the emulator's directories. Empty for
     # most emulators and tools. The paths can change between versions.
     placements: list[FilePlacement] = []
+
+
+# A kind of file that an action hands to the server by writing it into /outputs/<type>/ on the session mount. Each type has one API that owns its files.
+# "captures": screenshots and video clips of play, owned by the Saves API (Capture).
+OutputType = Literal["captures"]
+
+
+class Action(BaseModel):
+    """Something the user can start during play, from a button in the web app or from a hotkey. Emulators and tools both have actions.
+
+    An action is carried out in one of two ways, chosen by `key`. An emulator's action is a key the emulator already listens to: mGBA's "save_state" is F5, which Gamer writes into mGBA's config, and the web app presses F5 through the stream. A tool's action is a script that a command runs on the host: the recorder tool's "save_replay" with the parameters {"seconds": 30}.
+
+    Action names are shared across emulators, such as "save_state", "load_state", "fast_forward", "screenshot" and "swap_screens", so one hotkeys configuration works with every emulator.
+    """
+
+    # What a request or a hotkey names, e.g. "save_replay".
+    name: str
+    # What the web app shows, e.g. "Save the last 30 seconds".
+    title: str
+    # The key the web app sends through the stream, e.g. "F5". The configure command writes the same key into the emulator's config, and the user cannot change it. None means the action is a script that a command runs on the host.
+    key: str | None = None
+    # JSON Schema for the parameters of a script action. Empty means the action takes none. A key action takes none.
+    parameters_schema: dict[str, Any] = {}
+    # Where the action's files go, when it makes any. None means it uploads nothing. An emulator's "screenshot" writes into /outputs/captures/, because the configure command points the emulator's screenshot folder there.
+    output: OutputType | None = None
+    # The platforms the action exists on. Empty means every platform the emulator or tool supports. "swap_screens" is only on "nds" and "3ds".
+    platforms: list[str] = []

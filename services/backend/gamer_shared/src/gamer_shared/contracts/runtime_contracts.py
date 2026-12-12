@@ -35,7 +35,7 @@ HostOS = Literal["windows", "macos", "linux"]
 HostArch = Literal["x86_64", "arm64"]
 
 # What a command's script does. The first five start a session and the next three end it (docs/runtime-architecture.md, Flows).
-# "apply": makes the running stream use the session's changed controller, hotkeys or appearance configuration. "action": something the user asked a tool or the emulator to do during play, such as record 30 seconds.
+# "action": a tool action the user started during play, such as the recorder tool's "save_replay". An emulator action is a key press and never becomes a command.
 CommandKind = Literal[
     "mount",
     "cache",
@@ -45,7 +45,6 @@ CommandKind = Literal[
     "stop",
     "flush",
     "unmount",
-    "apply",
     "action",
 ]
 
@@ -93,7 +92,7 @@ class ToolSelection(BaseModel):
 class SessionConfigurations(BaseModel):
     """The four kinds of configuration a session uses, each chosen on its own, so one hotkeys configuration serves every emulator and one appearance serves every emulator of a platform.
 
-    Only the emulator configuration reaches the emulator, as config files. The other three are applied to the stream: the controller mapping and the hotkeys where input arrives, and the appearance as a shader pass over the picture. The emulator's own controls are fixed by Gamer and the user cannot change them. That is why those three can change during play, and why every emulator gets the same options.
+    Only the emulator configuration reaches the emulator, as config files. The other three are applied by the web app's player: the controller mapping and the hotkeys to input before it is sent, and the appearance as a shader pass over each decoded frame. The emulator's own controls are fixed by Gamer and the user cannot change them. That is why those three can change during play without a command, and why every emulator gets the same options.
 
     Each field is the ID of a configuration of that kind from the Configurations Route. In a request, None means the user's default configuration of that kind. On a stored session, None means the user had no default, so nothing of that kind is applied: the emulator keeps its own settings, input passes through unmapped, there are no hotkeys, or there is no shader pass.
 
@@ -116,7 +115,7 @@ class StartSessionRequest(BaseModel):
     runtime_id: str
     game_ids: list[str] = Field(
         min_length=1
-    )  # Library API game IDs; the first is the game launched, and all of them must be on one platform
+    )  # Library API game IDs of one playthrough, such as the discs of a multi-disc game; the first is the one launched. A second game with its own save is a separate session
     emulator_id: str
     emulator_version: str | None = (
         None  # None: the version that wrote the state for a state slot, otherwise the emulator's default_version
@@ -162,7 +161,7 @@ class SessionDetails(BaseModel):
 class ChangeSessionConfigurationsRequest(BaseModel):
     """The configurations to change while the session plays. A field left out of the request is not changed. A field sent as null turns that kind off, for example no shader pass.
 
-    The emulator configuration is not here, because an emulator reads its settings only when it starts.
+    The web app's player applies the change itself, so nothing is sent to the runtime host. The emulator configuration is not here, because an emulator reads its settings only when it starts.
     """
 
     hotkeys_configuration_id: str | None = None
@@ -187,7 +186,7 @@ class SessionAction(BaseModel):
     """One action and how far it has got. An action is a command in the queue, so it has a command's status."""
 
     action_id: str
-    tool_id: str | None = None
+    tool_id: str
     action: str
     parameters: dict[str, Any] = {}
     status: CommandStatus

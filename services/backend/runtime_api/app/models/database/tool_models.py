@@ -1,6 +1,6 @@
 """Tools that run with the emulator during a session.
 
-A tool can offer actions for the user to start during play, and an action can hand files to the server through the session mount's /outputs/<type>/ folder.
+A tool can offer actions for the user to start during play (Action in shared_models.py). A tool's action is a script that a command runs on the host, and it can hand files to the server through the session mount's /outputs/<type>/ folder.
 
 Collections:
     tools  Tool
@@ -11,9 +11,8 @@ from __future__ import annotations
 from typing import Any, Literal
 
 from gamer_shared.contracts.runtime_contracts import HostOS
-from pydantic import BaseModel
 
-from app.models.database.shared_models import MongoDocument, Release
+from app.models.database.shared_models import Action, MongoDocument, Release
 
 # When a tool runs relative to the emulator.
 # "before_launch": prepares something and exits, e.g. applies a patch.
@@ -26,23 +25,6 @@ from app.models.database.shared_models import MongoDocument, Release
 ToolTiming = Literal[
     "before_launch", "wraps_emulator", "alongside", "loaded_by_emulator"
 ]
-
-# A kind of file that a tool hands to the server by writing it into /outputs/<type>/ on the session mount. Each type has one API that owns its files.
-# "captures": screenshots and video clips of play, owned by the Saves API (Capture).
-OutputType = Literal["captures"]
-
-
-class ToolAction(BaseModel):
-    """Something the user can ask a tool to do during a session, from the web app. For a recorder tool: "screenshot", or "save_replay" with the parameters {"seconds": 30}."""
-
-    # What a request names, e.g. "save_replay".
-    name: str
-    # What the web app shows, e.g. "Save the last 30 seconds".
-    title: str
-    # JSON Schema for the action's parameters. Empty means the action takes none.
-    parameters_schema: dict[str, Any] = {}
-    # Where the action's files go, when it makes any. None means it uploads nothing.
-    output: OutputType | None = None
 
 
 class Tool(MongoDocument):
@@ -68,5 +50,5 @@ class Tool(MongoDocument):
     # timekeeper's options choose whether to use the save slot's fake time.
     options_schema: dict[str, Any] = {}
     # What the user can ask the tool to do during play. Empty for a tool that only runs.
-    actions: list[ToolAction] = []
+    actions: list[Action] = []
     is_enabled: bool = True

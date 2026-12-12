@@ -13,7 +13,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from app.models.database.shared_models import MongoDocument, Release
+from app.models.database.shared_models import Action, MongoDocument, Release
 
 # How a save travels, as Sigil packs it (RomM SaveShape). Mirrors the Saves API's type.
 SaveShape = Literal["single", "multi", "folder"]
@@ -83,6 +83,8 @@ class Emulator(MongoDocument):
     sigil_emulator: str | None = None
     # The format of the config files that the Configurations Route generates.
     config_format: Literal["ini", "json", "xml", "yaml", "toml", "cfg"]
+    # What the user can ask the emulator to do during play. Each is a key that Gamer fixes in the emulator's config, such as F5 for "save_state", and the web app presses through the stream.
+    actions: list[Action] = []
     is_enabled: bool = True
 
 

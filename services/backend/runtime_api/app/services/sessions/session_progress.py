@@ -12,7 +12,7 @@ async def advance_session(command: Command) -> bool:
     `command` is the command that just finished, already stored with its final status. Its `session_id` names the session.
     """
 
-    # If the command's kind is "apply" or "action", return False without changing anything, because the session carries on whether or not a configuration change or a tool action worked
+    # If the command's kind is "action", return False without changing anything, because the session carries on whether or not a tool action worked
 
     # Read the session and all of its commands, because every decision below depends on which commands have finished and how
 
