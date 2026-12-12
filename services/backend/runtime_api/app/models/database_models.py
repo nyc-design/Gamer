@@ -1,4 +1,4 @@
-"""MongoDB documents owned by the Runtime API: emulators and tools.
+"""MongoDB documents owned by the Runtime API: emulators, tools and firmware.
 
 RomM keeps its emulators in config.yml, because its streaming containers come
 with the emulators already installed (docs/romm-reference.md). Gamer has to
@@ -12,8 +12,9 @@ The session WebDAV exposes a chosen release as /emulators/<emulator>/<version>/
 or /tools/<tool>/<version>/, holding the package for the session's runtime host.
 
 Collections:
-    emulators  Emulator
-    tools      Tool
+    emulators       Emulator
+    tools           Tool
+    firmware_files  FirmwareFile
 The command queue's model comes with the Runtime Route's endpoint contracts.
 """
 
@@ -145,9 +146,9 @@ class Release(BaseModel):
 class FirmwareRequirement(BaseModel):
     """A BIOS, firmware or key file that an emulator needs for a platform.
 
-    The user provides these files; the session WebDAV serves them under
-    /firmware/<platform>/. RomM verifies firmware by hash the same way
-    (models/firmware.py, is_verified).
+    The user provides these files (FirmwareFile); the session WebDAV serves
+    them under /firmware/<platform>/. RomM verifies firmware by hash the same
+    way (models/firmware.py, is_verified).
     """
 
     file_name: str
@@ -207,6 +208,29 @@ class Emulator(MongoDocument):
     # The format of the config files that the Configurations Route generates.
     config_format: Literal["ini", "json", "xml", "yaml", "toml", "cfg"]
     is_enabled: bool = True
+
+
+# --- firmware ---
+
+
+class FirmwareFile(MongoDocument):
+    """A BIOS, firmware or key file that a user uploaded for a platform.
+
+    The Runtime API owns firmware because only emulators need it. The Library
+    API holds what a user takes to other devices, which is games, and firmware
+    is not that. A file is verified when its sha1 is in the known_sha1 of a
+    FirmwareRequirement with the same platform and file_name.
+
+    Unique: (user_id, platform, file_name).
+    """
+
+    user_id: str
+    platform: str
+    # The name emulators look for, matching FirmwareRequirement.file_name, e.g. "bios7.bin".
+    file_name: str
+    storage_file_id: str
+    size_bytes: int
+    sha1: str
 
 
 # --- tools ---

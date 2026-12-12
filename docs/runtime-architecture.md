@@ -95,7 +95,7 @@ The proposal is that the Runtime API serves the WebDAV, because it already owns 
 | Request | Handled by |
 |---|---|
 | `PROPFIND` on any path | Runtime API, from the session's records |
-| `GET` / `HEAD` on read-only files | Runtime API gets a presigned URL from the API that owns the file and answers `302` to it. The Library API owns games and firmware, and asks the Storage API itself. The Runtime API owns emulator and tool packages, so it asks the Storage API directly. |
+| `GET` / `HEAD` on read-only files | Runtime API gets a presigned URL from the API that owns the file and answers `302` to it. The Library API owns games, and asks the Storage API itself. The Runtime API owns emulator packages, tool packages and firmware, so it asks the Storage API directly. Firmware sits with the Runtime API because only emulators need it, and it is not something a user takes to other devices. |
 | `GET` on configs and saves | Served directly |
 | `PUT`, `MOVE`, `DELETE`, `MKCOL` in a save or state folder | Save API records a working file of the slot's checkout |
 | Writes anywhere else | Refused with `403`. The local overlay keeps these on the host, so this should never happen. |
