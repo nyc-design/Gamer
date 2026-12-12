@@ -7,6 +7,7 @@ model {
             -> Database.SavesDatabase.SaveSlots 'reads and updates slots, checkouts'
             -> Database.SavesDatabase.SaveVersions 'reads and writes versions'
             -> Database.SavesDatabase.SaveWorkingFiles 'records and finalizes working files'
+            -> Database.SavesDatabase.Captures 'records captures'
             -> Backend.StorageAPI.FilesRoute 'stores save files'
         }
     }

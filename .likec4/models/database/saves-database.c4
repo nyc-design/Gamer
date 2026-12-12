@@ -14,6 +14,11 @@ model {
                 description 'Immutable checkpoints of a slot (RomM: snapshots). Fields: slot_id, parent_version_id, source (session, upload or restore), session_id, emulator, emulator_version, core, unit (one Sigil unit: format neutral or native, shape single, multi or folder, and the stored file), content_digest (over the unit\'s member files), identity_hash (Sigil\'s clock-free hash; an unchanged one means no new version), fake_time, play_time_seconds, is_pinned.'
             }
 
+            collection Captures {
+                title 'captures'
+                description 'Screenshots and video clips of play, made by a tool during a session and uploaded through /outputs/captures/ on the session mount. They live here because a capture is of one playthrough, which is a save slot. Fields: user_id, slot_id, session_id, kind (screenshot or video), file_name, storage_file_id, size_bytes, duration_seconds.'
+            }
+
             collection SaveWorkingFiles {
                 title 'save_working_files'
                 description 'The latest content of each path written to a checked-out slot during a session, one row per (session_id, path). A WebDAV MOVE becomes a delete of the source and a write of the target. Finalizing turns the rows into one save version with Sigil and deletes them.'

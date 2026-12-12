@@ -1,6 +1,8 @@
 """The four kinds of configuration a session selects, and each user's defaults.
 
-A session names one configuration of each kind (SessionConfigurations in the Runtime contracts). The kinds are independent, so one hotkeys configuration serves every emulator and one appearance serves every emulator of a platform. The Configurations Route turns the selected four into the config files that the session WebDAV serves under /configs.
+A session names one configuration of each kind (SessionConfigurations in the Runtime contracts). The kinds are independent, so one hotkeys configuration serves every emulator and one appearance serves every emulator of a platform.
+
+Only the emulator configuration becomes emulator config files, which the Configurations Route generates and the session WebDAV serves under /configs. The other three are applied to the stream, outside the emulator. The controller mapping and the hotkeys are applied where input arrives, and the emulator underneath always has the same controls, which Gamer writes into its config and the user cannot change. The appearance is a shader pass over the whole stream. So the three work the same in every emulator, including one with no shader support, and they can change during play.
 
 All four kinds live in one collection and are told apart by `kind`, so a configuration ID is unique across kinds.
 
@@ -21,7 +23,7 @@ from app.models.database.shared_models import MongoDocument
 
 ConfigurationKind = Literal["emulator", "hotkeys", "controller", "appearance"]
 
-# What a hotkey does, named independently of any emulator. The Configurations Route translates each action into the emulator's own hotkey setting, and leaves out the actions an emulator does not have.
+# What a hotkey does, named independently of any emulator. Gamer fixes the key each emulator listens to for an action, and the stream's input path presses that key when the user presses their own shortcut. An action the emulator does not have is ignored.
 HotkeyAction = Literal[
     "save_state",
     "load_state",
@@ -61,7 +63,10 @@ class ConfigFileSettings(BaseModel):
 
 
 class EmulatorConfiguration(Configuration):
-    """An emulator's own settings, such as resolution and performance options, e.g. "mgba-performance"."""
+    """An emulator's own settings, such as resolution and performance options, e.g. "mgba-performance".
+
+    It cannot set the emulator's controls or hotkeys. Gamer writes those the same way for every session, and the Configurations Route drops any such setting found here.
+    """
 
     kind: Literal["emulator"] = "emulator"
     emulator_id: str
@@ -84,7 +89,7 @@ class HotkeyBinding(BaseModel):
 
 
 class HotkeysConfiguration(Configuration):
-    """Shortcuts such as save state, fast forward and exit, the same for every emulator."""
+    """Shortcuts such as save state, fast forward and exit, the same for every emulator. They are applied on the stream's input path, not in the emulator."""
 
     kind: Literal["hotkeys"] = "hotkeys"
     bindings: list[HotkeyBinding] = []
@@ -94,7 +99,7 @@ class HotkeysConfiguration(Configuration):
 
 
 class ControllerConfiguration(Configuration):
-    """A controller mapping: which input on the user's controller presses each control of one platform's own controller, e.g. "xbox-gba"."""
+    """A controller mapping: which input on the user's controller presses each control of one platform's own controller, e.g. "xbox-gba". It is applied on the stream's input path, not in the emulator."""
 
     kind: Literal["controller"] = "controller"
     platform: str
@@ -118,7 +123,7 @@ class ShaderPackage(BaseModel):
 class AppearanceConfiguration(Configuration):
     """How the picture looks: shader effects such as LCD grids and CRT scanlines, bezels and artwork, and still overlays, e.g. "gba-authentic".
 
-    These are one thing because a RetroArch Slang preset (.slangp) runs several passes and loads textures, so a single preset can hold the screen effect, the bezel and the artwork, as Mega Bezel does. The configuration does not name an emulator, so that it works in every emulator of the platform that can load Slang presets.
+    These are one thing because a RetroArch Slang preset (.slangp) runs several passes and loads textures, so a single preset can hold the screen effect, the bezel and the artwork, as Mega Bezel does. The preset runs as a shader pass over the whole stream and not inside the emulator, so the configuration names no emulator and works with every one, including an emulator that has no shader support.
     """
 
     kind: Literal["appearance"] = "appearance"

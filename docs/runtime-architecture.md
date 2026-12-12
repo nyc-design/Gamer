@@ -56,13 +56,20 @@ Each session sees one directory tree, built by the Runtime API from the session'
 /users/<emulator>/.../<save folder> the checked-out save slot, at the path where the emulator reads its saves (synced)
 /users/<emulator>/.../<state folder> the emulator's save state folder; a state slot serves its current state here, named after the slot (synced)
 /scripts/                           helper files that scripts import (read-only)
+/outputs/<type>/                    files that tools hand to the server, such as /outputs/captures/ (synced)
 ```
 
 The tree is the exact layout the emulator expects, so nothing on the host moves or renames a save. For Azahar the save folder is `/users/azahar/sdmc/Nintendo 3DS/<id0>/<id1>/title/00040000/<title id>/data/`. Only the server knows this mapping, which keeps Sigil and every emulator's save layout out of the Runtime Agent. A tool's `FilePlacement` (Runtime database models) is served the same way, at its destination inside `/users/<emulator>/`. PokeReader appears at `/users/azahar/sdmc/luma/plugins/default.3gx`. Emulator settings that a tool needs, such as Azahar's 3GX plugin loader, are not managed by Gamer. The user enables them in a config of their own or once on the host.
 
+### Outputs
+
+`/outputs/<type>/` is the one place where a tool hands files to the server. Each type is a folder with one API that owns its files, so a new kind of upload is a new type and not a new path convention. The first type is `captures`: screenshots and video clips, which the Saves API owns because a capture is of one playthrough, which is a save slot (`Capture` in the Saves database models). A tool action declares the type it writes (`ToolAction.output` in the Runtime database models).
+
+An output file does not wait for the mount's upload delay. The action script that wrote it makes the upload due at once with `rclone rc vfs/queue-set-expiry`.
+
 ### Synced folders and the local overlay
 
-Only the **synced folders** ever send data to the server: the save folder and the state folder. Everything else an emulator or tool writes, such as shader caches, logs, its own config changes and files next to its own binary, stays on the host and is deleted with the session.
+Only the **synced folders** ever send data to the server: the save folder, the state folder and the folders under `/outputs/`. Everything else an emulator or tool writes, such as shader caches, logs, its own config changes and files next to its own binary, stays on the host and is deleted with the session.
 
 The host gets this split from rclone's `union` backend, which lays a local scratch folder over the WebDAV:
 
@@ -98,6 +105,7 @@ The proposal is that the Runtime API serves the WebDAV, because it already owns 
 | `GET` / `HEAD` on read-only files | Runtime API gets a presigned URL from the API that owns the file and answers `302` to it. The Library API owns games, and asks the Storage API itself. The Runtime API owns emulator packages, tool packages and firmware, so it asks the Storage API directly. Firmware sits with the Runtime API because only emulators need it, and it is not something a user takes to other devices. |
 | `GET` on configs and saves | Served directly |
 | `PUT`, `MOVE`, `DELETE`, `MKCOL` in a save or state folder | Save API records a working file of the slot's checkout |
+| `PUT` in `/outputs/captures/` | Save API records a capture of the session's save slot |
 | Writes anywhere else | Refused with `403`. The local overlay keeps these on the host, so this should never happen. |
 
 Emulators often save by writing a temporary file and renaming it over the old one. The server therefore has to support `MOVE` and `DELETE` in the synced folders, not just `PUT`.
@@ -227,8 +235,8 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 2. The Runtime API checks out the save slot through the Save API, builds the session's WebDAV tree, and queues the session's commands with their dependencies:
    1. **mount**: create the local scratch folder with the tree's folders, then start the rclone mount of the session WebDAV (on Linux, start the session container first).
    2. **cache**: pre-cache the emulator package and the game; for archives, extract and forget.
-   3. **configure**: copy the session's config files from `/configs` into the emulator's config folder, where they are local.
-   4. **stream**: prepare the Punktfunk session.
+   3. **configure**: copy the session's config files from `/configs` into the emulator's config folder, where they are local. The files hold the session's emulator configuration and the controls and hotkey keys that Gamer fixes for the emulator, which the user cannot change.
+   4. **stream**: prepare the Punktfunk session, with the session's controller mapping and hotkeys on the input path and its appearance as a shader pass over the picture.
    5. **launch**: start the emulator and wait for it to exit.
 3. The Runtime API publishes a nudge to the runtime's Redis channel.
 4. The agent runs each command as the queue releases it, forwarding progress markers that the frontend shows as loading stages.
@@ -237,6 +245,8 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 
 - A save file uploads through the mount once it has been left untouched for the emulator's upload delay, and the Save API records it as a working file of the checkout.
 - Commands such as a save-state request or a stop request arrive through the same loop.
+- The user can change the controller mapping, the hotkeys and the appearance from the web app. These three are applied to the stream and not in the emulator, so the Runtime API stores the change on the session and queues an **apply** command that makes the running stream use it. The emulator configuration cannot change during play.
+- The user can start an **action** of one of the session's tools or of the emulator, such as the recorder tool's "save the last 30 seconds". An action is one command, released at once. A file it makes goes into `/outputs/<type>/` and uploads from there.
 
 ### Session end
 
@@ -249,6 +259,8 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 
 ## Open questions
 
+- **Where the stream-side configurations run.** The controller mapping, hotkeys and appearance shader pass are assumed to run in Punktfunk on the host, which is why a change is sent as an apply command. Whether Punktfunk can remap input and run a Slang shader pass before encoding has not been checked. If the web app applies the mapping instead, no command is needed for it.
+- **Rolling capture.** Saving the previous 30 seconds needs a recorder that keeps recent video in memory. A second encode, such as OBS's replay buffer, works without Punktfunk but costs GPU all session. Reusing Punktfunk's encoded stream costs almost nothing, but a clip must start on a keyframe and a low-latency stream sends few.
 - **Who serves the WebDAV.** This document proposes the Runtime API. A separate WebDAV service is the alternative, if WebDAV handling turns out to be large.
 - **Per-emulator save behaviour.** Each emulator must be checked to see whether it closes its save files promptly.
 - **The union overlay on a real mount.** The local overlay was tested through rclone's VFS layer, not through `rclone mount` or `nfsmount`. It needs a check on each OS, including one unexplained "Failed to stat node" log line that appeared with a rename in the test.

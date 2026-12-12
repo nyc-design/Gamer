@@ -2,6 +2,7 @@
 
 import pytest
 from fastapi.testclient import TestClient
+from gamer_shared.contracts.runtime_contracts import ChangeSessionConfigurationsRequest
 
 from app.main import app
 
@@ -14,6 +15,9 @@ DESIGNED_ROUTES = [
     ("GET", "/api/sessions"),
     ("GET", "/api/sessions/{session_id}"),
     ("POST", "/api/sessions/{session_id}/stop"),
+    ("PATCH", "/api/sessions/{session_id}/configurations"),
+    ("POST", "/api/sessions/{session_id}/actions"),
+    ("GET", "/api/sessions/{session_id}/actions"),
 ]
 
 VALID_BODIES = {
@@ -30,6 +34,12 @@ VALID_BODIES = {
         "game_ids": ["game-1"],
         "emulator_id": "melonds",
         "save_slot_id": "slot-1",
+    },
+    "/api/sessions/{session_id}/configurations": {"appearance_configuration_id": None},
+    "/api/sessions/{session_id}/actions": {
+        "tool_id": "recorder",
+        "action": "save_replay",
+        "parameters": {"seconds": 30},
     },
 }
 
@@ -52,7 +62,7 @@ def test_a_valid_call_reaches_the_stub(method: str, path: str) -> None:
         method,
         path.replace("{", "").replace("}", ""),
         headers={"X-User-Id": "user-1"},
-        json=VALID_BODIES.get(path) if method == "POST" else None,
+        json=VALID_BODIES.get(path) if method != "GET" else None,
     )
 
     assert response.status_code == 501
@@ -60,3 +70,9 @@ def test_a_valid_call_reaches_the_stub(method: str, path: str) -> None:
 
 def test_the_session_route_needs_the_acting_user() -> None:
     assert TestClient(app).get("/api/sessions").status_code == 422
+
+
+def test_a_configuration_change_tells_left_out_from_turned_off() -> None:
+    change = ChangeSessionConfigurationsRequest(appearance_configuration_id=None)
+
+    assert change.model_fields_set == {"appearance_configuration_id"}

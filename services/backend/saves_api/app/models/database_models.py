@@ -52,6 +52,7 @@ Collections:
     save_slots          SaveSlot
     save_versions       SaveVersion
     save_working_files  SaveWorkingFile
+    captures            Capture
 """
 
 from __future__ import annotations
@@ -246,3 +247,27 @@ class SaveWorkingFile(MongoDocument):
     size_bytes: int = 0
     sha256: str | None = None
     written_at: datetime
+
+
+# What a capture is. "screenshot": one picture. "video": a clip, such as the last 30 seconds of play.
+CaptureKind = Literal["screenshot", "video"]
+
+
+class Capture(MongoDocument):
+    """A screenshot or video clip of play, made by a tool during a session.
+
+    Captures belong to the Saves API because they are of one playthrough, which is a save slot, and not only of a game. The game is the slot's game_key. A tool writes the file into /outputs/captures/ on the session mount, rclone uploads it, and the Runtime API's WebDAV Route hands it here. A capture is kept when its session's save is finalized, and when the slot is later played again.
+
+    Index: (user_id, slot_id, created_at).
+    """
+
+    user_id: str
+    slot_id: str
+    session_id: str
+    kind: CaptureKind
+    # The name the tool gave the file, e.g. "clip-0001.mp4".
+    file_name: str
+    storage_file_id: str
+    size_bytes: int
+    # None for a screenshot.
+    duration_seconds: float | None = None
