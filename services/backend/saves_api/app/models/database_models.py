@@ -36,13 +36,13 @@ Gamer supports states on every emulator that has them. A state slot serves its
 current state in states/ as a file named after the slot, for example
 "Before Elite Four.state", instead of the emulator's numbered slot files. A new
 state therefore never overwrites it unless the user loads it and saves over it.
-Where the emulator can start from a state file (loads_state_at_launch), the
-launch script passes it. Otherwise the user loads it from the emulator's
-load-from-file menu. A state slot serves no in-game save, so a user who has not
-loaded the state sees a fresh game and knows to load it. A shared memory card
-slot can still show in-game saves, which is the one exception. States only load
-in the emulator version that wrote them, so the session launches the version's
-emulator_version.
+Where the emulator can start from a state file (its release's launch
+arguments use {state}), the launch script passes it. Otherwise the user loads
+it from the emulator's load-from-file menu. A state slot serves no in-game
+save, so a user who has not loaded the state sees a fresh game and knows to
+load it. A shared memory card slot can still show in-game saves, which is the
+one exception. States only load in the emulator version that wrote them, so
+the session launches the version's emulator_version.
 
 Collections:
     save_slots          SaveSlot

@@ -38,6 +38,14 @@ PackageInstall = Literal["run_from_cache", "extract"]
 # How a save travels, as Sigil packs it (RomM SaveShape). Mirrors the Saves API's type.
 SaveShape = Literal["single", "multi", "folder"]
 
+# How the stop command ends a process so that it writes unsaved data first.
+# "signal": SIGTERM on Linux and macOS, a close request on Windows.
+# "close_window": close the main window, for programs that lose data on a signal.
+StopMethod = Literal["signal", "close_window"]
+
+# Words the launch script adds to a command line together, e.g. ["-s", "{state}"].
+ArgumentGroup = list[str]
+
 
 class MongoDocument(BaseModel):
     """A stored document whose `id` is MongoDB's `_id`."""
@@ -47,6 +55,32 @@ class MongoDocument(BaseModel):
     id: str = Field(alias="_id")
     created_at: datetime
     updated_at: datetime
+
+
+class LaunchSpec(BaseModel):
+    """How a launch script runs a release's executable.
+
+    Arguments and environment values are templates with placeholders that the
+    signed launch script fills in from the session:
+    {rom} (the game, or an .m3u playlist for a multi-disc game), {state} (the
+    state file of a state slot), {core} (the libretro core), {config_dir},
+    {save_dir}, {firmware_dir}, and {package_dir} (where the package is cached
+    or extracted). The script passes the words straight to the process, never
+    through a shell, so a value such as a slot name stays one argument.
+    """
+
+    # Each group is dropped whole when one of its placeholders has no value in
+    # the session. For Dolphin, [["-u", "{config_dir}"], ["-e", "{rom}"],
+    # ["-s", "{state}"]] drops "-s {state}" when no state is loaded.
+    arguments: list[ArgumentGroup] = []
+    # Set for the process, with the same placeholders. A variable is dropped
+    # when its placeholder has no value, as FAKETIME is without a fake time.
+    environment: dict[str, str] = {}
+    # Arguments for a run of the same executable before the launch, every
+    # session because runtime hosts start clean. For RPCS3, the firmware install
+    # [["--installfw", "{firmware_dir}/PS3UPDAT.PUP"]]. Empty means no setup run.
+    setup_arguments: list[ArgumentGroup] = []
+    stop: StopMethod = "signal"
 
 
 class ReleasePackage(BaseModel):
@@ -61,14 +95,23 @@ class ReleasePackage(BaseModel):
     # What to run, relative to the package root or the extracted directory,
     # e.g. "melonDS.exe" or "Azahar.app/Contents/MacOS/azahar".
     executable: str
+    # Replaces the release's launch on this host. None means the release's
+    # launch applies. libfaketime needs it, because Linux preloads it with
+    # LD_PRELOAD and macOS with DYLD_INSERT_LIBRARIES.
+    launch: LaunchSpec | None = None
 
 
 class Release(BaseModel):
-    """One version of an emulator or tool, with a package per host it supports."""
+    """One version of an emulator or tool, with a package per host it supports.
+
+    The launch lives on the release because flags change between versions,
+    and a save state only loads in the version that wrote it.
+    """
 
     version: str
     released_at: datetime | None = None
     packages: list[ReleasePackage]
+    launch: LaunchSpec = Field(default_factory=LaunchSpec)
 
 
 # --- emulators ---
@@ -96,12 +139,10 @@ class EmulatorCapabilities(BaseModel):
     uses_memory_card: bool = False
     # The emulator has save states, as melonDS, mGBA, Dolphin and PPSSPP do, so
     # it can play a state slot. The configure script points its state directory
-    # at the slot's states/ directory.
+    # at the slot's states/ directory. When the release's launch arguments have
+    # no {state}, the Session Builder tells the user to load the state from the
+    # emulator's menu, as melonDS needs.
     supports_states: bool = False
-    # The emulator can start from a state file given at launch, as Dolphin's
-    # --save_state does. Otherwise the Session Builder tells the user to load
-    # the state from the emulator's menu, as melonDS needs.
-    loads_state_at_launch: bool = False
     supports_disc_swap: bool = False
     # Whether the emulator closes its save file after writing. rclone uploads a
     # file only after close, so an emulator that keeps its save open uploads
@@ -157,6 +198,8 @@ class Tool(MongoDocument):
 
     name: str
     description: str
+    # A "wraps_emulator" tool's launch arguments go before the emulator's
+    # command, and its environment is merged into the emulator's.
     timing: ToolTiming
     # Empty for a tool that the command scripts implement without a package.
     releases: list[Release] = []

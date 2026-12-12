@@ -155,7 +155,7 @@ A script reports through marker lines on standard output. A marker line is `::<k
 
 The result comes from the script. The agent adds only what a script cannot report about itself: the exit code, and a "finished without a result" outcome when a script exits or crashes before printing a `result` marker.
 
-A launch script keeps running while the emulator runs. It waits for the emulator to exit and then prints its result. Stopping a session cancels the launch script, and the agent's cancellation kills the emulator with it. On Windows the agent puts each script in a job object so that killing it reaches every child process.
+A launch script builds the emulator's command from the release's launch spec in the Runtime database (`LaunchSpec` in `services/backend/runtime_api/app/models/database_models.py`). The spec holds argument groups and environment variables with placeholders such as `{rom}` and `{state}`, optional setup arguments, and a stop method. The script fills the placeholders, drops any group whose placeholder has no value, and starts the process without a shell. A launch script keeps running while the emulator runs. It waits for the emulator to exit and then prints its result. Stopping a session cancels the launch script, and the agent's cancellation kills the emulator with it. On Windows the agent puts each script in a job object so that killing it reaches every child process.
 
 ```python
 # /// script
@@ -207,7 +207,7 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 
 1. The session ends because the user stopped it or the launch script reported that the emulator exited.
 2. The Runtime API queues:
-   1. **stop**: cancel the launch script if it is still running.
+   1. **stop**: end the emulator with its release's stop method (a signal, or closing its window) so it writes unsaved data, then cancel the launch script if it is still running.
    2. **flush**: wait for rclone's upload queue to drain.
    3. **unmount**: unmount the session WebDAV (on Linux, stop the session container).
 3. After the flush command's result arrives, the Runtime API asks the Save API to finalize the save. Sigil turns the working files into one save version on the server, and the checkout lock is released.
