@@ -16,7 +16,7 @@ model {
 
             collection Sessions {
                 title 'sessions'
-                description 'One play session on a runtime. Fields: user_id, runtime_id, game_ids, platform, emulator_id, emulator_version, save_slot_id, tools, configuration_id, status (starting, running, stopping, ended, failed), error, ended_at. The session WebDAV tree is worked out from these choices and not stored.'
+                description 'One play session on a runtime. Fields: user_id, runtime_id, game_ids, platform, emulator_id, emulator_version, save_slot_id, tools, configurations (one optional ID for each of the four kinds: emulator, hotkeys, controller and appearance, with the user\'s defaults filled in at start), status (starting, running, stopping, ended, failed), error, ended_at. The session WebDAV tree is worked out from these choices and not stored.'
             }
 
             collection Emulators {
