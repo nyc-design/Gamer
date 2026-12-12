@@ -9,7 +9,7 @@ never branch.
 
 Saves reach this API through the Runtime API's session WebDAV. During play each
 file that rclone uploads is recorded as a working file of the checkout. At
-session end, after the flush command confirms that rclone uploaded everything,
+session end, after the flush command confirms that rclone uploaded every file under /saves,
 finalizing runs Sigil over the working files and turns them into one version.
 
 Every version stores its save as one Sigil unit. Sigil packs a save that spans
