@@ -4,7 +4,7 @@ model {
         process Rclone {
             title 'Rclone'
             technology 'rclone mount (nfsmount on macOS)'
-            description 'Mounts the session WebDAV with a full local VFS cache, through a union that lays a local scratch folder over it. Only the synced folders (the save folder, the state folder and /configs) write to the server; everything else an emulator or tool creates stays in the scratch folder and is deleted with the session. Command scripts pre-cache emulators and games by reading them fully before launch. A save file uploads after it has been left untouched for --vfs-write-back, which is set per emulator, and the flush command makes pending uploads due and waits on rclone rc vfs/stats until nothing is queued.'
+            description 'Mounts the session WebDAV with a full local VFS cache, through a union that lays a local scratch folder over it. Only the synced folders (the save folder and the state folder) write to the server; everything else an emulator or tool creates stays in the scratch folder and is deleted with the session. Command scripts pre-cache emulators and games by reading them fully before launch. A save file uploads after it has been left untouched for --vfs-write-back, which is set per emulator, and the flush command makes pending uploads due and waits on rclone rc vfs/stats until nothing is queued.'
 
             -> Backend.RuntimeAPI.WebDAVRoute 'WebDAV listings and save writes'
             -> ObjectStorage '302 redirect, file bytes'
