@@ -7,9 +7,11 @@ removes most of RomM's conflict handling. A runtime writes to a slot only while
 its session holds the slot's checkout, so two writers never race and versions
 never branch.
 
-Saves reach this API through the Runtime API's session WebDAV. During play each
-file that rclone uploads is recorded as a working file of the checkout. At
-session end, after the flush command confirms that rclone uploaded every file under /saves,
+Saves reach this API through the Runtime API's session WebDAV. The WebDAV tree
+serves a checked-out slot at the path where the session's emulator reads its
+saves, so nothing on the runtime host moves a save. During play each file that
+rclone uploads is recorded as a working file of the checkout. At session end,
+after the flush command confirms that rclone uploaded everything it had queued,
 finalizing runs Sigil over the working files and turns them into one version.
 
 Every version stores its save as one Sigil unit. Sigil packs a save that spans
@@ -21,21 +23,23 @@ emulator expects, so a neutral save follows the user from one emulator to anothe
 A slot holds either in-game saves or emulator save states, fixed when the slot
 is created (SaveKind), and every version of the slot is that kind. A session
 loads the slot's current version: a save slot boots the game, which reads the
-save, and a state slot serves its state for the emulator to load. Finalizing considers
-only files of the slot's kind, so the session can never switch the slot to the
-other kind. This differs from RomM, which keeps states in a bank beside each save.
+save, and a state slot serves its state for the emulator to load. Finalizing
+considers only files of the slot's kind, so the session can never switch the
+slot to the other kind. This differs from RomM, which keeps states in a bank
+beside each save.
 
-The configure script points the emulator's state directory at states/ inside
-the slot directory, so the Saves API tells the two kinds apart by path. Files of
-the other kind are still accepted as working files during the session, so the
-user can turn one into a new slot from the web app while playing. Finalizing
-deletes the ones the user did not keep. When a state slot's session wrote
-several state files, the newest is the new version.
+The session tree has the emulator's save folder and its state folder at the
+emulator's own paths, so the Saves API tells the two kinds apart by folder.
+Files of the other kind are still accepted as working files during the
+session, so the user can turn one into a new slot from the web app while
+playing. Finalizing deletes the ones the user did not keep. When a state
+slot's session wrote several state files, the newest is the new version.
 
 Gamer supports states on every emulator that has them. A state slot serves its
-current state in states/ as a file named after the slot, for example
-"Before Elite Four.state", instead of the emulator's numbered slot files. A new
-state therefore never overwrites it unless the user loads it and saves over it.
+current state in the emulator's state folder as a file named after the slot,
+for example "Before Elite Four.state", instead of the emulator's numbered slot
+files. A new state therefore never overwrites it unless the user loads it and
+saves over it.
 Where the emulator can start from a state file (its release's launch
 arguments use {state}), the launch script passes it. Otherwise the user loads
 it from the emulator's load-from-file menu. A state slot serves no in-game
@@ -225,14 +229,16 @@ class SaveWorkingFile(MongoDocument):
     rclone uploads a file after it is closed. Emulators often write a temporary
     file and rename it over the save, so the WebDAV Route records a MOVE as a
     delete of the source path and a write of the target path. While the session
-    runs, a WebDAV GET under /saves serves the working file if there is one, and
-    the current version's file otherwise. Finalizing deletes the session's rows.
+    runs, a WebDAV GET in the slot's save or state folder serves the working
+    file if there is one, and the current version's file otherwise. Finalizing
+    deletes the session's rows.
 
     Unique: (session_id, path).
     """
 
     slot_id: str
     session_id: str
+    # The file's path in the session's WebDAV tree, inside the save or state folder.
     path: str
     # None when the latest operation on the path was a delete.
     storage_file_id: str | None

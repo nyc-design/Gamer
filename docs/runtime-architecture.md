@@ -51,12 +51,40 @@ Each session sees one directory tree, built by the Runtime API from the session'
 /tools/<tool>/<version>/            tool package for this OS and architecture (read-only)
 /games/<game>/                      ROM, disc image or archive (read-only)
 /firmware/<platform>/               user-provided BIOS, firmware and keys (read-only)
-/configs/<emulator>/                generated and user config files (read-write)
-/users/<emulator>/                  the emulator's user directory, such as Azahar's sdmc/ and nand/, with tool files placed in it; writes last only for the session (read-write)
-/saves/<game>/<slot>/               the checked-out save slot (read-write)
-/saves/<game>/<slot>/states/        where the emulator writes save states; a state slot serves its current state here, named after the slot (read-write)
+/configs/<emulator>/                generated and user config files (synced)
+/users/<emulator>/                  the emulator's user directory, such as Azahar's sdmc/ and nand/ (read-only on the server)
+/users/<emulator>/.../<save folder> the checked-out save slot, at the path where the emulator reads its saves (synced)
+/users/<emulator>/.../<state folder> the emulator's save state folder; a state slot serves its current state here, named after the slot (synced)
 /scripts/                           helper files that scripts import (read-only)
 ```
+
+The tree is the exact layout the emulator expects, so nothing on the host moves or renames a save. For Azahar the save folder is `/users/azahar/sdmc/Nintendo 3DS/<id0>/<id1>/title/00040000/<title id>/data/`. Only the server knows this mapping, which keeps Sigil and every emulator's save layout out of the Runtime Agent. A tool's `FilePlacement` (Runtime database models) is served the same way, at its destination inside `/users/<emulator>/`. PokeReader appears at `/users/azahar/sdmc/luma/plugins/default.3gx`. Emulator settings that a tool needs, such as Azahar's 3GX plugin loader, are not managed by Gamer. The user enables them in a config of their own or once on the host.
+
+### Synced folders and the local overlay
+
+Only the **synced folders** ever send data to the server: the save folder, the state folder and `/configs`. Everything else an emulator or tool writes, such as shader caches, logs and files next to its own binary, stays on the host and is deleted with the session.
+
+The host gets this split from rclone's `union` backend, which lays a local scratch folder over the WebDAV:
+
+```
+[dav]
+type = webdav
+url = <session WebDAV>
+
+[session]
+type = union
+upstreams = <local scratch folder> dav:
+create_policy = epff
+search_policy = ff
+action_policy = epall
+```
+
+`epff` sends a new file or folder to the first upstream where its parent folder already exists. Before mounting, the mount script lists the folders of the server's tree and creates them in the local scratch folder, leaving out the synced folders. This step is generic and knows nothing about the emulator. From then on:
+
+- A new file or folder outside a synced folder has a local parent, so it is created locally. That includes folders the emulator invents, because their parents are local too.
+- A file in a synced folder has a parent only on the server, so it is written to the server.
+
+**Tested on 2026-12-12** with rclone 1.76.1, using `rclone serve webdav` over the union (the same VFS layer as a mount, because the test machine has no FUSE) and a stub server that refuses every write outside the save folder. Overwriting the save, adding a save file, writing a temporary file and renaming it, and creating a subfolder all reached the server at the save's path. A shader file in a new folder, a new folder beside the save folder, a new top-level folder, and new files in the emulator's folder and next to the ROM all stayed local. The server refused nothing and rclone's upload queue ended empty.
 
 ### Who serves it
 
@@ -66,17 +94,14 @@ The proposal is that the Runtime API serves the WebDAV, because it already owns 
 |---|---|
 | `PROPFIND` on any path | Runtime API, from the session's records |
 | `GET` / `HEAD` on read-only files | Runtime API asks the Storage API for a presigned URL and answers `302` to it |
-| `GET` on configs and saves | Served directly (small files) |
-| `PUT`, `MOVE`, `DELETE`, `MKCOL` under `/saves` | Save API records a working file of the slot's checkout |
+| `GET` on configs and saves | Served directly |
+| `PUT`, `MOVE`, `DELETE`, `MKCOL` in a save or state folder | Save API records a working file of the slot's checkout |
 | `PUT`, `MOVE`, `DELETE`, `MKCOL` under `/configs` | Runtime API stores the user's config change |
-| `PUT`, `MOVE`, `DELETE`, `MKCOL` under `/users` | Runtime API keeps the file until the session ends, then deletes it |
-| Writes anywhere else | Refused with `403` |
+| Writes anywhere else | Refused with `403`. The local overlay keeps these on the host, so this should never happen. |
 
-Emulators often save by writing a temporary file and renaming it over the old one. The server therefore has to support `MOVE` and `DELETE` under `/saves` and `/configs`, not just `PUT`.
+Emulators often save by writing a temporary file and renaming it over the old one. The server therefore has to support `MOVE` and `DELETE` in the synced folders, not just `PUT`.
 
-Everything an emulator touches lives in the WebDAV, but only saves and configs outlive the session. Writes under `/users`, such as shader caches and logs, still have to be kept for the session. rclone re-lists directories every `--dir-cache-time`, and a file the server had already dropped would disappear from the emulator mid-session.
-
-A tool's `FilePlacement` (Runtime database models) is served by the WebDAV Route at its destination under `/users/<emulator>/`, so nothing is copied. PokeReader appears at `/users/azahar/sdmc/luma/plugins/default.3gx`. Emulator settings that a tool needs, such as Azahar's 3GX plugin loader, are not managed by Gamer. The user enables them in a config of their own or once on the host.
+**Uploads pass through the Runtime API.** rclone does not follow a redirect on `PUT` (tested on 2026-12-12: a `307` to another server failed the upload, with and without `Expect: 100-continue`), so save bytes cannot go straight to storage the way downloads do. Two things follow for Cloud Run. The Runtime API must run an HTTP/2 server (h2c, for example hypercorn), because Cloud Run limits an HTTP/1 request to 32 MiB and some save files and save states are larger. It must also stream each upload to storage and not hold it in memory.
 
 **Tested on 2026-12-10.** A stub server answered `PROPFIND` itself and answered `GET` with a `302` to a separate storage server. rclone 1.76 listed the files, a 4,096-byte read at offset 10,000,000 returned the right bytes, and a full copy of a 64 MB file matched its checksum. The storage server received the request at the right offset, so rclone keeps the byte range across the redirect. The stub never sent file bytes. A real `rclone mount` on top of this was not tested, because the test machine has no FUSE.
 
@@ -87,11 +112,11 @@ Each session gets a short-lived bearer token scoped to that session's tree. rclo
 ### Mount settings
 
 ```
-rclone mount gamer-session: <mountpoint> \
+rclone mount session: <mountpoint> \
   --vfs-cache-mode full \
   --vfs-cache-max-age 720h \
   --vfs-cache-max-size <per-machine budget> \
-  --vfs-write-back 1s \
+  --vfs-write-back <the emulator's save_upload_delay_seconds> \
   --dir-cache-time 5m \
   --cache-dir <runtime cache dir> \
   --rc --rc-addr 127.0.0.1:<port>
@@ -99,7 +124,8 @@ rclone mount gamer-session: <mountpoint> \
 
 - `--vfs-cache-mode full` lets emulators seek and write normally, and keeps every byte read on local disk.
 - `--vfs-cache-max-age` defaults to 1 hour. That would evict a pre-cached emulator overnight, so it is raised. Open files are never evicted.
-- `--vfs-write-back` defaults to 5 seconds and controls how soon a closed save file uploads.
+- `--vfs-write-back` is a quiet period: rclone uploads a file only after it has been closed and left untouched for that long, and each new write restarts the wait. The local overlay keeps everything except the synced folders off the server, so this delay applies only to saves and configs. It is set per emulator and platform (`save_upload_delay_seconds` in the Runtime database models), because save sizes and autosave habits differ. A system that rewrites a 500 MB save every few seconds would otherwise upload continuously, which keeps the Runtime API busy for the whole session and competes with the video stream for the user's uplink. With a delay of a few minutes that save uploads once, at the session-end flush. **Tested on 2026-12-12** with a 15-second delay: ten rewrites of one save, three seconds apart, caused no upload, and one upload followed after the writes stopped.
+- The cost of a longer delay is that the newest save exists only in rclone's cache on the host until it uploads. Pending uploads survive an rclone or agent restart, so only losing the host's disk mid-session loses progress.
 
 | Host | Mount command | Prerequisite |
 |---|---|---|
@@ -109,10 +135,10 @@ rclone mount gamer-session: <mountpoint> \
 
 ## Saves
 
-Saves are read and written through `/saves` on the mount, and Sigil runs on the server.
+Saves are read and written at their native paths on the mount, and Sigil runs on the server.
 
 - **During play.** The emulator writes to rclone's local cache, so a slow network never blocks the game. rclone uploads a file once it is closed and has not been touched for `--vfs-write-back`. Each upload reaches the Save API as a working file of the slot's checkout, one per path, so a temporary file renamed over the save ends as a single row. Pending uploads survive an rclone restart because they live in the cache directory.
-- **At session end.** A flush script waits until `rclone rc vfs/queue` lists no pending upload under `/saves`, and reports what is still pending as progress. It ignores pending files elsewhere, such as a shader cache under `/users`, because those are deleted at session end anyway. Only then does the Runtime API ask the Save API to finalize the save. Finalizing runs Sigil over the working files, makes them one new save version, and releases the checkout lock. If Sigil's clock-free identity hash shows no progress since the parent version, no version is made. If a runtime dies, its checkout lease expires and the Save API finalizes what was uploaded.
+- **At session end.** A flush script makes every queued upload due at once with `rclone rc vfs/queue-set-expiry`, then waits until `rclone rc vfs/stats` reports `uploadsInProgress` and `uploadsQueued` as zero, using `vfs/queue` to report what is still pending. Only synced folders are ever queued, so nothing else can delay the flush. Only then does the Runtime API ask the Save API to finalize the save. Finalizing runs Sigil over the working files, makes them one new save version, and releases the checkout lock. If Sigil's clock-free identity hash shows no progress since the parent version, no version is made. If a runtime dies, its checkout lease expires and the Save API finalizes what was uploaded.
 - **Server-side restores.** If the server changes a save during a session, a script runs `rclone rc vfs/refresh` so the machine does not keep a stale directory listing for up to 5 minutes.
 
 rclone uploads on **close**, not on each write. An emulator that keeps its save file open for the whole session would upload nothing until it exits. Each emulator's save behaviour must be checked before it is supported.
@@ -196,7 +222,7 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 
 1. The user presses Play. The Client API asks the Runtime API to start a session.
 2. The Runtime API checks out the save slot through the Save API, builds the session's WebDAV tree, and queues the session's commands with their dependencies:
-   1. **mount**: start the rclone mount of the session WebDAV (on Linux, start the session container first).
+   1. **mount**: create the local scratch folder with the tree's folders, then start the rclone mount of the session WebDAV (on Linux, start the session container first).
    2. **cache**: pre-cache the emulator package and the game; for archives, extract and forget.
    3. **configure**: write generated configs into `/configs`.
    4. **stream**: prepare the Punktfunk session.
@@ -206,7 +232,7 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 
 ### During play
 
-- Each closed save file uploads through the mount, and the Save API records it as a working file of the checkout.
+- A save file uploads through the mount once it has been left untouched for the emulator's upload delay, and the Save API records it as a working file of the checkout.
 - Commands such as a save-state request or a stop request arrive through the same loop.
 
 ### Session end
@@ -214,15 +240,17 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 1. The session ends because the user stopped it or the launch script reported that the emulator exited.
 2. The Runtime API queues:
    1. **stop**: end the emulator with its release's stop method (a signal, or closing its window) so it writes unsaved data, then cancel the launch script if it is still running.
-   2. **flush**: wait for rclone's upload queue to drain.
-   3. **unmount**: unmount the session WebDAV (on Linux, stop the session container).
+   2. **flush**: make every queued upload due and wait for rclone's upload queue to drain.
+   3. **unmount**: unmount the session WebDAV and delete the local scratch folder (on Linux, stop the session container).
 3. After the flush command's result arrives, the Runtime API asks the Save API to finalize the save. Sigil turns the working files into one save version on the server, and the checkout lock is released.
 
 ## Open questions
 
 - **Who serves the WebDAV.** This document proposes the Runtime API. A separate WebDAV service is the alternative, if WebDAV handling turns out to be large.
 - **Per-emulator save behaviour.** Each emulator must be checked to see whether it closes its save files promptly.
-- **Write volume under `/users`.** rclone uploads every closed file, and its write-back delay applies to the whole mount, so session-only files such as shader caches still cross the user's upload link. The flush ignores them, so they do not delay the end of a session. How much each emulator writes still has to be measured, to see whether the bandwidth or the server's temporary storage is a problem.
+- **The union overlay on a real mount.** The local overlay was tested through rclone's VFS layer, not through `rclone mount` or `nfsmount`. It needs a check on each OS, including one unexplained "Failed to stat node" log line that appeared with a rename in the test.
+- **Large uploads on Cloud Run.** Uploading a file over 32 MiB through an HTTP/2 Runtime API has not been tried on a deployed service. If it fails, the fallbacks are Nextcloud-style chunked uploads, which rclone supports, or serving the WebDAV from its own service.
+- **Upload delay per emulator.** `save_upload_delay_seconds` needs a value for each emulator and platform, chosen from its save size and how often it autosaves.
 - **Executables on mounts.** Running emulators from a WinFsp mount on Windows and an NFS mount on macOS needs a check, including Gatekeeper behaviour for `.app` bundles.
 - **Linux session containers.** Punktfunk has never been run in a container. Wolf is the fallback if it cannot be.
 - **Multiple sessions per machine.** Two simultaneous sessions, such as a Pokémon trade between two Azahar instances, get two mounts and two working directories. On Windows and macOS they share one Punktfunk host, which supports up to 4 concurrent sessions.

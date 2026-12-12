@@ -23,28 +23,28 @@ views {
     dynamic view flowSaveWrites {
         variant sequence
         title 'Flow: Save writes during play'
-        description 'Saves go through the session WebDAV, so Sigil runs on the server.'
+        description 'Saves go through the session WebDAV at the paths the emulator expects, so Sigil runs on the server. Files outside the synced folders stay in the local scratch folder and never reach the server.'
 
         Host.Emulator -> Host.Rclone 'write save file into the local cache'
-        Host.Rclone -> Backend.RuntimeAPI.WebDAVRoute 'PUT or MOVE under /saves, after close and --vfs-write-back'
+        Host.Rclone -> Backend.RuntimeAPI.WebDAVRoute 'PUT or MOVE in the save folder, once the file is untouched for the emulator upload delay (--vfs-write-back)'
         Backend.RuntimeAPI.WebDAVRoute -> Backend.SavesAPI.SavesRoute 'record working file of the checkout'
     }
 
     dynamic view flowSessionEnd {
         variant sequence
         title 'Flow: Session end'
-        description 'Each agent step is a signed command delivered through Flow: Command loop. The save is finalized only after the flush script reports that rclone has uploaded every file under /saves.'
+        description 'Each agent step is a signed command delivered through Flow: Command loop. The save is finalized only after the flush script reports that rclone has uploaded everything it had queued.'
 
         Backend.ClientAPI.RuntimeRoute -> Backend.RuntimeAPI.SessionRoute 'stop session (or the launch script reported emulator exit)'
         Backend.RuntimeAPI.SessionRoute -> Database.RuntimeDatabase.CommandQueue 'cancel launch; queue stop, flush, unmount' {
             navigateTo flowCommandLoop
         }
         Host.RuntimeAgent -> Host.Emulator 'stop'
-        Host.RuntimeAgent -> Host.Rclone 'flush: poll rclone rc vfs/queue until nothing under /saves is pending'
+        Host.RuntimeAgent -> Host.Rclone 'flush: make pending uploads due, then poll rclone rc vfs/stats until uploadsInProgress and uploadsQueued are 0'
         Host.Rclone -> Backend.RuntimeAPI.WebDAVRoute 'last pending save uploads'
         Backend.RuntimeAPI.WebDAVRoute -> Backend.SavesAPI.SavesRoute 'record working files'
         Host.RuntimeAgent -> Backend.RuntimeAPI.RuntimeRoute 'flush result'
-        Host.RuntimeAgent -> Host.Rclone 'unmount'
+        Host.RuntimeAgent -> Host.Rclone 'unmount, delete the local scratch folder'
         Backend.RuntimeAPI.SessionRoute -> Backend.SavesAPI.SavesRoute 'finalize working files with Sigil into one save version, release lock'
     }
 

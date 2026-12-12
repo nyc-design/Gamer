@@ -163,8 +163,8 @@ class EmulatorCapabilities(BaseModel):
     # Saves live on a memory card shared by every game (a Saves API slot with scope "emulator").
     uses_memory_card: bool = False
     # The emulator has save states, as melonDS, mGBA, Dolphin and PPSSPP do, so
-    # it can play a state slot. The configure script points its state directory
-    # at the slot's states/ directory. When the release's launch arguments have
+    # it can play a state slot. The session tree serves the slot's state in the
+    # emulator's state folder. When the release's launch arguments have
     # no {state}, the Session Builder tells the user to load the state from the
     # emulator's menu, as melonDS needs.
     supports_states: bool = False
@@ -173,6 +173,11 @@ class EmulatorCapabilities(BaseModel):
     # file only after close, so an emulator that keeps its save open uploads
     # nothing until it exits (docs/runtime-architecture.md, Saves).
     closes_saves_after_write: bool
+    # How long a save file must be left untouched before rclone uploads it, the
+    # mount's --vfs-write-back. Each new write restarts the wait, so a long
+    # delay stops a platform that rewrites a large save every few seconds from
+    # uploading all session. The session-end flush uploads whatever is pending.
+    save_upload_delay_seconds: int = 300
     # The emulator draws two screens, as the DS and 3DS do.
     dual_screen: bool = False
 
