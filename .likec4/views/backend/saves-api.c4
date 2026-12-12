@@ -1,0 +1,12 @@
+views {
+
+    view savesApi of Backend.SavesAPI {
+        title 'API: Saves API'
+        description 'Save slots, checkout locks, versions and Sigil finalization.'
+
+        include Backend.SavesAPI, Backend.SavesAPI.*
+        include * -> Backend.SavesAPI.*, Backend.SavesAPI.* -> *
+        include Database.SavesDatabase, Database.SavesDatabase.*
+    }
+
+}

@@ -1,0 +1,43 @@
+// Programs on a runtime host. Design: docs/runtime-architecture.md.
+model {
+    extend Host {
+        process Rclone {
+            title 'Rclone'
+            technology 'rclone mount (nfsmount on macOS)'
+            description 'Mounts the session WebDAV with a full local VFS cache, through a union that lays a local scratch folder over it. Only the synced folders (the save folder and the state folder) write to the server; everything else an emulator or tool creates stays in the scratch folder and is deleted with the session. Command scripts pre-cache emulators and games by reading them fully before launch. A save file uploads after it has been left untouched for --vfs-write-back, which is set per emulator, and the flush command makes pending uploads due and waits on rclone rc vfs/stats until nothing is queued.'
+
+            -> Backend.RuntimeAPI.WebDAVRoute 'WebDAV listings and save writes'
+            -> ObjectStorage '302 redirect, file bytes'
+        }
+
+        agent RuntimeAgent {
+            title 'Runtime Agent'
+            technology 'Rust'
+            description 'Thin, generic command runner with no Gamer business logic. It subscribes to Redis for nudges and also checks for commands on start, on reconnect and every 60 s. It verifies each command\'s signature, runs its script with uv run --script, and forwards the ::progress:: and ::result:: marker lines that the script prints. The result comes from the script, not from the agent supervising processes.'
+
+            -[nudge]-> RedisPubSub 'subscribes'
+            -> Backend.RuntimeAPI.RuntimeRoute 'claims commands, reports markers'
+            -> Host.Rclone 'runs scripts: mount, cache, flush, unmount'
+            -> Host.Emulator 'runs scripts: launch, stop'
+            -> Host.Punktfunk 'runs scripts: stream'
+        }
+
+        process Emulator {
+            title 'Emulator'
+            description 'The emulator, or a PC game. Runs from the rclone cache, or from a local copy extracted from an archive for PC and large games such as Switch titles.'
+
+            -> Host.Rclone 'reads games, writes saves'
+        }
+
+        process Punktfunk {
+            title 'Punktfunk'
+            technology 'Rust'
+            description 'Creates a virtual display and virtual input for the session, captures and hardware-encodes the emulator\'s output, and streams it to the user.'
+            icon tech:rust
+
+            -> Host.Emulator 'capture, input'
+        }
+    }
+
+    user -[stream]-> Host.Punktfunk 'stream'
+}

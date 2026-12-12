@@ -1,0 +1,14 @@
+model {
+    extend Backend.RuntimeAPI {
+        route SessionRoute {
+            title 'Session Route'
+            description 'The client-facing route for starting and managing sessions, including the list of the user\'s runtimes for Runtime Selection. On start it checks out the save slot through the Saves API, builds the session\'s WebDAV tree, queues the session commands (mount, cache, configure, stream, launch) with their dependencies, and publishes a nudge to the chosen runtime. On end it cancels the launch command and queues stop, flush and unmount; once the flush result arrives it asks the Saves API to finalize the save.'
+
+            -> Backend.SavesAPI.SavesRoute 'checks out and finalizes save'
+            -> Database.RuntimeDatabase.CommandQueue 'queues session commands'
+            -> Database.RuntimeDatabase.Sessions 'stores sessions'
+            -> Database.RuntimeDatabase.Runtimes 'lists the user\'s runtimes'
+            -[nudge]-> RedisPubSub 'publishes nudge'
+        }
+    }
+}

@@ -30,7 +30,7 @@ services
     runtime_api
       client-route
       runtime-route
-    RomM_api
+    romm_api
   runtime
   frontend
     game-details-page

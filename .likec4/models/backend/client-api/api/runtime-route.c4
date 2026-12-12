@@ -1,0 +1,13 @@
+model {
+    extend Backend.ClientAPI {
+        route RuntimeRoute {
+            title 'Runtime Route'
+            description 'Serves the Session Builder steps from Emulator Selection to Session Launch. It lists the user\'s runtimes and starts and manages sessions through the Runtime API Session Route, lists emulators through the Emulator Route, lists tools through the Tools Route, and reads and saves controller mappings and session configurations through the Configurations Route. This is the client-facing side of runtimes; the Runtime API Runtime Route is the agent-facing side.'
+
+            -> Backend.RuntimeAPI.SessionRoute 'lists runtimes, starts and manages sessions'
+            -> Backend.RuntimeAPI.EmulatorRoute 'lists emulators'
+            -> Backend.RuntimeAPI.ToolsRoute 'lists tools'
+            -> Backend.RuntimeAPI.ConfigurationsRoute 'reads and saves mappings and configurations'
+        }
+    }
+}

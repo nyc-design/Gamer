@@ -1,0 +1,9 @@
+model {
+    extend Backend {
+        api StorageAPI {
+            title 'Storage API'
+            technology 'Python, FastAPI'
+            description 'Unified file management across storage providers. Callers address files by ID and never handle provider credentials.'
+        }
+    }
+}

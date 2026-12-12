@@ -1,0 +1,9 @@
+model {
+    extend Backend {
+        api CredentialsAPI {
+            title 'Credentials API'
+            technology 'Python, FastAPI'
+            description 'Holds the credentials for each storage provider a user connects. Only the Storage API reads them. Its routes are not mapped yet.'
+        }
+    }
+}

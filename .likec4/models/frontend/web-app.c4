@@ -1,85 +1,90 @@
-
 model {
-    extend gamerFrontend {
-        client WebApp {
-            title 'Gamer Web App'
-            description ''
-
-            page LoginPage {
-                title 'Login Page'
-                description ''
-
-                -> gamerBackend.ClientAPI.authentication
-                -> gamerBackend.ClientAPI.authentication.google-login
-                -> gamerBackend.ClientAPI.authentication.refresh
-                -> gamerBackend.ClientAPI.authentication.logout
-                -> gamerBackend.ClientAPI.authentication.logout-all
-                -> gamerBackend.ClientAPI.authentication.me
-            }
-
-            page NodePage {
-                title 'Node Page'
-                description ''
-
-                -> gamerBackend.ClientAPI.nodes
-                -> gamerBackend.ClientAPI.nodes.list
-                -> gamerBackend.ClientAPI.nodes.details
-                -> gamerBackend.ClientAPI.nodes.start
-                -> gamerBackend.ClientAPI.nodes.stop
-                -> gamerBackend.ClientAPI.nodes.destroy
-            }
-
-            page CreateNodePage {
-                title 'Add Node Page'
-                description ''
-
-                -> gamerBackend.ClientAPI.create-node
-                -> gamerBackend.ClientAPI.create-node.list
-                -> gamerBackend.ClientAPI.create-node.details
-                -> gamerBackend.ClientAPI.create-node.create
-                -> gamerBackend.ClientAPI.create-node.setup
-                -> gamerBackend.ClientAPI.create-node.status
-            }
+    extend Frontend {
+        webapp WebApp {
+            title 'Web App'
+            technology 'React'
+            description 'Browser app for browsing the library and building sessions. It talks only to the Client API.'
 
             page LibraryPage {
                 title 'Library Page'
-                description ''
+                description 'The user\'s game library. Opens a game\'s details or starts a session for one or more games.'
 
-                -> gamerBackend.ClientAPI.library
-                -> gamerBackend.ClientAPI.library.list
+                -> Backend.ClientAPI.LibraryRoute 'lists library'
+                -> Frontend.WebApp.GameDetailsPage 'opens game'
+                -> Frontend.WebApp.SessionBuilder 'builds session'
             }
 
-            page AddGamePage {
-                title 'Add Game Page'
-                description ''
+            page GameDetailsPage {
+                title 'Game Details Page'
+                description 'One game\'s details and metadata, with an entry into the Session Builder.'
 
-                -> gamerBackend.ClientAPI.library
-                -> gamerBackend.ClientAPI.library.search-games
-                -> gamerBackend.ClientAPI.library.add-game
+                -> Backend.ClientAPI.GamesRoute 'gets game details'
+                -> Frontend.WebApp.SessionBuilder 'builds session'
             }
 
-            page MetadataPage {
-                title 'Metadata Page'
-                description ''
+            page SessionBuilder {
+                title 'Session Builder'
+                description 'Steps the user through everything a session needs, then launches it. Each step reads its choices from a Client API route.'
 
-                -> gamerBackend.ClientAPI.library
-                -> gamerBackend.ClientAPI.library.find-metadata
-                -> gamerBackend.ClientAPI.library.set-metadata
-            }
+                section GameSelection {
+                    title 'Game(s) Selection'
+                    description 'Picks the game, or several games, for the session from the library.'
 
-            page GamePage {
-                title 'Game Page'
-                description ''
+                    -> Backend.ClientAPI.LibraryRoute 'lists games'
+                }
 
-                -> gamerBackend.ClientAPI.library
-                -> gamerBackend.ClientAPI.library.details
-                -> gamerBackend.ClientAPI.library.delete
-            }
+                section SaveSelection {
+                    title 'Save Selection'
+                    description 'Picks the save slot to play, or creates a new one.'
 
-            page SessionPage {
-                title 'Session Page'
-                description ''
+                    -> Backend.ClientAPI.SavesRoute 'lists save slots'
+                }
+
+                section EmulatorSelection {
+                    title 'Emulator Selection'
+                    description 'Picks the emulator and version that runs the selected games.'
+
+                    -> Backend.ClientAPI.RuntimeRoute 'lists emulators'
+                }
+
+                section RuntimeSelection {
+                    title 'Runtime Selection'
+                    description 'Picks which of the user\'s runtime hosts plays the session.'
+
+                    -> Backend.ClientAPI.RuntimeRoute 'lists runtimes'
+                }
+
+                section ToolsSelection {
+                    title 'Tools Selection'
+                    description 'Picks the tools that run alongside the emulator.'
+
+                    -> Backend.ClientAPI.RuntimeRoute 'lists tools'
+                }
+
+                section ControllerMapping {
+                    title 'Controller Mapping'
+                    description 'Maps the user\'s controller to the emulator\'s inputs.'
+
+                    -> Backend.ClientAPI.RuntimeRoute 'reads and saves mappings'
+                }
+
+                section SessionConfigurations {
+                    title 'Session Configurations'
+                    description 'Emulator and session settings, such as resolution and per-game config overrides.'
+
+                    -> Backend.ClientAPI.RuntimeRoute 'reads and saves configurations'
+                }
+
+                section SessionLaunch {
+                    title 'Session Launch'
+                    description 'Starts the session with the choices above and shows its progress until the stream is ready.'
+
+                    -> Backend.ClientAPI.RuntimeRoute 'starts session, follows progress'
+                }
             }
         }
     }
+
+    user -> Frontend.WebApp.LibraryPage 'browses library'
+    user -> Frontend.WebApp.SessionBuilder 'builds and launches a session'
 }

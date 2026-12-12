@@ -1,0 +1,38 @@
+model {
+    extend Database {
+        database RuntimeDatabase {
+            title 'Runtime Database'
+            description 'Owned by the Runtime API. Pydantic models for every collection: services/backend/runtime_api/app/models/database_models.py.'
+
+            collection CommandQueue {
+                title 'Command Queue'
+                description 'The commands collection. One script per command for a runtime, each with its dependencies, status (queued, released, claimed, succeeded, failed, cancelled, lost), latest progress marker and result. A command is released only when the commands it depends on have succeeded, and a claim moves it from released to claimed and signs it. Redis nudges are hints; this collection is the source of truth.'
+            }
+
+            collection Runtimes {
+                title 'runtimes'
+                description 'The machines of a user that run the Runtime Agent. Fields: user_id, name, os, arch, agent_version, last_seen_at. A runtime is online when its agent asked for work within the last two minutes, which is worked out from last_seen_at and not stored.'
+            }
+
+            collection Sessions {
+                title 'sessions'
+                description 'One play session on a runtime. Fields: user_id, runtime_id, game_ids, platform, emulator_id, emulator_version, save_slot_id, tools, configuration_id, status (starting, running, stopping, ended, failed), error, ended_at. The session WebDAV tree is worked out from these choices and not stored.'
+            }
+
+            collection Emulators {
+                title 'emulators'
+                description 'Emulators Gamer can deliver to runtime hosts, keyed by slug. RomM keeps emulators in config, because its streaming containers have them installed; Gamer ships them through the session WebDAV, so they are records. Fields: name, platforms (platform slug, libretro core, capabilities such as save_shape, uses_memory_card, supports_states, closes_saves_after_write, save_upload_delay_seconds (how long a save must be untouched before rclone uploads it) and dual_screen, and firmware requirements with known SHA-1s), releases (version; launch with argument groups and environment templated by placeholders such as {rom} and {state}, setup arguments and a stop method; and one package per OS and CPU with storage_file_id, sha256, install mode, executable and an optional launch override), default_version, sigil_emulator, config_format, is_enabled.'
+            }
+
+            collection FirmwareFiles {
+                title 'firmware_files'
+                description 'BIOS, firmware and key files that a user uploaded for a platform, one row per (user_id, platform, file_name). The Runtime API owns them because only emulators need them, and they are not something a user takes to other devices, as games and saves are. Fields: user_id, platform, file_name, storage_file_id, size_bytes, sha1. A file is verified when its sha1 is among the known SHA-1s of an emulator firmware requirement.'
+            }
+
+            collection Tools {
+                title 'tools'
+                description 'Tools that run with the emulator during a session, such as timekeeper (clock spoofing with libfaketime) or an overlay. RomM has no general tool concept. Fields: name, description, timing (before_launch, wraps_emulator, alongside or loaded_by_emulator, as for a 3GX plugin such as PokeReader; a wrapping tool puts its launch before the emulator command and merges its environment), releases (same shape as emulators, plus placements: package files that must sit at a templated path inside the emulator directories, such as {user_dir}/sdmc/luma/plugins/default.3gx, optionally limited to some emulators), default_version, host_os, emulators and platforms it works with, options_schema (JSON Schema for Tools Selection), is_enabled.'
+            }
+        }
+    }
+}

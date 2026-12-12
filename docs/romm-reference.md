@@ -4,7 +4,7 @@
 
 **Rule for every design step.** Whenever you design part of Gamer, look at how RomM does the same thing first. This covers the LikeC4 architecture, database models, endpoints, contracts and UI. Borrow what fits. Then write down where Gamer deliberately differs and why, either in the design doc for that area or in the LikeC4 element's description.
 
-**License.** RomM is AGPL-3.0. Learn from its designs, data models and edge cases, but do not copy its code into Gamer.
+**Copying code.** Gamer is a personal project, so copy RomM code when it is valuable rather than rewriting it. RomM is AGPL-3.0, which only adds obligations if Gamer is later distributed or offered as a service to other people. Note the RomM source path in a comment above copied code, so it can be found again if that changes.
 
 ## How the two projects differ
 
@@ -35,3 +35,22 @@ Paths are relative to the RomM repository root. They were checked against commit
 | Runtimes and their command queue | `backend/models/device.py`, and the device install queue in section 9 of `docs/BACKEND_ARCHITECTURE.md` |
 | Play time | `backend/models/play_session.py` |
 | WebDAV for emulators | `/api/sync/retroarch`, in section 7.7 of `docs/BACKEND_ARCHITECTURE.md` |
+
+## What Gamer has taken from RomM
+
+Recorded on 2026-12-11, for the route-level LikeC4 model and the Saves and Runtime API database models.
+
+- **Command claim.** RomM's device install queue moves pending requests to "taken" in one transaction and returns every request a device holds on each claim. Gamer's Runtime Route uses the same claim, so an agent that lost a response or restarted gets its commands back. A retried report that answers `404` counts as handled.
+- **Save slots and versions.** A Gamer save slot is a RomM channel: a playthrough that points at its current version. A save version is a RomM snapshot: immutable, with a parent, one Sigil save unit (neutral where Sigil defines a neutral form, native otherwise), a content digest and Sigil's clock-free identity hash. A session that made no progress creates no version, and a pinned version is never pruned. Gamer drops RomM's branches, because a checkout lock means only one session writes a slot at a time.
+- **Shared memory cards.** RomM keeps a PS2 or GameCube card per user and emulator rather than per game. Gamer models such a card as a save slot with scope `emulator`.
+- **Slot not pinned to a game file.** A RomM channel records its target file's hash, because a save may not load in another region or revision. Gamer does not, because every revision of a game loads the same save. A slot is keyed by `game_key`, an opaque key such as `igdb:1234` that the Saves API never interprets, together with the platform.
+- **Leases.** RomM bounds how long a step can hold a streaming container (`HOLD_CEILING_SECONDS`). Gamer's save checkout has a lease that the Runtime API renews, so a dead runtime cannot hold a slot.
+- **Emulator capabilities.** RomM describes what each emulator can do per platform: save slots, autosave, memory card and disc swap. It also names the libretro core per platform and verifies firmware by hash. Gamer's `emulators` collection keeps the same per-platform facts, and adds packages for each OS and CPU.
+- **Platform slugs.** Gamer uses RomM's universal platform slugs (`nds`, `ngc`, `switch`) as the platform key across APIs.
+
+These RomM designs are not applied yet, and their Gamer design steps should start from them:
+
+- **Presence.** RomM keeps device presence in Redis with a 90-second expiry, refreshed every 30 seconds, instead of writing to the database. This belongs to the runtimes model.
+- **Launch phases and termination.** RomM reports launch phases over a socket and records who ended a streaming session and why. This belongs to the sessions model.
+- **Retention.** RomM keeps each channel's newest N snapshots and prunes old ones in a task. Gamer's save versions need the same policy.
+- **Play sessions.** RomM records play time per game and device, and aggregates it into stats.

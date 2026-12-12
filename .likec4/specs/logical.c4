@@ -1,0 +1,110 @@
+// Gamer — logical model specification.
+// The model stops at route level for now: endpoints, database models and contracts come later.
+// Shape and icon show the element kind; colour separates the four systems and the externals.
+
+specification {
+
+    element actor {
+        style {
+            shape person
+            color amber
+        }
+    }
+
+    element system {
+        style {
+            shape rectangle
+            color slate
+        }
+    }
+
+    element webapp {
+        style {
+            shape browser
+            color sky
+            icon tech:react
+        }
+    }
+
+    element page {
+        style {
+            shape browser
+            color sky
+        }
+    }
+
+    // A step inside a page, such as Save Selection inside the Session Builder.
+    element section {
+        style {
+            shape rectangle
+            color sky
+        }
+    }
+
+    element api {
+        style {
+            shape component
+            color indigo
+            icon tech:python
+        }
+    }
+
+    element route {
+        style {
+            shape rectangle
+            color indigo
+        }
+    }
+
+    // Long-running program on a runtime machine.
+    element agent {
+        style {
+            shape queue
+            color green
+            icon tech:rust
+        }
+    }
+
+    // Other programs on a runtime machine: rclone, the emulator, Punktfunk.
+    element process {
+        style {
+            shape rectangle
+            color green
+        }
+    }
+
+    element database {
+        style {
+            shape cylinder
+            color slate
+            icon tech:mongodb
+        }
+    }
+
+    element collection {
+        style {
+            shape storage
+            color slate
+        }
+    }
+
+    element external {
+        style {
+            shape rectangle
+            color muted
+            border dashed
+        }
+    }
+
+    // Redis Pub/Sub nudges: fire-and-forget, the command queue stays the source of truth.
+    relationship nudge {
+        line dashed
+    }
+
+    // The game stream between Punktfunk and the user's client, outside the web app.
+    relationship stream {
+        line dotted
+        color amber
+    }
+
+}

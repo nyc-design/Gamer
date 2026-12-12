@@ -1,0 +1,8 @@
+model {
+    extend Backend.RuntimeAPI {
+        route ConfigurationsRoute {
+            title 'Configurations Route'
+            description 'Controller mappings and session and emulator configurations, from the Controller Mapping and Session Configurations steps. Resolves them into the config files that the session WebDAV serves read-only under /configs. Configs are managed only here: changes an emulator makes to its config during play stay on the host and are discarded.'
+        }
+    }
+}

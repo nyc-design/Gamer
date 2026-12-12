@@ -1,0 +1,9 @@
+model {
+    extend Backend {
+        api RuntimeAPI {
+            title 'Runtime API'
+            technology 'Python, FastAPI'
+            description 'Owns runtimes, sessions, emulators, tools, configurations and the command queue. It decides everything a runtime host does and tells the host through signed Python scripts (see docs/runtime-architecture.md). It also serves each session its WebDAV tree, which rclone mounts on the host. The Session, Emulator, Tools and Configurations routes face the Client API; the Runtime and WebDAV routes face the host.'
+        }
+    }
+}

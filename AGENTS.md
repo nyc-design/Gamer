@@ -1,0 +1,22 @@
+# Gamer
+
+Gamer plays emulated and PC games on the user's own machines or on cloud GPU VMs, and streams them to the user. The user builds a session in the web app. The backend then tells a Runtime Agent on the chosen host to mount the session's files, launch the emulator and stream it with Punktfunk.
+
+Nothing is implemented yet. The project is in the design phase: user flows, then the LikeC4 model, then database models, endpoints and contracts. The Runtime API is first: its Runtime Route and Session Route are stubbed with outlines (`services/backend/runtime_api/README.md`).
+
+## Where things are
+
+- `docs/user-flows.md`: the user flows in Mermaid. The LikeC4 model follows them.
+- `docs/runtime-architecture.md`: the runtime design (Runtime Agent, session WebDAV, signed command scripts, saves). Research behind it: `docs/research/`.
+- `docs/gamer-tree.md`: the planned file tree. `services/` is scaffolded to service level from it, one README per service.
+- `.likec4/`: the canonical architecture model, at route level so far. `specs/` holds element kinds, `models/<system>/` has one folder per API with one route per file, and `views/` holds structure, per-API and `flows/` views. Validate with `likec4 validate --json .likec4`. Descriptions are single-quoted strings, so an apostrophe such as "tool's" ends the string early and causes parse errors.
+- `services/backend/<api>/app/models/database_models.py`: Pydantic database models (MongoDB documents), mirrored by collections in `.likec4/models/database/`.
+
+## Conventions
+
+- RomM is close to 1:1 with Gamer. Check how RomM does something before designing it here, and copy its code when that is valuable; see `docs/romm-reference.md`.
+- Python services use FastAPI, Pydantic and uv; run `uvx ruff check` and `uvx ruff format --check` on Python changes.
+- Keep `docs/`, the LikeC4 model and the database models in step when one of them changes.
+- The repository root is a uv workspace (`uv sync --all-packages`); a new service is added to `members` and to `[tool.ruff] src` in the root `pyproject.toml`, and runs its tests with `uv run pytest` from its own folder.
+- A service follows WatchParty-Link's layout (`app/api/<name>_route.py`, `app/core/`, `app/models/`, `app/services/`, `tests/test_routes.py`), and its request and result contracts live in `services/backend/gamer_shared/src/gamer_shared/contracts/<api>_contracts.py`.
+- Each endpoint carries one stage marker comment above its decorators (`# STUB:`, `# OUTLINED:`, `# IMPLEMENTED:`, `# REVIEWED:` plus the function name). Only the user moves a function to OUTLINED or REVIEWED.
