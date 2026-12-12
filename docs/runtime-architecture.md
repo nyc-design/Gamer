@@ -52,6 +52,7 @@ Each session sees one directory tree, built by the Runtime API from the session'
 /games/<game>/                      ROM, disc image or archive (read-only)
 /firmware/<platform>/               user-provided BIOS, firmware and keys (read-only)
 /configs/<emulator>/                generated and user config files (read-write)
+/users/<emulator>/                  the emulator's user directory, such as Azahar's sdmc/ and nand/, with tool files placed in it; writes last only for the session (read-write)
 /saves/<game>/<slot>/               the checked-out save slot (read-write)
 /saves/<game>/<slot>/states/        where the emulator writes save states; a state slot serves its current state here, named after the slot (read-write)
 /scripts/                           helper files that scripts import (read-only)
@@ -68,9 +69,14 @@ The proposal is that the Runtime API serves the WebDAV, because it already owns 
 | `GET` on configs and saves | Served directly (small files) |
 | `PUT`, `MOVE`, `DELETE`, `MKCOL` under `/saves` | Save API records a working file of the slot's checkout |
 | `PUT`, `MOVE`, `DELETE`, `MKCOL` under `/configs` | Runtime API stores the user's config change |
+| `PUT`, `MOVE`, `DELETE`, `MKCOL` under `/users` | Runtime API keeps the file until the session ends, then deletes it |
 | Writes anywhere else | Refused with `403` |
 
 Emulators often save by writing a temporary file and renaming it over the old one. The server therefore has to support `MOVE` and `DELETE` under `/saves` and `/configs`, not just `PUT`.
+
+Everything an emulator touches lives in the WebDAV, but only saves and configs outlive the session. Writes under `/users`, such as shader caches and logs, still have to be kept for the session. rclone re-lists directories every `--dir-cache-time`, and a file the server had already dropped would disappear from the emulator mid-session.
+
+A tool's `FilePlacement` (Runtime database models) is served by the WebDAV Route at its destination under `/users/<emulator>/`, so nothing is copied. PokeReader appears at `/users/azahar/sdmc/luma/plugins/default.3gx`. Emulator settings that a tool needs, such as Azahar's 3GX plugin loader, are not managed by Gamer. The user enables them in a config of their own or once on the host.
 
 **Tested on 2026-12-10.** A stub server answered `PROPFIND` itself and answered `GET` with a `302` to a separate storage server. rclone 1.76 listed the files, a 4,096-byte read at offset 10,000,000 returned the right bytes, and a full copy of a 64 MB file matched its checksum. The storage server received the request at the right offset, so rclone keeps the byte range across the redirect. The stub never sent file bytes. A real `rclone mount` on top of this was not tested, because the test machine has no FUSE.
 
@@ -106,7 +112,7 @@ rclone mount gamer-session: <mountpoint> \
 Saves are read and written through `/saves` on the mount, and Sigil runs on the server.
 
 - **During play.** The emulator writes to rclone's local cache, so a slow network never blocks the game. rclone uploads a file once it is closed and has not been touched for `--vfs-write-back`. Each upload reaches the Save API as a working file of the slot's checkout, one per path, so a temporary file renamed over the save ends as a single row. Pending uploads survive an rclone restart because they live in the cache directory.
-- **At session end.** A flush script waits until `rclone rc vfs/stats` reports `uploadsInProgress` and `uploadsQueued` as zero, using `vfs/queue` to report what is still pending. Only then does the Runtime API ask the Save API to finalize the save. Finalizing runs Sigil over the working files, makes them one new save version, and releases the checkout lock. If Sigil's clock-free identity hash shows no progress since the parent version, no version is made. If a runtime dies, its checkout lease expires and the Save API finalizes what was uploaded.
+- **At session end.** A flush script waits until `rclone rc vfs/queue` lists no pending upload under `/saves`, and reports what is still pending as progress. It ignores pending files elsewhere, such as a shader cache under `/users`, because those are deleted at session end anyway. Only then does the Runtime API ask the Save API to finalize the save. Finalizing runs Sigil over the working files, makes them one new save version, and releases the checkout lock. If Sigil's clock-free identity hash shows no progress since the parent version, no version is made. If a runtime dies, its checkout lease expires and the Save API finalizes what was uploaded.
 - **Server-side restores.** If the server changes a save during a session, a script runs `rclone rc vfs/refresh` so the machine does not keep a stale directory listing for up to 5 minutes.
 
 rclone uploads on **close**, not on each write. An emulator that keeps its save file open for the whole session would upload nothing until it exits. Each emulator's save behaviour must be checked before it is supported.
@@ -216,7 +222,7 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 
 - **Who serves the WebDAV.** This document proposes the Runtime API. A separate WebDAV service is the alternative, if WebDAV handling turns out to be large.
 - **Per-emulator save behaviour.** Each emulator must be checked to see whether it closes its save files promptly.
-- **Tool file placements.** A tool such as PokeReader must sit inside the emulator's user directory (`FilePlacement` in the Runtime database models). If that directory is on the session WebDAV, the WebDAV Route can serve the file there with no copy. If it is local, a script must copy it. A plugin can also need an emulator setting turned on, such as Azahar's 3GX plugin loader, which the Configurations Route would have to apply when the tool is selected.
+- **Write volume under `/users`.** rclone uploads every closed file, and its write-back delay applies to the whole mount, so session-only files such as shader caches still cross the user's upload link. The flush ignores them, so they do not delay the end of a session. How much each emulator writes still has to be measured, to see whether the bandwidth or the server's temporary storage is a problem.
 - **Executables on mounts.** Running emulators from a WinFsp mount on Windows and an NFS mount on macOS needs a check, including Gatekeeper behaviour for `.app` bundles.
 - **Linux session containers.** Punktfunk has never been run in a container. Wolf is the fallback if it cannot be.
 - **Multiple sessions per machine.** Two simultaneous sessions, such as a Pokémon trade between two Azahar instances, get two mounts and two working directories. On Windows and macOS they share one Punktfunk host, which supports up to 4 concurrent sessions.

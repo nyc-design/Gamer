@@ -52,15 +52,17 @@ class FilePlacement(BaseModel):
     emulator's own directories before launch, as a 3GX plugin must.
 
     PokeReader's placement is source "default.3gx" and destination
-    "{user_dir}/sdmc/luma/plugins/default.3gx". The session makes the file
-    appear at the destination before the launch script runs.
+    "{user_dir}/sdmc/luma/plugins/default.3gx". The WebDAV Route serves the
+    file at the destination, so nothing is copied. An emulator setting the
+    tool needs, such as Azahar's 3GX plugin loader, is left to the user.
     """
 
     # Relative to the package root or the extracted directory.
     source: str
     # A template with the launch placeholders, plus {user_dir} (the emulator's
-    # user directory, holding sdmc/ and nand/ for Azahar) and {title_id} (the
-    # game's title ID, for a plugin that loads in one game only).
+    # user directory, /users/<emulator>/ on the mount, holding sdmc/ and nand/
+    # for Azahar) and {title_id} (the game's title ID, for a plugin that loads
+    # in one game only).
     destination: str
     # The emulators this placement applies to. Empty means every emulator the
     # tool supports, which suits Citra and Azahar because they share sdmc/luma/.
