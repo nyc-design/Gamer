@@ -225,6 +225,24 @@ Running whatever the server sends is remote code execution by design. If Redis o
 - The agent has the matching public key built in, and refuses any command whose signature fails.
 - The signature covers the command ID, the runtime ID, the SHA-256 of the script, and an expiry time. This stops a captured command from being replayed later or on another machine.
 
+## What Punktfunk provides
+
+Checked on 2026-12-12 against Punktfunk's source (punktfunk/punktfunk at `3d05e5a`) and its browser client (punktfunk/client-web at `7732e37`). Gamer's web player is built on the browser client's library, `@punktfunk/stream`, which carries the same `punktfunk/2` protocol over WebTransport and decodes with WebCodecs.
+
+| Gamer needs | What Punktfunk has | Consequence for Gamer |
+|---|---|---|
+| A macOS host | A menu bar host app for Apple silicon on macOS 15 or newer, with a virtual display per session and VideoToolbox encode. It streams only while a user is logged in. | The native macOS runtime stands. |
+| Fixed emulator controls | Each client's pad arrives on the host as a virtual pad of a type the client asks for. Xbox 360 is the default on Linux and Windows, and macOS presents it as an Xbox Wireless pad. | Gamer writes one control layout per emulator for that pad, and the user cannot change it. |
+| Controller mapping | The host has no button remapping, only a fold of Steam paddles. The browser library reads the Gamepad API in `InputPipe.poll` (`packages/stream/src/input.ts`) and has no remapping hook. | The player remaps buttons before sending. That needs a small change to the library, kept in a fork or offered upstream. |
+| Hotkeys | The browser library has shortcuts: a press or hold of pad buttons or keys fires a callback, and those buttons never reach the host. | The player binds each hotkey to an action. An emulator action presses its fixed key through the stream, and a tool action calls the Session Route. No command is needed. |
+| A shader pass | The host has no filter stage between capture and encode, and no plugin hook there. The browser library draws decoded frames through one small interface, `VideoPlane` (`packages/stream/src/video-surface.ts`), with WebGL2 and WebGPU versions. librashader runs in a browser through WebGPU when presets are compiled to WGSL in advance. | The player runs the appearance preset in its own WebGPU `VideoPlane`, at the size the user sees. The library needs a way to accept a custom plane. A browser without WebGPU shows the stream without the shader. |
+| Rolling capture | The host has no recording, replay buffer or screenshot, and no API that hands out the encoded stream. A keyframe comes on request (`POST /api/v1/session/{id}/idr`); the software encoder's default interval is 600 seconds. | A clip of the previous 30 seconds cannot be cut from the stream, so the recorder tool runs OBS with its replay buffer as a second encode. |
+| Several sessions per machine | Each connecting device gets its own virtual display. | Two sessions on one machine are possible, but see the window placement question below. |
+| Placing the emulator window | A title launched through Punktfunk's own library opens on the device's display: in its own headless gamescope on Linux, and on the streamed screen on Windows when monitors are turned off or the stream is the main screen. The host moves windows only on some Linux desktops (niri, Hyprland, Umbriel). | With one session per machine and monitors turned off, the launch script's emulator window lands on the stream. A second session on Windows or macOS needs the launch script to move the window itself. |
+| Linux containers | Not described anywhere in Punktfunk's docs. A headless gamescope works without a desktop, and the host can attach to a gamescope that is already running. | Still unverified, as before. |
+
+OBS shares the GPU's video encoder with the stream. Punktfunk's docs warn that NVIDIA's Instant Replay, which is also a second encoder, makes the stream stutter when the encoder falls behind. The recorder tool is therefore opt-in, and on weak hosts it can use a software encoder, which is cheap at emulator resolutions.
+
 ## Flows
 
 The sequence views are `Flow: Session start` and `Flow: Session end` in the LikeC4 model.
@@ -235,8 +253,8 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 2. The Runtime API checks out the save slot through the Save API, builds the session's WebDAV tree, and queues the session's commands with their dependencies:
    1. **mount**: create the local scratch folder with the tree's folders, then start the rclone mount of the session WebDAV (on Linux, start the session container first).
    2. **cache**: pre-cache the emulator package and the game; for archives, extract and forget.
-   3. **configure**: copy the session's config files from `/configs` into the emulator's config folder, where they are local. The files hold the session's emulator configuration and the controls and hotkey keys that Gamer fixes for the emulator, which the user cannot change.
-   4. **stream**: prepare the Punktfunk session, with the session's controller mapping and hotkeys on the input path and its appearance as a shader pass over the picture.
+   3. **configure**: copy the session's config files from `/configs` into the emulator's config folder, where they are local. The files hold the session's emulator configuration and what Gamer fixes for the emulator, which the user cannot change: its controls, the keys of its actions, and its screenshot folder, which points at `/outputs/captures/`.
+   4. **stream**: prepare the Punktfunk session. The controller mapping, hotkeys and appearance are not set here, because the web app's player applies them.
    5. **launch**: start the emulator and wait for it to exit.
 3. The Runtime API publishes a nudge to the runtime's Redis channel.
 4. The agent runs each command as the queue releases it, forwarding progress markers that the frontend shows as loading stages.
@@ -244,9 +262,11 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 ### During play
 
 - A save file uploads through the mount once it has been left untouched for the emulator's upload delay, and the Save API records it as a working file of the checkout.
-- Commands such as a save-state request or a stop request arrive through the same loop.
-- The user can change the controller mapping, the hotkeys and the appearance from the web app. These three are applied to the stream and not in the emulator, so the Runtime API stores the change on the session and queues an **apply** command that makes the running stream use it. The emulator configuration cannot change during play.
-- The user can start an **action** of one of the session's tools or of the emulator, such as the recorder tool's "save the last 30 seconds". An action is one command, released at once. A file it makes goes into `/outputs/<type>/` and uploads from there.
+- A stop request arrives through the command loop.
+- The user can change the controller mapping, the hotkeys and the appearance from the web app. The player applies them, so the Runtime API only stores the change on the session and nothing is sent to the host. The emulator configuration cannot change during play.
+- An emulator action, such as save state, is a key that Gamer fixed in the emulator's config. The player presses it through the stream, from a button or a hotkey.
+- A tool action, such as the recorder tool's "save the last 30 seconds", is one **action** command, released at once. A file it makes goes into `/outputs/<type>/` and uploads from there.
+- A second game with its own save, such as the other side of a Pokémon trade, is a separate session. A session's `game_ids` are the files of one playthrough, such as the discs of a multi-disc game.
 
 ### Session end
 
@@ -259,14 +279,17 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 
 ## Open questions
 
-- **Where the stream-side configurations run.** The controller mapping, hotkeys and appearance shader pass are assumed to run in Punktfunk on the host, which is why a change is sent as an apply command. Whether Punktfunk can remap input and run a Slang shader pass before encoding has not been checked. If the web app applies the mapping instead, no command is needed for it.
-- **Rolling capture.** Saving the previous 30 seconds needs a recorder that keeps recent video in memory. A second encode, such as OBS's replay buffer, works without Punktfunk but costs GPU all session. Reusing Punktfunk's encoded stream costs almost nothing, but a clip must start on a keyframe and a low-latency stream sends few.
+- **Who launches the emulator.** Gamer's launch script starts the emulator so it can wait for the exit and stop it. Punktfunk's own library launch would place the window on the right display, including a dedicated gamescope on Linux, but then Punktfunk owns the process. The choice decides how the stream and launch commands work.
+- **Window placement with two sessions on Windows or macOS.** Punktfunk does not move windows there, so the launch script would have to move the emulator window onto its session's display.
+- **Changes to Punktfunk's browser library.** Button remapping and a custom video plane both need small changes to `@punktfunk/stream`.
+- **Which shader presets run in the browser.** librashader's web build supports a subset of presets. Heavy presets such as Mega Bezel need checking on phones.
+- **Dual screens.** Two devices showing one session's display depend on Punktfunk's "Shares the screen" setting, which is a host-wide display policy.
 - **Who serves the WebDAV.** This document proposes the Runtime API. A separate WebDAV service is the alternative, if WebDAV handling turns out to be large.
 - **Per-emulator save behaviour.** Each emulator must be checked to see whether it closes its save files promptly.
 - **The union overlay on a real mount.** The local overlay was tested through rclone's VFS layer, not through `rclone mount` or `nfsmount`. It needs a check on each OS, including one unexplained "Failed to stat node" log line that appeared with a rename in the test.
 - **Large uploads on Cloud Run.** Uploading a file over 32 MiB through an HTTP/2 Runtime API has not been tried on a deployed service. If it fails, the fallbacks are Nextcloud-style chunked uploads, which rclone supports, or serving the WebDAV from its own service.
 - **Upload delay per emulator.** `save_upload_delay_seconds` needs a value for each emulator and platform, chosen from its save size and how often it autosaves.
 - **Executables on mounts.** Running emulators from a WinFsp mount on Windows and an NFS mount on macOS needs a check, including Gatekeeper behaviour for `.app` bundles.
-- **Linux session containers.** Punktfunk has never been run in a container. Wolf is the fallback if it cannot be.
+- **Linux session containers.** Punktfunk's docs do not cover containers. A headless gamescope inside the container, which the host attaches to, is the likely route. Wolf is the fallback if it cannot be.
 - **Multiple sessions per machine.** Two simultaneous sessions, such as a Pokémon trade between two Azahar instances, get two mounts and two working directories. On Windows and macOS they share one Punktfunk host, which supports up to 4 concurrent sessions.
 - **In-game clocks.** libfaketime works only on Linux in practice. The emulators' own clock settings (Dolphin's custom RTC, Azahar's fixed start time, melonDS's RTC offset) should be checked as the replacement on every OS.
