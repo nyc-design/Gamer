@@ -2,7 +2,9 @@ model {
     extend Backend.LibraryAPI {
         route LibraryRoute {
             title 'Library Route'
-            description 'Lists and manages the games in a user\'s library. The Client API reads it for the Library Page and Game(s) Selection. The Runtime API WebDAV Route reads it to resolve which game files a session\'s /games entries point to.'
+            description 'Lists and manages the games in a user\'s library. The Client API reads it for the Library Page and Game(s) Selection. The Runtime API WebDAV Route reads it to list the game files and firmware behind a session\'s /games and /firmware entries, and to get a presigned URL for each, which this route obtains from the Storage API. The Runtime API never handles the Library\'s storage references.'
+
+            -> Backend.StorageAPI.FilesRoute 'gets presigned URLs for game files and firmware'
         }
     }
 }

@@ -155,7 +155,7 @@ class SaveSlot(MongoDocument):
     A session checks out its game slot, and also the emulator slot when the
     emulator keeps saves on a memory card shared by every game.
 
-    Unique: (user_id, game_id, name) when scope is "game", and
+    Unique: (user_id, game_key, platform, name) when scope is "game", and
     (user_id, emulator, name) when scope is "emulator".
     """
 
@@ -163,11 +163,12 @@ class SaveSlot(MongoDocument):
     scope: SaveScope
     kind: SaveKind
     name: str
-    # Set when scope is "game".
-    game_id: str | None = None
-    # The game file the slot belongs to. A save made with one region or revision
-    # may not load in another, so RomM pins a channel to its target file too.
-    game_file_sha1: str | None = None
+    # Set when scope is "game". An opaque key that the caller chooses, with its
+    # source in front, e.g. "igdb:1234", or "gamer:<id>" for a game no database
+    # knows. The Saves API never interprets it, so it does not depend on the
+    # Library API's IDs. One key covers every revision and region of a game,
+    # and every platform, which is why platform is part of the unique key.
+    game_key: str | None = None
     # A universal platform slug shared with the Library and Games APIs, as RomM
     # names platforms (utils/platform_slugs.py), e.g. "nds", "ngc", "switch".
     platform: str

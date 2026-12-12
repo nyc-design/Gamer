@@ -6,7 +6,7 @@ model {
 
             collection SaveSlots {
                 title 'save_slots'
-                description 'One playthrough of one game (scope game, like a RomM channel), or one memory card shared by every game an emulator runs (scope emulator, like a RomM memory card). Fields: user_id, scope, kind (save or state, fixed for the slot\'s lifetime; a session only versions files of the slot\'s kind), name, game_id, game_file_sha1, platform, emulator, current_version_id, checkout (session_id, runtime_id, expires_at lease; the base version is current_version_id, which the checkout freezes), fake_time (epoch, accumulated_seconds), play_time_seconds, last_played_at, is_favorite, tags. A session checks out its game slot, plus the emulator slot when the emulator uses a shared memory card.'
+                description 'One playthrough of one game (scope game, like a RomM channel), or one memory card shared by every game an emulator runs (scope emulator, like a RomM memory card). Fields: user_id, scope, kind (save or state, fixed for the slot\'s lifetime; a session only versions files of the slot\'s kind), name, game_key (an opaque key with its source in front, such as igdb:1234, which the Saves API never interprets; unique with platform), platform, emulator, current_version_id, checkout (session_id, runtime_id, expires_at lease; the base version is current_version_id, which the checkout freezes), fake_time (epoch, accumulated_seconds), play_time_seconds, last_played_at, is_favorite, tags. A session checks out its game slot, plus the emulator slot when the emulator uses a shared memory card.'
             }
 
             collection SaveVersions {

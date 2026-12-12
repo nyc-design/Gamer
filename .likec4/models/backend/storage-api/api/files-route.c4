@@ -2,7 +2,7 @@ model {
     extend Backend.StorageAPI {
         route FilesRoute {
             title 'Files Route'
-            description 'Registered files across providers. Returns a short-lived presigned URL for a file, which the WebDAV Route hands to rclone as a 302 redirect. Gets the provider credentials it signs with from the Credentials API.'
+            description 'Registered files across providers. Returns a short-lived presigned URL for a file to the API that owns it (the Library API for games and firmware, the Runtime API for emulator and tool packages, the Saves API for saves). The WebDAV Route hands the URL to rclone as a 302 redirect. Gets the provider credentials it signs with from the Credentials API.'
 
             -> Backend.CredentialsAPI 'gets provider credentials'
         }
