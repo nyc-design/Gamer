@@ -1,6 +1,6 @@
 """Tools that run with the emulator during a session.
 
-A tool can offer actions for the user to start during play (Action in shared_models.py). A tool's action is a script that a command runs on the host, and it can hand files to the server through the session mount's /outputs/<type>/ folder.
+A tool can offer actions for the user to start during play (Action in shared_models.py). A tool's action is a script that runs on the host, and it can hand files to the server through the session mount's /outputs/<type>/ folder.
 
 Collections:
     tools  Tool

@@ -2,7 +2,7 @@
 
 A session names one configuration of each kind (SessionConfigurations in the Runtime contracts). The kinds are independent, so one hotkeys configuration serves every emulator and one appearance serves every emulator of a platform.
 
-Only the emulator configuration becomes emulator config files, which the Configurations Route generates and the session WebDAV serves under /configs. The other three are applied by the web app's player, which is built on Punktfunk's browser library (@punktfunk/stream). The controller mapping and the hotkeys are applied to input before the player sends it, and the emulator underneath always sees the same virtual controller with the same controls, which Gamer writes into its config and the user cannot change. The appearance is a shader pass that the player runs over every decoded video frame. Punktfunk's host has no stage for either, so nothing of these three runs on the runtime host. So the three work the same in every emulator, including one with no shader support, and a change during play needs no command.
+Only the emulator configuration becomes emulator config files, which the Configurations Route generates and the session WebDAV serves under /configs. The other three are applied on the runtime host, outside the emulator, so they work the same whichever client plays the stream: the web app's player, the Punktfunk client or Moonlight. The controller mapping and the hotkeys are applied where input arrives on the host, and the emulator underneath always sees the same virtual controller with the same controls, which Gamer writes into its config and the user cannot change. The appearance is a shader pass over the picture before it is encoded. So the three work the same in every emulator, including one with no shader support, and they can change during play through an "apply" command.
 
 All four kinds live in one collection and are told apart by `kind`, so a configuration ID is unique across kinds.
 
@@ -66,7 +66,7 @@ class EmulatorConfiguration(Configuration):
 class HotkeyBinding(BaseModel):
     """What the user presses for one action. Either part may be left out.
 
-    The player catches the press before it reaches the stream. For an emulator action it sends the action's fixed key instead. For a tool action it starts the action through the Session Route. A binding to an action that the session's emulator or tools do not have does nothing.
+    The press is caught on the runtime host before it reaches the emulator. For an emulator action the action's fixed key is pressed instead. For a tool action the tool's script runs. A binding to an action that the session's emulator or tools do not have does nothing.
     """
 
     # An action's name, shared across emulators, e.g. "save_state" (Action in shared_models.py).
@@ -80,7 +80,7 @@ class HotkeyBinding(BaseModel):
 
 
 class HotkeysConfiguration(Configuration):
-    """Shortcuts such as save state, fast forward and exit, the same for every emulator. The web app's player applies them; the emulator never sees the user's own shortcut."""
+    """Shortcuts such as save state, fast forward and exit, the same for every emulator. They are applied on the runtime host, where input arrives; the emulator never sees the user's own shortcut."""
 
     kind: Literal["hotkeys"] = "hotkeys"
     bindings: list[HotkeyBinding] = []
@@ -90,7 +90,7 @@ class HotkeysConfiguration(Configuration):
 
 
 class ControllerConfiguration(Configuration):
-    """A controller mapping: which input on the user's controller presses each control of one platform's own controller, e.g. "xbox-gba". The web app's player applies it to the controller's input before sending it, because Punktfunk's host cannot remap buttons."""
+    """A controller mapping: which input on the user's controller presses each control of one platform's own controller, e.g. "xbox-gba". It is applied on the runtime host, between the virtual controller that the stream creates and the emulator."""
 
     kind: Literal["controller"] = "controller"
     platform: str
@@ -109,14 +109,12 @@ class ShaderPackage(BaseModel):
     sha256: str
     # The preset to load, relative to the archive root, e.g. "presets/gba-authentic.slangp".
     preset_path: str
-    # The preset compiled to WGSL for librashader's WebGPU runtime, which is what the player loads. librashader runs on the web only with presets compiled in advance, and only a subset of presets compile. None until the Configurations Route has compiled it.
-    compiled_storage_file_id: str | None = None
 
 
 class AppearanceConfiguration(Configuration):
     """How the picture looks: shader effects such as LCD grids and CRT scanlines, bezels and artwork, and still overlays, e.g. "gba-authentic".
 
-    These are one thing because a RetroArch Slang preset (.slangp) runs several passes and loads textures, so a single preset can hold the screen effect, the bezel and the artwork, as Mega Bezel does. The web app's player runs the preset over every decoded video frame, at the size the user sees, and not inside the emulator. So the configuration names no emulator and works with every one, including an emulator that has no shader support. The player needs WebGPU; in a browser without it the stream shows without the shader.
+    These are one thing because a RetroArch Slang preset (.slangp) runs several passes and loads textures, so a single preset can hold the screen effect, the bezel and the artwork, as Mega Bezel does. The preset runs on the runtime host as a shader pass over the picture before it is encoded, and not inside the emulator. So the configuration names no emulator and works with every one, including an emulator that has no shader support, and with every client.
     """
 
     kind: Literal["appearance"] = "appearance"

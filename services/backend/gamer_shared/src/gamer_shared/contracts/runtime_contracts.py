@@ -35,7 +35,7 @@ HostOS = Literal["windows", "macos", "linux"]
 HostArch = Literal["x86_64", "arm64"]
 
 # What a command's script does. The first five start a session and the next three end it (docs/runtime-architecture.md, Flows).
-# "action": a tool action the user started during play, such as the recorder tool's "save_replay". An emulator action is a key press and never becomes a command.
+# "apply": makes the running session use its changed controller, hotkeys or appearance configuration, on the runtime host. "action": something the user asked a tool or the emulator to do during play, such as the recorder tool's "save_replay" or the emulator's "save_state".
 CommandKind = Literal[
     "mount",
     "cache",
@@ -45,6 +45,7 @@ CommandKind = Literal[
     "stop",
     "flush",
     "unmount",
+    "apply",
     "action",
 ]
 
@@ -92,7 +93,7 @@ class ToolSelection(BaseModel):
 class SessionConfigurations(BaseModel):
     """The four kinds of configuration a session uses, each chosen on its own, so one hotkeys configuration serves every emulator and one appearance serves every emulator of a platform.
 
-    Only the emulator configuration reaches the emulator, as config files. The other three are applied by the web app's player: the controller mapping and the hotkeys to input before it is sent, and the appearance as a shader pass over each decoded frame. The emulator's own controls are fixed by Gamer and the user cannot change them. That is why those three can change during play without a command, and why every emulator gets the same options.
+    Only the emulator configuration reaches the emulator, as config files. The other three are applied on the runtime host, outside the emulator: the controller mapping and the hotkeys where input arrives on the host, and the appearance as a shader pass over the picture before it is encoded. So they work the same whichever client plays the stream: the web app's player, the Punktfunk client or Moonlight. The emulator's own controls are fixed by Gamer and the user cannot change them. That is why those three can change during play, and why every emulator gets the same options.
 
     Each field is the ID of a configuration of that kind from the Configurations Route. In a request, None means the user's default configuration of that kind. On a stored session, None means the user had no default, so nothing of that kind is applied: the emulator keeps its own settings, input passes through unmapped, there are no hotkeys, or there is no shader pass.
 
@@ -161,7 +162,7 @@ class SessionDetails(BaseModel):
 class ChangeSessionConfigurationsRequest(BaseModel):
     """The configurations to change while the session plays. A field left out of the request is not changed. A field sent as null turns that kind off, for example no shader pass.
 
-    The web app's player applies the change itself, so nothing is sent to the runtime host. The emulator configuration is not here, because an emulator reads its settings only when it starts.
+    The change is applied on the runtime host by an "apply" command. The emulator configuration is not here, because an emulator reads its settings only when it starts.
     """
 
     hotkeys_configuration_id: str | None = None
@@ -178,7 +179,7 @@ class StartActionRequest(BaseModel):
     tool_id: str | None = (
         None  # one of the session's tools; None: an action of the emulator itself, such as "save_state"
     )
-    action: str  # the action's name, as the tool lists it
+    action: str  # the action's name, as the tool or the emulator lists it
     parameters: dict[str, Any] = {}  # checked against the action's parameters_schema
 
 
@@ -186,7 +187,7 @@ class SessionAction(BaseModel):
     """One action and how far it has got. An action is a command in the queue, so it has a command's status."""
 
     action_id: str
-    tool_id: str
+    tool_id: str | None = None  # None: an action of the emulator itself
     action: str
     parameters: dict[str, Any] = {}
     status: CommandStatus
