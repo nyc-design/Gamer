@@ -70,7 +70,8 @@ class Session(MongoDocument):
 class CommandAction(BaseModel):
     """What the user asked for, on a command of kind "action"."""
 
-    tool_id: str
+    # None for an action of the emulator itself.
+    tool_id: str | None = None
     name: str
     parameters: dict[str, Any] = {}
 

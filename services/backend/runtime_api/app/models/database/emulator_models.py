@@ -83,7 +83,7 @@ class Emulator(MongoDocument):
     sigil_emulator: str | None = None
     # The format of the config files that the Configurations Route generates.
     config_format: Literal["ini", "json", "xml", "yaml", "toml", "cfg"]
-    # What the user can ask the emulator to do during play. Each is a key that Gamer fixes in the emulator's config, such as F5 for "save_state", and the web app presses through the stream.
+    # What the user can ask the emulator to do during play. Each is a key that Gamer fixes in the emulator's config, such as F5 for "save_state", and that is pressed on the runtime host.
     actions: list[Action] = []
     is_enabled: bool = True
 

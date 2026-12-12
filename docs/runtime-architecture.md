@@ -227,21 +227,32 @@ Running whatever the server sends is remote code execution by design. If Redis o
 
 ## What Punktfunk provides
 
-Checked on 2026-12-12 against Punktfunk's source (punktfunk/punktfunk at `3d05e5a`) and its browser client (punktfunk/client-web at `7732e37`). Gamer's web player is built on the browser client's library, `@punktfunk/stream`, which carries the same `punktfunk/2` protocol over WebTransport and decodes with WebCodecs.
+Checked on 2026-12-12 against Punktfunk's source (punktfunk/punktfunk at `3d05e5a`) and its browser client (punktfunk/client-web at `7732e37`). A user can play a session from Gamer's web player, from the Punktfunk client or from Moonlight. So everything Gamer adds to a session runs on the runtime host, where it works for every client. Where Punktfunk has no built-in feature, Gamer adds its own host-side piece next to Punktfunk.
 
 | Gamer needs | What Punktfunk has | Consequence for Gamer |
 |---|---|---|
 | A macOS host | A menu bar host app for Apple silicon on macOS 15 or newer, with a virtual display per session and VideoToolbox encode. It streams only while a user is logged in. | The native macOS runtime stands. |
 | Fixed emulator controls | Each client's pad arrives on the host as a virtual pad of a type the client asks for. Xbox 360 is the default on Linux and Windows, and macOS presents it as an Xbox Wireless pad. | Gamer writes one control layout per emulator for that pad, and the user cannot change it. |
-| Controller mapping | The host has no button remapping, only a fold of Steam paddles. The browser library reads the Gamepad API in `InputPipe.poll` (`packages/stream/src/input.ts`) and has no remapping hook. | The player remaps buttons before sending. That needs a small change to the library, kept in a fork or offered upstream. |
-| Hotkeys | The browser library has shortcuts: a press or hold of pad buttons or keys fires a callback, and those buttons never reach the host. | The player binds each hotkey to an action. An emulator action presses its fixed key through the stream, and a tool action calls the Session Route. No command is needed. |
-| A shader pass | The host has no filter stage between capture and encode, and no plugin hook there. The browser library draws decoded frames through one small interface, `VideoPlane` (`packages/stream/src/video-surface.ts`), with WebGL2 and WebGPU versions. librashader runs in a browser through WebGPU when presets are compiled to WGSL in advance. | The player runs the appearance preset in its own WebGPU `VideoPlane`, at the size the user sees. The library needs a way to accept a custom plane. A browser without WebGPU shows the stream without the shader. |
+| Controller mapping | The host has no button remapping, only a fold of Steam paddles. | A host-side input layer remaps the virtual pad before the emulator reads it. Which tool does this is an open question below. |
+| Hotkeys | The host passes keys and pad buttons through to the virtual devices and has no hotkey feature. Its management API has hooks, plugins and `/actions`, which have not been checked for this use. | The same host-side input layer catches each hotkey. For an emulator action it presses the action's fixed key, and for a tool action it runs the tool's script. No request to the server is needed for a hotkey. |
+| A shader pass | The host has no filter stage between capture and encode, and no plugin hook there. | Gamer runs the shader pass itself on the host, before Punktfunk captures the picture, as the earlier proof of concept did (next section). |
 | Rolling capture | The host has no recording, replay buffer or screenshot, and no API that hands out the encoded stream. A keyframe comes on request (`POST /api/v1/session/{id}/idr`); the software encoder's default interval is 600 seconds. | A clip of the previous 30 seconds cannot be cut from the stream, so the recorder tool runs OBS with its replay buffer as a second encode. |
 | Several sessions per machine | Each connecting device gets its own virtual display. | Two sessions on one machine are possible, but see the window placement question below. |
 | Placing the emulator window | A title launched through Punktfunk's own library opens on the device's display: in its own headless gamescope on Linux, and on the streamed screen on Windows when monitors are turned off or the stream is the main screen. The host moves windows only on some Linux desktops (niri, Hyprland, Umbriel). | With one session per machine and monitors turned off, the launch script's emulator window lands on the stream. A second session on Windows or macOS needs the launch script to move the window itself. |
 | Linux containers | Not described anywhere in Punktfunk's docs. A headless gamescope works without a desktop, and the host can attach to a gamescope that is already running. | Still unverified, as before. |
 
 OBS shares the GPU's video encoder with the stream. Punktfunk's docs warn that NVIDIA's Instant Replay, which is also a second encoder, makes the stream stutter when the encoder falls behind. The recorder tool is therefore opt-in, and on weak hosts it can use a software encoder, which is cheap at emulator resolutions.
+
+### Host-side shader pass: the earlier proof of concept
+
+Earlier Gamer branches already put RetroArch Slang presets over the whole picture on the host, with librashader, for a Sunshine stream on Linux with X11. The code is on `checkpoint-screen-tool-dual-shader` (also `feature/screen-tool-v2` and `dual-screen-fixes`). It has two versions:
+
+- `tools/shader-inject` is a library loaded into the emulator with `LD_PRELOAD`. It replaces `glXSwapBuffers`: before each frame is shown it copies the frame, runs the librashader filter chain at the game's original resolution, and draws the result back. Whatever captures the screen afterwards sees the shaded picture. It re-reads a preset file while running, so the preset can change during play. This is the version that worked with NVFBC capture.
+- `tools/shader-overlay` is a separate program. It reads the emulator window through XComposite, runs the preset, and draws into its own window placed on top of the emulator. It needs no change to the emulator process, but NVFBC captured it as black (`SHADER-INVESTIGATION.md`).
+
+The same branches have `tools/screen-tool`, whose hotkey pad presses emulator keys on the host with xdotool from a list such as `Save State=Ctrl+1`, and `infrastructure/uinput-proxy`, which grabs the stream's virtual input device with python-evdev and writes changed events to a new uinput device.
+
+What the proof of concept does not cover: emulators that draw with Vulkan or EGL, Wayland and gamescope (where Punktfunk launches titles on Linux), Windows, and macOS.
 
 ## Flows
 
@@ -254,7 +265,7 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
    1. **mount**: create the local scratch folder with the tree's folders, then start the rclone mount of the session WebDAV (on Linux, start the session container first).
    2. **cache**: pre-cache the emulator package and the game; for archives, extract and forget.
    3. **configure**: copy the session's config files from `/configs` into the emulator's config folder, where they are local. The files hold the session's emulator configuration and what Gamer fixes for the emulator, which the user cannot change: its controls, the keys of its actions, and its screenshot folder, which points at `/outputs/captures/`.
-   4. **stream**: prepare the Punktfunk session. The controller mapping, hotkeys and appearance are not set here, because the web app's player applies them.
+   4. **stream**: prepare the Punktfunk session, and set up the session's controller mapping and hotkeys on the host's input path and its appearance as a shader pass over the picture.
    5. **launch**: start the emulator and wait for it to exit.
 3. The Runtime API publishes a nudge to the runtime's Redis channel.
 4. The agent runs each command as the queue releases it, forwarding progress markers that the frontend shows as loading stages.
@@ -263,9 +274,9 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 
 - A save file uploads through the mount once it has been left untouched for the emulator's upload delay, and the Save API records it as a working file of the checkout.
 - A stop request arrives through the command loop.
-- The user can change the controller mapping, the hotkeys and the appearance from the web app. The player applies them, so the Runtime API only stores the change on the session and nothing is sent to the host. The emulator configuration cannot change during play.
-- An emulator action, such as save state, is a key that Gamer fixed in the emulator's config. The player presses it through the stream, from a button or a hotkey.
-- A tool action, such as the recorder tool's "save the last 30 seconds", is one **action** command, released at once. A file it makes goes into `/outputs/<type>/` and uploads from there.
+- The user can change the controller mapping, the hotkeys and the appearance from the web app. These three run on the host and not in the emulator, so the Runtime API stores the change on the session and queues an **apply** command that makes the running session use it. The emulator configuration cannot change during play.
+- A hotkey is caught on the host and starts its action there, with no request to the server. This works the same from the web player, the Punktfunk client and Moonlight.
+- The user can also start an action from a button in the web app. That is one **action** command, released at once. An emulator action, such as save state, presses the key that Gamer fixed in the emulator's config. A tool action, such as the recorder tool's "save the last 30 seconds", runs the tool's script. A file an action makes goes into `/outputs/<type>/` and uploads from there.
 - A second game with its own save, such as the other side of a Pokémon trade, is a separate session. A session's `game_ids` are the files of one playthrough, such as the discs of a multi-disc game.
 
 ### Session end
@@ -281,8 +292,8 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 
 - **Who launches the emulator.** Gamer's launch script starts the emulator so it can wait for the exit and stop it. Punktfunk's own library launch would place the window on the right display, including a dedicated gamescope on Linux, but then Punktfunk owns the process. The choice decides how the stream and launch commands work.
 - **Window placement with two sessions on Windows or macOS.** Punktfunk does not move windows there, so the launch script would have to move the emulator window onto its session's display.
-- **Changes to Punktfunk's browser library.** Button remapping and a custom video plane both need small changes to `@punktfunk/stream`.
-- **Which shader presets run in the browser.** librashader's web build supports a subset of presets. Heavy presets such as Mega Bezel need checking on phones.
+- **The host-side input layer.** One piece on the host has to remap the stream's virtual pad and catch hotkeys, on Linux, Windows and macOS. The earlier proof of concept used python-evdev with uinput and xdotool, which are Linux only. Candidates that have not been checked yet: InputPlumber or input-remapper on Linux, AntiMicroX on Linux and Windows, and a small Gamer tool built on SDL, which reads pads on all three. The tool is not chosen.
+- **The host-side shader pass beyond X11 and OpenGL.** The proof of concept covers GLX emulators on X11. Vulkan emulators, gamescope on Linux, Windows and macOS each need a way to run librashader over the picture before Punktfunk captures it. Not chosen.
 - **Dual screens.** Two devices showing one session's display depend on Punktfunk's "Shares the screen" setting, which is a host-wide display policy.
 - **Who serves the WebDAV.** This document proposes the Runtime API. A separate WebDAV service is the alternative, if WebDAV handling turns out to be large.
 - **Per-emulator save behaviour.** Each emulator must be checked to see whether it closes its save files promptly.

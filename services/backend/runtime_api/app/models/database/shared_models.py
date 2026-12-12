@@ -124,9 +124,11 @@ OutputType = Literal["captures"]
 
 
 class Action(BaseModel):
-    """Something the user can start during play, from a button in the web app or from a hotkey. Emulators and tools both have actions.
+    """Something the user can start during play, from a hotkey or from a button in the web app. Emulators and tools both have actions, and every action is carried out on the runtime host, so it works whichever client plays the stream.
 
-    An action is carried out in one of two ways, chosen by `key`. An emulator's action is a key the emulator already listens to: mGBA's "save_state" is F5, which Gamer writes into mGBA's config, and the web app presses F5 through the stream. A tool's action is a script that a command runs on the host: the recorder tool's "save_replay" with the parameters {"seconds": 30}.
+    An action is carried out in one of two ways, chosen by `key`. An emulator's action is a key the emulator already listens to: mGBA's "save_state" is F5, which Gamer writes into mGBA's config, and F5 is pressed on the host. A tool's action is a script: the recorder tool's "save_replay" with the parameters {"seconds": 30}.
+
+    A hotkey starts an action on the host directly, with no request to the server. A button in the web app starts it through the Session Route, as an "action" command.
 
     Action names are shared across emulators, such as "save_state", "load_state", "fast_forward", "screenshot" and "swap_screens", so one hotkeys configuration works with every emulator.
     """
@@ -135,7 +137,7 @@ class Action(BaseModel):
     name: str
     # What the web app shows, e.g. "Save the last 30 seconds".
     title: str
-    # The key the web app sends through the stream, e.g. "F5". The configure command writes the same key into the emulator's config, and the user cannot change it. None means the action is a script that a command runs on the host.
+    # The key pressed on the host to carry out the action, e.g. "F5". The configure command writes the same key into the emulator's config, and the user cannot change it. None means the action is a script.
     key: str | None = None
     # JSON Schema for the parameters of a script action. Empty means the action takes none. A key action takes none.
     parameters_schema: dict[str, Any] = {}

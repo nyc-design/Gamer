@@ -67,7 +67,7 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
 
     # Store the Session record with the choices above and the status "starting"; if this or any later step fails, release the save checkout through the Saves API before answering with the error, so the slot is not left locked
 
-    # Queue the five start commands for the runtime, each with its script and the session's values written into it: mount is "released", cache and configure wait for mount, stream waits for mount, and launch waits for cache, configure and stream; configure writes the emulator configuration and Gamer's fixed controls, action keys and screenshot folder into the emulator's config
+    # Queue the five start commands for the runtime, each with its script and the session's values written into it: mount is "released", cache and configure wait for mount, stream waits for mount, and launch waits for cache, configure and stream; configure writes the emulator configuration and Gamer's fixed controls, action keys and screenshot folder into the emulator's config, and stream sets up the controller mapping, the hotkeys and the appearance shader pass on the host
 
     # Publish a nudge on the runtime's Redis channel so the agent claims the mount command now
 
@@ -103,7 +103,7 @@ async def get_session(session_id: str, user_id: UserId) -> SessionDetails:
 
     # Find the session by `session_id` among the acting user's sessions, and answer 404 if there is none
 
-    # Read the session's start and end commands in the order they were queued, leaving out "action" commands, and return each as a stage with its status and latest progress marker
+    # Read the session's start and end commands in the order they were queued, leaving out "apply" and "action" commands, and return each as a stage with its status and latest progress marker
 
     raise HTTPException(status_code=501, detail="Not implemented")
 
@@ -122,7 +122,7 @@ async def stop_session(session_id: str, user_id: UserId) -> SessionDetails:
 
     # Set the session's status to "stopping"
 
-    # Set to "cancelled" every start and "action" command that is still "queued" or "released", and set `cancel_requested` on every such command that is claimed, except launch, because the stop command has to end the emulator before its launch script is killed
+    # Set to "cancelled" every start, "apply" and "action" command that is still "queued" or "released", and set `cancel_requested` on every such command that is claimed, except launch, because the stop command has to end the emulator before its launch script is killed
 
     # Queue the end commands for the runtime: stop is "released" only if the launch command was claimed, flush waits for stop when stop was queued, and unmount waits for flush; if the mount command never succeeded there is nothing to end, so set the session to "ended" and release the save checkout instead
 
@@ -138,20 +138,26 @@ async def stop_session(session_id: str, user_id: UserId) -> SessionDetails:
 async def change_session_configurations(
     session_id: str, body: ChangeSessionConfigurationsRequest, user_id: UserId
 ) -> SessionDetails:
-    """Changes the hotkeys, controller or appearance configuration of a session while it plays, without restarting the emulator. The web app's player applies the change, so nothing is sent to the runtime host. Returns the session with its new configurations.
+    """Changes the hotkeys, controller or appearance configuration of a session while it plays, without restarting the emulator. The change is applied on the runtime host, so it holds for every client that plays the stream. Returns the session with its new configurations.
 
     `session_id` names the session. `body` holds the kinds to change; a kind left out stays as it is, and a kind sent as null is turned off. `user_id` is the acting user, who must own the session.
     """
 
     # Find the session by `session_id` among the acting user's sessions, and answer 404 if there is none
 
-    # Answer 409 if the session is not "starting" or "running", because a session that is stopping or over has nothing left to change
+    # Answer 409 if the session is not "starting" or "running", because a session that is stopping or over has no stream left to change
 
     # For each kind the request names with an ID, find that configuration among the user's own and Gamer's shared ones; answer 404 if it does not exist, and 422 if it is of another kind or a controller or appearance configuration does not fit the session's platform
 
-    # Store the new IDs in the session's `configurations`, leaving the emulator configuration and every kind the request left out as they were, so another device that joins the session later gets the same configurations
+    # If no named kind differs from what the session already uses, return the session unchanged and queue nothing
 
-    # Return the session with its new configurations, which the player that made the change loads and applies at once
+    # Store the new IDs in the session's `configurations`, leaving the emulator configuration and every kind the request left out as they were
+
+    # Queue one "apply" command for the runtime, already "released", whose script makes the running session use the changed kinds on the host: the new controller mapping and hotkeys where input arrives, and the new shader preset in the shader pass
+
+    # Publish a nudge on the runtime's Redis channel so the agent claims the command now
+
+    # Return the session with its new configurations
 
     raise HTTPException(status_code=501, detail="Not implemented")
 
@@ -161,20 +167,22 @@ async def change_session_configurations(
 async def start_action(
     session_id: str, body: StartActionRequest, user_id: UserId
 ) -> SessionAction:
-    """Asks one of the session's tools to do something now, such as save the last 30 seconds as a clip. Emulator actions are not started here, because each is a key that the web app's player presses. Returns the new action with the status "released"; its progress and result arrive later and are read with `list_actions`.
+    """Asks one of the session's tools, or the emulator, to do something now, such as save the last 30 seconds as a clip or save a state. The action is carried out on the runtime host. Returns the new action with the status "released"; its progress and result arrive later and are read with `list_actions`.
 
-    `session_id` names the session. `body` names the tool, the action and its parameters. `user_id` is the acting user, who must own the session.
+    `session_id` names the session. `body` names the tool, or no tool for an emulator action, the action and its parameters. `user_id` is the acting user, who must own the session.
     """
 
     # Find the session by `session_id` among the acting user's sessions, and answer 404 if there is none
 
-    # Answer 409 if the session's status is not "running", because a tool that is not up cannot act
+    # Answer 409 if the session's status is not "running", because a tool or an emulator that is not up cannot act
 
-    # Find the tool among the session's selected tools and the action among the tool's `actions` for the session's platform; answer 404 if the session does not use that tool or the tool has no such action, and 422 if the action has a `key`, because the player presses that key itself
+    # For a tool action, find the tool among the session's selected tools and the action among the tool's `actions` for the session's platform; answer 404 if the session does not use that tool or the tool has no such action
+
+    # For an emulator action, where `tool_id` is None, find the action among the session emulator's `actions` for the session's platform, and answer 404 if the emulator has no such action
 
     # Check the request's parameters against the action's `parameters_schema`, and answer 422 naming the first parameter that does not fit
 
-    # Queue one "action" command for the runtime, already "released", with the tool, the action name and the parameters stored on it and written into its script; when the action has an `output`, the script writes its files into that /outputs/<type>/ folder of the session mount
+    # Queue one "action" command for the runtime, already "released", with the tool, the action name and the parameters stored on it and written into its script; the script presses the action's `key` on the host when it has one and otherwise runs the tool's own script; when the action has an `output`, the script writes its files into that /outputs/<type>/ folder of the session mount
 
     # Publish a nudge on the runtime's Redis channel so the agent claims the command now
 
