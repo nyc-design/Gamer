@@ -28,7 +28,7 @@ The Emulator, Tools, Configurations and WebDAV Routes are not declared yet.
 | `app/services/sessions/session_progress.py` | `advance_session`, which decides what a session does when one of its commands finishes. |
 | `tests/test_routes.py` | Checks that the OpenAPI schema holds exactly the designed routes. |
 
-The contracts are in the shared package, `services/backend/gamer_shared/src/gamer_shared/contracts/runtime_contracts.py`, so that the Client API can import them.
+The Session Route's contracts are in the shared package, `services/backend/gamer_shared/src/gamer_shared/contracts/runtime_contracts.py`, so that the Client API can import them. The Runtime Route's contracts are in `app/models/contracts/command_contracts.py`, because its only caller is the Runtime Agent, which is written in Rust.
 
 ## Commands
 

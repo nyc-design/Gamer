@@ -8,7 +8,8 @@ How an agent proves which runtime it is has not been designed, so these endpoint
 """
 
 from fastapi import APIRouter, HTTPException
-from gamer_shared.contracts.runtime_contracts import (
+
+from app.models.contracts.command_contracts import (
     ClaimCommandsRequest,
     ClaimCommandsResult,
     ReportFinishedRequest,
