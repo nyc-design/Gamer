@@ -10,7 +10,7 @@ This folder defines the one Linux userspace that every Gamer runtime machine run
 |---|---|---|
 | Arch Linux (x86-64) or Arch Linux ARM (arm64) | Official `archlinux:base` image; Arch Linux ARM's own root filesystem tarball | Both test guests ran Arch, and it ships the Mesa, Hyprland and kernel versions that were tested. |
 | Mesa with Gamer's patches | The distribution's own Mesa package build, with the series in [docs/research/patches/mesa/](../../docs/research/patches/mesa/README.md) applied, installed in place of the stock packages | The patches fix the colours of encoded video on the virtual GPU. Building the distribution's package keeps every driver and every package dependency as the distribution has them. |
-| Punktfunk, unmodified | `github.com/punktfunk/punktfunk` at `348fb290`, built with default features | Virtual displays, capture, hardware encode and transport. Runs as the `gamer` user's `punktfunk-host.service`. |
+| Punktfunk, unmodified | Release 0.49.0. On x86-64, upstream's signed pacman package (`punktfunk-host`, which brings Punktfunk's patched gamescope). Upstream publishes no arm64 package, so on arm64 the same release is compiled from `git.unom.io/unom/punktfunk` and the same binaries, service and udev files are installed | Virtual displays, capture, hardware encode and transport. Runs as the `gamer` user's `punktfunk-host.service`, which is upstream's own unit. |
 | vkSlang | `github.com/Ataraxsys/vkSlang` at `061ebe2f`, installed as an implicit Vulkan layer that stays off until `ENABLE_VKSLANG=1` | Shaders. |
 | Hyprland, XWayland, PipeWire, WirePlumber | Distribution packages | The compositor Punktfunk adds its outputs to, and audio. |
 | rclone, FUSE, uv, libfaketime | Distribution packages | The session WebDAV mount, the script runner, and in-game clocks. |
@@ -19,14 +19,14 @@ This folder defines the one Linux userspace that every Gamer runtime machine run
 
 Emulators and games are not in the image. They come from the session WebDAV.
 
-The user is `gamer` (uid 1000) with passwordless sudo. In a VM, `gamer` is logged in on tty1 automatically and its shell starts Hyprland there. Hyprland's config (`hyprland.lua`) exports Hyprland's socket names to the user's systemd and then starts `punktfunk-host.service`, so Punktfunk always starts after the compositor it captures.
+The user is `gamer` (uid 1000) with passwordless sudo. In a VM, `gamer` is logged in on tty1 automatically and its shell starts Hyprland there. Upstream's `punktfunk-host.service` starts at boot for `gamer` and finds the running compositor by itself when a client connects, so the image adds no start-up logic of its own.
 
 ## Files
 
 | File | Purpose |
 |---|---|
 | `Dockerfile` | The image definition for both architectures. Build it from the repository root. |
-| `rootfs/` | Files copied over the root filesystem: the tty1 login, DHCP, the initramfs module list, the Hyprland config, and the Punktfunk service. |
+| `rootfs/` | Files copied over the root filesystem: the tty1 login, DHCP, the initramfs module list and the Hyprland config. |
 | `build-disk.sh` | Converts a built image into `rootfs.qcow2`, `vmlinuz` and `initramfs.img` for VM hosts. |
 | `../../.github/workflows/gamer-mesa.yml` | Builds the patched Mesa packages for both architectures and publishes them as release `gamer-mesa-<MESA_BUILD>`. |
 | `../../.github/workflows/gamer-image.yml` | Builds both architectures on native runners, pushes `ghcr.io/nyc-design/gamer-image:draft-<run>-<arch>`, and publishes the VM files as prerelease `gamer-image-draft-<run>`. |
@@ -61,7 +61,7 @@ Release assets are limited to 2 GiB, so CI splits the disk. Join the parts with 
 
 ## Not pinned yet
 
-The Punktfunk and vkSlang commits and the x86-64 Mesa package tag (`1-26.3.2-1`) are pinned. Every other package is whatever the distribution's rolling repositories hold on the build day, and `/usr/share/gamer-image-packages.txt` records what that was. Arch Linux ARM's Mesa package build is taken from its `master` branch, so the arm64 Mesa version can differ from x86-64. Pinning the repositories to a dated snapshot comes after the first working draft.
+The Punktfunk release, the vkSlang commit and the x86-64 Mesa package tag (`1-26.3.2-1`) are pinned. Every other package is whatever the distribution's rolling repositories hold on the build day, and `/usr/share/gamer-image-packages.txt` records what that was. Arch Linux ARM's Mesa package build is taken from its `master` branch, so the arm64 Mesa version can differ from x86-64. Pinning the repositories to a dated snapshot comes after the first working draft.
 
 ## Not done yet
 
