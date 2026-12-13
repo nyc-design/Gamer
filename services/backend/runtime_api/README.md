@@ -25,7 +25,7 @@ The Emulator, Tools, Configurations and WebDAV Routes are not declared yet.
 | `app/models/database/tool_models.py` | `Tool`. |
 | `app/models/database/session_models.py` | `Runtime`, `Session` and `Command`. |
 | `app/models/database/configuration_models.py` | The four kinds of configuration (`EmulatorConfiguration`, `HotkeysConfiguration`, `ControllerConfiguration`, `AppearanceConfiguration`) and `ConfigurationDefaults`. |
-| `app/services/sessions/session_progress.py` | `advance_session`, which decides what a session does when one of its commands finishes. |
+| `app/services/sessions/session_progress.py` | `advance_session`, which decides what a session does when one of its commands finishes, and `queue_shutdown_if_idle`, which stops a runtime's shared Gamer environment once no session needs it. |
 | `tests/test_routes.py` | Checks that the OpenAPI schema holds exactly the designed routes. |
 
 The Session Route's contracts are in the shared package, `services/backend/gamer_shared/src/gamer_shared/contracts/runtime_contracts.py`, so that the Client API can import them. The Runtime Route's contracts are in `app/models/contracts/command_contracts.py`, because its only caller is the Runtime Agent, which is written in Rust.

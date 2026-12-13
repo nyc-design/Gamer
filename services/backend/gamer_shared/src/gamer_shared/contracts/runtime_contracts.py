@@ -34,9 +34,11 @@ from pydantic import BaseModel, Field
 HostOS = Literal["windows", "macos", "linux"]
 HostArch = Literal["x86_64", "arm64"]
 
-# What a command's script does. The first five start a session and the next three end it (docs/runtime-architecture.md, Flows).
+# What a command's script does. The first six start a session and the next three end it (docs/runtime-architecture.md, Flows).
+# "boot": starts the Gamer environment that all of a runtime's sessions share, if it is not already running, and waits until it answers. Every session queues one, so it is the first loading stage. "shutdown": stops that environment once no session of the runtime needs it. It belongs to the runtime and not to a session.
 # "apply": makes the running session use its changed controller, hotkeys or appearance configuration, on the runtime host. "action": something the user asked a tool or the emulator to do during play, such as the recorder tool's "save_replay" or the emulator's "save_state".
 CommandKind = Literal[
+    "boot",
     "mount",
     "cache",
     "configure",
@@ -45,6 +47,7 @@ CommandKind = Literal[
     "stop",
     "flush",
     "unmount",
+    "shutdown",
     "apply",
     "action",
 ]

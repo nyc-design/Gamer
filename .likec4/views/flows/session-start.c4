@@ -58,7 +58,7 @@ views {
         Frontend.WebApp.SessionBuilder.SessionLaunch -> Backend.ClientAPI.RuntimeRoute 'launch'
         Backend.ClientAPI.RuntimeRoute -> Backend.RuntimeAPI.SessionRoute 'start session'
         Backend.RuntimeAPI.SessionRoute -> Backend.SavesAPI.SavesRoute 'check out save slot, take lock'
-        Backend.RuntimeAPI.SessionRoute -> Database.RuntimeDatabase.CommandQueue 'queue mount, cache, configure, stream, launch' {
+        Backend.RuntimeAPI.SessionRoute -> Database.RuntimeDatabase.CommandQueue 'queue boot, mount, cache, configure, stream, launch' {
             navigateTo flowCommandLoop
         }
         Backend.RuntimeAPI.SessionRoute -> RedisPubSub 'publish nudge'

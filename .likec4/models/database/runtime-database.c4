@@ -6,7 +6,7 @@ model {
 
             collection CommandQueue {
                 title 'Command Queue'
-                description 'The commands collection. One script per command for a runtime, each with its dependencies, status (queued, released, claimed, succeeded, failed, cancelled, lost), latest progress marker and result. Besides the session start and end commands there are apply commands (a configuration change during play) and action commands (a tool or emulator action the user started from the web app, with the tool, action name and parameters). A command is released only when the commands it depends on have succeeded, and a claim moves it from released to claimed and signs it. Redis nudges are hints; this collection is the source of truth.'
+                description 'The commands collection. One script per command for a runtime, each with its dependencies, status (queued, released, claimed, succeeded, failed, cancelled, lost), latest progress marker and result. Besides the session start and end commands there are shutdown commands (they stop the Gamer environment that the sessions of a runtime share, once none of them needs it, and belong to the runtime and not to a session), apply commands (a configuration change during play) and action commands (a tool or emulator action the user started from the web app, with the tool, action name and parameters). A command is released only when the commands it depends on have succeeded, and a claim moves it from released to claimed and signs it. Redis nudges are hints; this collection is the source of truth.'
             }
 
             collection Runtimes {
