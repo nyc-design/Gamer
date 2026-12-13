@@ -121,8 +121,8 @@ RUN chown -R gamer:gamer /home/gamer \
  # Nobody answers systemd-firstboot's console questions on a runtime machine, and it blocks boot.
  && ln -sf /usr/share/zoneinfo/UTC /etc/localtime && echo LANG=C.UTF-8 > /etc/locale.conf \
  && echo KEYMAP=us > /etc/vconsole.conf && systemctl mask systemd-firstboot.service \
- && systemctl enable sshd systemd-networkd systemd-resolved qemu-guest-agent \
- && systemctl --global enable punktfunk-host.service pipewire.socket pipewire-pulse.socket wireplumber.service \
+ && systemctl enable getty@tty1 sshd systemd-networkd systemd-resolved qemu-guest-agent \
+ && systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service \
  && kernel=$(ls /usr/lib/modules | head -1) \
  && mkinitcpio -k "$kernel" -g /boot/initramfs-gamer.img \
  && pacman -Q > /usr/share/gamer-image-packages.txt
