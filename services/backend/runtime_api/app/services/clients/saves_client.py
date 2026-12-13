@@ -1,0 +1,52 @@
+# runtime_api/app/services/clients/saves_client.py
+
+"""The Runtime API's calls to the Saves API, which owns save slots and the checkout that locks a slot while a session plays it.
+
+The Saves API has no contracts yet. `SaveSlotSummary` is a provisional type that holds only what the Runtime API reads. It moves to `gamer_shared/contracts/saves_contracts.py` when the Saves Route is designed.
+"""
+
+from typing import Literal
+
+from pydantic import BaseModel
+
+
+class SaveSlotSummary(BaseModel):
+    """Provisional: what the Runtime API reads of one save slot."""
+
+    slot_id: str
+    # "save": the slot holds the game's own saves. "state": the slot holds an emulator save state. Mirrors the Saves API's `SaveKind`.
+    kind: Literal["save", "state"]
+    # The emulator version that wrote the slot's current version. A state only loads in that version. None when the slot has no version yet or the version did not record it.
+    emulator_version: str | None = None
+
+
+# STUB: get_save_slot
+async def get_save_slot(user_id: str, save_slot_id: str) -> SaveSlotSummary | None:
+    """Asks the Saves API for one of a user's save slots. Returns the slot, or None when the user has no slot with that ID.
+
+    `user_id` is the user who must own the slot. `save_slot_id` names the slot.
+    """
+
+    raise NotImplementedError
+
+
+# STUB: check_out_save_slot
+async def check_out_save_slot(
+    user_id: str, save_slot_id: str, session_id: str, runtime_id: str
+) -> bool:
+    """Asks the Saves API to check out a save slot for a session, which locks the slot so nothing else can write to it until the session's save is finalized or the checkout is released. Returns True when the session now holds the slot, and False when another session already holds it.
+
+    `user_id` is the user who must own the slot. `save_slot_id` names the slot. `session_id` is the ID of the session that will hold the checkout, which the caller has chosen but not stored yet. `runtime_id` is the runtime the session plays on, which the Saves API records on the checkout.
+    """
+
+    raise NotImplementedError
+
+
+# STUB: release_save_checkout
+async def release_save_checkout(save_slot_id: str, session_id: str) -> None:
+    """Asks the Saves API to give up a session's checkout of a save slot without making a save version, which unlocks the slot. Returns nothing.
+
+    `save_slot_id` names the slot. `session_id` is the session that holds the checkout. The Saves API changes nothing when that session does not hold the slot.
+    """
+
+    raise NotImplementedError

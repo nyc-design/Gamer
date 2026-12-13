@@ -1,4 +1,4 @@
-# runtime_api/app/services/library/library_client.py
+# runtime_api/app/services/clients/library_client.py
 
 """The Runtime API's calls to the Library API, which owns the games in a user's library.
 
