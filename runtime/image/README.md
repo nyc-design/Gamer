@@ -19,7 +19,7 @@ This folder defines the one Linux userspace that every Gamer runtime machine run
 
 Emulators and games are not in the image. They come from the session WebDAV.
 
-The user is `gamer` (uid 1000) with passwordless sudo. In a VM, `gamer` is logged in on tty1 automatically and its shell starts Hyprland there. `punktfunk-host.service` waits for Hyprland's sockets (`/usr/lib/gamer/wait-for-compositor`) and then serves.
+The user is `gamer` (uid 1000) with passwordless sudo. In a VM, `gamer` is logged in on tty1 automatically and its shell starts Hyprland there. Hyprland's config (`hyprland.lua`) exports Hyprland's socket names to the user's systemd and then starts `punktfunk-host.service`, so Punktfunk always starts after the compositor it captures.
 
 ## Files
 
@@ -69,4 +69,6 @@ The Punktfunk and vkSlang commits and the x86-64 Mesa package tag (`1-26.3.2-1`)
 
 ## Tested
 
-Nothing yet.
+**Windows, 2026-12-13, x86-64, `gamer-image-draft-4` plus the service changes that followed it.** Booted with `scripts/research/windows-guest/image-boot.ps1` on the Gamer-built TryOmarchy runtime (`r31g5`). The guest reached SSH about 10 seconds after QEMU started. `vainfo` listed H.264 and HEVC encode on the virtual GPU without `LIBVA_DRIVER_NAME`, and `vulkaninfo` listed the Venus device. Hyprland started on tty1 with `hyprland.lua`, and Punktfunk started from it and listened on port 9777. No client has connected to this image yet.
+
+Nothing is tested on the Mac or on a Linux host.

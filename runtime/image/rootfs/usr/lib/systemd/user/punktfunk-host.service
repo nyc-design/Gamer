@@ -1,17 +1,13 @@
 # Unmodified Punktfunk, serving its own protocol and GameStream (Moonlight) from the guest.
+# Hyprland starts this unit from hyprland.lua after exporting its socket names to systemd, so
+# the unit is not enabled on its own.
 [Unit]
 Description=Punktfunk streaming host
 After=pipewire.service wireplumber.service
 Wants=pipewire.service wireplumber.service pipewire-pulse.service
 
 [Service]
-ExecStartPre=/usr/lib/gamer/wait-for-compositor
-EnvironmentFile=%t/gamer-compositor.env
 EnvironmentFile=-%h/.config/punktfunk/host.env
 ExecStart=/usr/bin/punktfunk-host serve --gamestream
-TimeoutStartSec=150
 Restart=on-failure
 RestartSec=2
-
-[Install]
-WantedBy=default.target
