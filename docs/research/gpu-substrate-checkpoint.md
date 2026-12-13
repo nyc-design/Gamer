@@ -247,6 +247,25 @@ The guest can produce frames faster than they are encoded, and the encoder handl
 
 Native parity on AMD (this PC and the Legion Go) therefore probably needs the renderer to encode through AMF, fed with the same D3D11 texture that `0013` already produces. Media Foundation would stay as the fallback for other vendors. Before writing that backend, two measurements are needed: AMF's per-frame latency at this size in ultra-low-latency mode, and native Apollo's frame rate and host processing latency at the same mode, read from the client's statistics overlay.
 
+#### Native encoder baseline on the desktop (2026-12-13)
+
+`encode_latency_probe.exe` (fork branch `gamer/mf-encode-probe`, release `gamer-probe-13`, AMF headers v1.5.3) encodes the same moving, detailed D3D11 NV12 frames through either AMD AMF or Media Foundation and times each frame from just before rendering to the moment its bitstream comes back. `GAMER_PACE=1` submits one frame per 1/165 s, and `GAMER_DEPTH` sets how many frames may be inside the encoder at once. `winq\encbase.ps1` runs the set below and samples the probe's GPU engine use. All runs were HEVC at 2400×1504 (H.264 where noted), 1,200 frames, 40 Mbit/s CBR, with the guest running but not streaming. The PC's AMF runtime is 1.4.31.
+
+| Run | fps | Latency p50 / p99 (ms) | Video engine | 3D engine | CPU (% of a core) |
+|---|---|---|---|---|---|
+| AMF, ultra-low-latency, depth 1, unpaced | 120 | 8.2 / 10.3 | 60% | 23% | 7 |
+| AMF, depth 1, paced at 165 | 121 | 8.2 / 10.3 | 61% | 24% | 9 |
+| AMF, depth 2, unpaced | 203 | 9.8 / 11.7 | 100% | 44% | 12 |
+| **AMF, depth 2, paced at 165** | **165** | **8.2 / 10.1** | not sampled | not sampled | 16 |
+| AMF H.264, depth 1, paced at 165 | 128 | 7.7 / 10.3 | 59% | 26% | 9 |
+| Media Foundation, low latency (renderer settings), depth 1 | 106 | 9.4 / 11.4 | 65% | 21% | 9 |
+| Media Foundation, low latency, depth 2 | no output: the encoder never asks for a second frame | | | | |
+| Media Foundation, low latency off, depth 3 | 165 | 18.1 / 20.0 | 100% | 37% | 15 |
+
+One frame of this size takes about 8 ms in AMD's encoder, so no backend reaches 165 fps with one frame at a time. AMF with two frames in flight reaches 165 fps paced and keeps each frame's latency at 8.2 ms. Media Foundation either takes one frame at a time in low-latency mode (106 fps) or doubles the latency when it may queue frames. Media Foundation also overshot the 40 Mbit/s target (77–120 Mbit/s), while AMF held 28–47 Mbit/s.
+
+The native target for the guest's encode stage on this desktop is therefore 165 fps at about 8 ms per frame (p99 about 10 ms), using AMF with two frames in flight. The guest currently reaches 66–68 fps with Punktfunk's encode stage at 15 ms. Two gaps add up to that. First, Media Foundation is slower than AMF and cannot overlap frames in low-latency mode. Second, the guest path adds about 5–6 ms per frame on top of Media Foundation's native 9.4 ms; the renderer itself logged a mean MFT time of about 9 ms during the stream.
+
 ### Prior art check (2026-12-13)
 
 The user asked whether an open-source project already runs a Linux guest on Windows and Mac hosts with full GPU acceleration and host hardware encode. A search in December 2026 found none, so each project below supplies one layer and Gamer adds the missing Windows encode path.
