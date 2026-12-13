@@ -9,9 +9,9 @@ from app.api.session_route import start_session
 
 START_SESSION_FUNCTIONS = [
     ("app.services.runtimes.runtime_status", "is_runtime_online"),
-    ("app.services.library.library_client", "get_games"),
+    ("app.services.clients.library_client", "get_games"),
     ("app.services.emulators.emulator_support", "find_platform_support"),
-    ("app.services.saves.saves_client", "get_save_slot"),
+    ("app.services.clients.saves_client", "get_save_slot"),
     ("app.services.shared.release_lookup", "find_release"),
     ("app.services.shared.release_lookup", "find_package"),
     ("app.services.emulators.emulator_support", "find_missing_firmware"),
@@ -24,9 +24,9 @@ START_SESSION_FUNCTIONS = [
         "app.services.configurations.session_configurations",
         "check_session_configuration",
     ),
-    ("app.services.saves.saves_client", "check_out_save_slot"),
+    ("app.services.clients.saves_client", "check_out_save_slot"),
     ("app.services.sessions.session_commands", "store_new_session"),
-    ("app.services.saves.saves_client", "release_save_checkout"),
+    ("app.services.clients.saves_client", "release_save_checkout"),
     ("app.services.sessions.session_commands", "queue_start_commands"),
     ("app.services.runtimes.runtime_nudge", "publish_nudge"),
     ("app.services.sessions.session_details", "build_session_details"),

@@ -29,8 +29,8 @@ The Emulator, Tools, Configurations and WebDAV Routes are not declared yet.
 | `app/services/sessions/session_commands.py` | `store_new_session` and `queue_start_commands`, which store a new session and queue its six start commands. |
 | `app/services/sessions/session_details.py` | `build_session_details`, which builds the `SessionDetails` that the Session Route returns. |
 | `app/services/runtimes/` | `is_runtime_online` (`runtime_status.py`) and `publish_nudge` (`runtime_nudge.py`). |
-| `app/services/library/library_client.py` | The calls to the Library API: `get_games`. Its return type is provisional until the Library Route has contracts. |
-| `app/services/saves/saves_client.py` | The calls to the Saves API: `get_save_slot`, `check_out_save_slot` and `release_save_checkout`. Its return type is provisional until the Saves Route has contracts. |
+| `app/services/clients/library_client.py` | The calls to the Library API: `get_games`. Its return type is provisional until the Library Route has contracts. |
+| `app/services/clients/saves_client.py` | The calls to the Saves API: `get_save_slot`, `check_out_save_slot` and `release_save_checkout`. Its return type is provisional until the Saves Route has contracts. |
 | `app/services/shared/release_lookup.py` | `find_release` and `find_package`, for the releases that emulators and tools both have. |
 | `app/services/emulators/emulator_support.py` | `find_platform_support` and `find_missing_firmware`. |
 | `app/services/tools/tool_selection.py` | `check_tool_selection`. |
