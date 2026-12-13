@@ -58,7 +58,7 @@ The crash also happens when GL never touches the buffer, and with both XRGB and 
 
 ### Fix for the VPP crash [tested]
 
-The fix is guest Mesa patch [0003-d3d12-video-proc-typed-copy-of-typeless-input.patch](patches/mesa/0003-d3d12-video-proc-typed-copy-of-typeless-input.patch). It belongs to the one patch series that every guest builds ([patches/mesa/README.md](patches/mesa/README.md)). When the video processor's input has a TYPELESS format, the patch copies the input on the GPU into a typed texture of the same size and feeds that texture to the processor. The copy is GPU to GPU, so it adds no CPU frame copy. The typed textures sit in a ring of four slots, and a slot is reused only after the frame that last read it has finished. The patch also makes a failed processor creation fail the frame, instead of recording work that crashes the D3D12 runtime.
+The fix is guest Mesa patch [0002-d3d12-video-proc-typed-copy-of-typeless-input.patch](patches/mesa/0002-d3d12-video-proc-typed-copy-of-typeless-input.patch). It belongs to the one patch series that every guest builds ([patches/mesa/README.md](patches/mesa/README.md)). When the video processor's input has a TYPELESS format, the patch copies the input on the GPU into a typed texture of the same size and feeds that texture to the processor. The copy is GPU to GPU, so it adds no CPU frame copy. The typed textures sit in a ring of four slots, and a slot is reused only after the frame that last read it has finished. The patch also makes a failed processor creation fail the frame, instead of recording work that crashes the D3D12 runtime.
 
 Changing the allocation instead, so that shared textures stay typed, was rejected. Mesa's compositor and GL paths may rely on the current TYPELESS allocation, so that change could break them.
 
@@ -81,7 +81,7 @@ Building Mesa for WSL tests: VA reaches d3d12 on the vgem node only through `vl_
 
 ## 4. Next gates
 
-1. **Zero-copy capture to encode, end to end.** The probe-level path now works with patch 0003. Next, run a headless compositor (gamescope or sway) on the d3d12 driver with unmodified Punktfunk and `LIBVA_DRIVER_NAME=d3d12`, and check that Punktfunk's log reports `dmabuf-passthrough`.
+1. **Zero-copy capture to encode, end to end.** The probe-level path now works with patch 0002. Next, run a headless compositor (gamescope or sway) on the d3d12 driver with unmodified Punktfunk and `LIBVA_DRIVER_NAME=d3d12`, and check that Punktfunk's log reports `dmabuf-passthrough`.
 2. **Dolphin with vkSlang on Dozen.** Check the Vulkan features Dolphin and vkSlang actually need, then run Colosseum.
 3. **HEVC encode.** It fails on the first frame.
 4. **WINQ-EMU probe.** Check Venus device enumeration on the AMD driver, and Dolphin with vkSlang. Installing WINQ-EMU changes the host, so it needs the user's approval.
