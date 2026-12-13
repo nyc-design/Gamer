@@ -42,18 +42,21 @@ WORKDIR /home/builder
 FROM builder AS build-mesa
 ARG TARGETARCH
 ARG MESA_ARCH_TAG=1-26.3.2-1
+# Arch Linux ARM can lag one point release behind; the patch series targets this version.
+ARG MESA_VERSION=26.3.2
 COPY --chown=builder docs/research/patches/mesa/*.patch /home/builder/gamer-mesa-patches/
 RUN if [ "$TARGETARCH" = amd64 ]; then \
       git clone --depth 1 --branch "$MESA_ARCH_TAG" https://gitlab.archlinux.org/archlinux/packaging/packages/mesa.git mesa-pkg; \
     else \
       git clone --depth 1 --filter=blob:none --sparse https://github.com/archlinuxarm/PKGBUILDs.git alarm \
-      && git -C alarm sparse-checkout set extra/mesa && cp -r alarm/extra/mesa mesa-pkg; \
+      && git -C alarm sparse-checkout set extra/mesa && cp -r alarm/extra/mesa mesa-pkg \
+      && sed -i "s/^pkgver=.*/pkgver=$MESA_VERSION/" mesa-pkg/PKGBUILD; \
     fi
 WORKDIR /home/builder/mesa-pkg
-RUN makepkg --syncdeps --noconfirm --nobuild --skippgpcheck --ignorearch \
+RUN makepkg --syncdeps --noconfirm --nobuild --skipinteg --ignorearch \
  && cd src/mesa-*/ \
  && for patch in /home/builder/gamer-mesa-patches/*.patch; do echo "applying $patch"; patch -p1 < "$patch" || exit 1; done
-RUN makepkg --noextract --nocheck --skippgpcheck --ignorearch --noconfirm \
+RUN makepkg --noextract --nocheck --skipinteg --ignorearch --noconfirm \
  && mkdir /home/builder/out && mv ./*.pkg.tar.* /home/builder/out/ \
  && rm -f /home/builder/out/*-debug-*
 
