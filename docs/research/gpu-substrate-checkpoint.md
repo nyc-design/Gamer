@@ -28,7 +28,7 @@ The Punktfunk end-to-end test delivers 0 frames. Sway rejects Punktfunk's GBM bu
 | B | Can one process allocate a GBM buffer the way Punktfunk does, another render into it through EGL, and the first hardware-encode it via VAAPI? | Pass (implied by e2e) | Not run | Unverified. The probe accepted green frames. |
 | C | Does the encoder take the frame without a CPU copy of raw pixels? | Pass | Not run | Pass (D4.2: GPU-only route, no CPU fallback) |
 | D | Could OmacVM's virtio-gpu host layer run with a Windows (D3D12) backend, and at what cost? | n/a | n/a | Yes, through TryOmarchy's WINQ runtime with Gamer's renderer patches `0010`–`0014` |
-| E | Unmodified Punktfunk end-to-end stream that the user checks visually | Pass | Fail (0 frames) | Fail. The tablet showed green, and saved probe frames decoded green too. |
+| E | Unmodified Punktfunk end-to-end stream that the user checks visually | Pass | Fail (0 frames) | The original tablet test failed. Patched probe streams decode with changing pixels. Tablet retest and native parity remain open. |
 
 ## Decision rules
 
@@ -182,9 +182,24 @@ The tablet used HEVC, but both H.264 and HEVC failed without a client or network
 
 The Mac and Windows renderers handle shader constants differently. OmacVM's `virgl-const-buffer0-resource.patch` handles constants bound as a buffer in slot zero. The Windows renderer did not supply the matrix that way. With the matrix unchanged, sending the constants inline restored both codecs. Shared Mesa patch 0004 uses Gallium's `pipe_upload_constant_buffer0` so virgl sends the matrix inline and other drivers can request a real buffer. Only shader parameters change; no raw frames return to the CPU for conversion. This does not fix other users of buffer-backed slot zero.
 
-The [decoded color bar check](../../scripts/research/windows-guest/check-csc.sh) rejected stock Mesa (6.01 dB). With 0001 and 0004 the worst of 60 frames was 47.50 dB for H.264 and 47.54 dB for HEVC at 720p. A separate moving `testsrc2` check averaged 35.76 and 35.86 dB respectively. HEVC color bars also decoded at both tablet sizes: 30 frames each at 2400×1504 and 2560×1440, averaging 47.50 and 47.56 dB. The requested 165 Hz was metadata, not measured throughput. These are synthetic conversion checks, not a pass for captured dma-bufs. The next gate is to decode actual Punktfunk output and confirm the tablet picture and controls.
+The [decoded color bar check](../../scripts/research/windows-guest/check-csc.sh) rejected stock Mesa (6.01 dB). With 0001 and 0004 the worst of 60 frames was 47.50 dB for H.264 and 47.54 dB for HEVC at 720p. A separate moving `testsrc2` check averaged 35.76 and 35.86 dB respectively. HEVC color bars also decoded at both tablet sizes: 30 frames each at 2400×1504 and 2560×1440, averaging 47.50 and 47.56 dB. The requested 165 Hz was metadata, not measured throughput. These are synthetic conversion checks, not a pass for captured dma-bufs. See the subsequent Punktfunk recordings below.
 
 **Acceptance is parity with native Windows on the same hardware**, not a fixed fps. Compare the same game, scene, shader, output mode, codec, bitrate, wired network and client. Measure native and guest game frame times (including slow frames), stream cadence, capture, encode, input-to-display latency, picture quality and resource use. Compare each against its own unstreamed baseline. The tablet reported 26.7 ms host time. Two guest log samples at a requested 165 Hz showed 33 and 40 source fps and roughly 17 ms median encode-chain time. These samples do not isolate the cost of virtualization. In `gamer_encode_async`, the renderer waits for output before returning from each submission despite the asynchronous Media Foundation interface. Compare against OmacVM's `virgl-videotoolbox-encode-async.patch` before changing scheduling.
+
+### Patched Windows stream checkpoint (2026-12-13)
+
+After restarting with `gamer-launch.ps1 -Tag csc4`, `/proc/<punktfunk-host PID>/maps` showed `~/gate-csc/candidate/lib/dri/libgallium_drv_video.so`. The Windows probe received Dolphin sessions via the wired address on the same PC. FFmpeg decoded the saved H.264 and HEVC streams without errors. Sampling every 30th frame showed varying luma and chroma, unlike the all-zero originals. This rules out the earlier constant green output for those recordings, not tablet decoding or input issues.
+
+| Recording under `winq/pfprobe` | Frames / requested duration | Host median / p95 (ms) | Queue / encode medians (ms) |
+|---|---:|---:|---:|
+| `csc4-hevc.hevc` (720p60) | 618 / 22 s | 51.35 / 90.85 | 21.70 / 24.87 |
+| `csc4-h264.h264` (720p60) | 710 / 22 s | 40.19 / 91.74 | 18.07 / 24.28 |
+| `csc4-load.hevc` (720p60) | 1636 / 30 s | 11.20 / 14.24 | 2.34 / 7.57 |
+| `csc4-1440.hevc` (1440p165) | 1401 / 30 s | 35.81 / 49.40 | 15.33 / 18.31 |
+
+Sunshine used 62–63% of the video engine and 59–69% of 3D in two samples **after** the first two streams. The user disconnected Apollo. No Sunshine engine activity appeared in the later 1440p sample. All 55 and 47 sampled frames in the later recordings respectively had nonzero peak luma. The native `d3/mf_encode_probe.exe` H.264 `vp` test (120 frames) changed from 72.5/62.5/41.9 to 156.6/102.5/59.4 fps at 720p/1440p/4K. These were not controlled concurrent measurements. The native probe neither runs the game nor matches the HEVC stream, so these numbers do not measure the virtualization penalty.
+
+Next, confirm the tablet picture and input. Repeat native and guest tests with no other stream active, recording per-process engine use throughout. Separate capture cadence from the renderer's blocking wait before changing scheduling. The 1440p guest reported a 50 fps source sample at a requested 165 Hz. Do not treat the negotiated refresh rate as delivered fps.
 
 ### Gate A on WSL (paused)
 
