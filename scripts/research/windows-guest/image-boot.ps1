@@ -4,7 +4,9 @@
 # The disk is opened through a throwaway overlay, so every boot starts from the published image.
 # Stop the guest with:  ssh -p 2224 -i vmkey root@127.0.0.1 poweroff
 param([string]$ImageDir = "$PSScriptRoot\img1", [string]$Runtime = 'r31g5', [string]$Tag = 'image',
-  [string]$BindIp = '', [string]$Memory = '6G', [int]$Cpus = 8)
+  [string]$BindIp = '', [string]$Memory = '6G', [int]$Cpus = 8,
+  # egl-headless runs without a window; sdl,gl=on shows the guest's screen for debugging.
+  [string]$Display = 'egl-headless')
 $root = $PSScriptRoot
 $bin = "$root\$Runtime\rt\bin"
 $env:PATH = "$bin;$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\OpenSSH"
@@ -17,14 +19,14 @@ $env:WINQ_VAAPI = '1'; $env:GAMER_VKR_HIDE_UNIMPORTABLE = '1'; $env:VIRGL_LOG_LE
 $env:VIRGL_LOG_FILE = "$root\virgl-$Tag.log"; $env:GAMER_VKR_LOG_FILE = "$root\vkr-$Tag.log"
 Remove-Item "$root\virgl-$Tag.log", "$root\vkr-$Tag.log", "$ImageDir\overlay.qcow2" -ErrorAction SilentlyContinue
 & "$bin\qemu-img.exe" create -q -f qcow2 -b "$ImageDir\rootfs.qcow2" -F qcow2 "$ImageDir\overlay.qcow2" | Out-Null
-# systemd reads this SMBIOS string at boot and installs the key for root. Base64 avoids spaces.
+# systemd installs this credential as root's authorized key. The kernel command line carries it
+# on every host; the Mac's direct kernel boot has no firmware for an SMBIOS string.
 $key = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes((Get-Content "$root\vmkey.pub" -Raw).Trim() + "`n"))
 $qemuArgs = @('-machine','q35,accel=whpx','-cpu','host','-m',$Memory,'-smp',"$Cpus",
   '-kernel',"$ImageDir\vmlinuz",'-initrd',"$ImageDir\initramfs.img",
-  '-append','"root=/dev/vda rw net.ifnames=0 console=tty0 console=ttyS0 loglevel=6"',
+  '-append',('"root=/dev/vda rw net.ifnames=0 console=tty0 console=ttyS0 loglevel=6 systemd.set_credential_binary=ssh.authorized_keys.root:' + $key + '"'),
   '-drive',"file=$ImageDir\overlay.qcow2,format=qcow2,if=virtio",
-  '-smbios',"type=11,value=io.systemd.credential.binary:ssh.authorized_keys.root=$key",
-  '-device','virtio-vga-gl,blob=on,hostmem=4G,venus=on','-display','sdl,gl=on',
+  '-device','virtio-vga-gl,blob=on,hostmem=4G,venus=on','-display',$Display,
   '-usb','-device','usb-tablet','-device','virtio-net-pci,netdev=net0',
   '-netdev',"user,id=net0,hostfwd=tcp:127.0.0.1:2224-:22,hostfwd=udp:${BindIp}:9777-:9777",'-no-reboot',
   '-serial',"file:$root\serial-$Tag.log",'-D',"$root\qemu-$Tag.log")

@@ -79,19 +79,30 @@ COPY --from=mesa-packages-fetch /out/ /
 
 FROM mesa-packages-${MESA_SOURCE} AS mesa-packages
 
-# Punktfunk, unmodified, at the commit the Mac and Windows tests used.
+# Punktfunk, unmodified. Upstream publishes signed pacman packages for x86-64 only, so the image
+# installs those on x86-64 and compiles the same release here on arm64. The files copied out are
+# the ones upstream's package installs that the guest needs.
 FROM builder AS build-punktfunk
-ARG PUNKTFUNK_COMMIT=348fb29017f312eb9dea330c4b3e162aae141318
-RUN git clone https://github.com/punktfunk/punktfunk.git && git -C punktfunk checkout "$PUNKTFUNK_COMMIT"
+ARG PUNKTFUNK_VERSION=0.49.0
+RUN git clone --depth 1 --branch "v$PUNKTFUNK_VERSION" https://git.unom.io/unom/punktfunk.git
 WORKDIR /home/builder/punktfunk
 # Pass --build-arg CARGO_BUILD_JOBS=4 on a machine whose Docker VM has little memory.
 ARG CARGO_BUILD_JOBS
 RUN cargo build --release --locked -p punktfunk-host -p punktfunk-encode-worker \
- && mkdir -p /home/builder/out/bin /home/builder/out/udev /home/builder/out/modules-load /home/builder/out/sysctl \
- && cp target/release/punktfunk-host target/release/punktfunk-encode-worker /home/builder/out/bin/ \
- && cp scripts/60-punktfunk.rules /home/builder/out/udev/ \
- && cp scripts/punktfunk-modules.conf /home/builder/out/modules-load/punktfunk.conf \
- && cp scripts/99-punktfunk-net.conf /home/builder/out/sysctl/
+ && install -Dm755 -t /home/builder/out/usr/bin target/release/punktfunk-host target/release/punktfunk-encode-worker \
+ && install -Dm644 -t /home/builder/out/usr/lib/udev/rules.d scripts/60-punktfunk.rules \
+ && install -Dm644 scripts/punktfunk-modules.conf /home/builder/out/usr/lib/modules-load.d/punktfunk.conf \
+ && install -Dm644 -t /home/builder/out/usr/lib/sysctl.d scripts/99-punktfunk-net.conf \
+ && install -Dm644 -t /home/builder/out/usr/lib/systemd/user scripts/punktfunk-host.service
+
+FROM scratch AS punktfunk-files-arm64
+COPY --from=build-punktfunk /home/builder/out/ /
+
+# Nothing to copy on x86-64, where pacman installs Punktfunk in the image stage.
+FROM scratch AS punktfunk-files-amd64
+WORKDIR /usr
+
+FROM punktfunk-files-${TARGETARCH} AS punktfunk-files
 
 # vkSlang, the Vulkan layer that applies libretro shader presets at present.
 FROM builder AS build-vkslang
@@ -109,7 +120,7 @@ ARG TARGETARCH
 # The kernel is only used when the image boots as a VM. linux-aarch64 is already in the ALARM base.
 RUN pacman -S --noconfirm --needed \
       $( [ "$TARGETARCH" = amd64 ] && echo linux ) mkinitcpio \
-      hyprland xdg-desktop-portal-hyprland xorg-xwayland gamescope \
+      hyprland xdg-desktop-portal-hyprland xorg-xwayland \
       pipewire pipewire-pulse wireplumber rtkit libei \
       libva libva-utils vulkan-icd-loader vulkan-tools mesa-utils \
       rclone fuse3 uv openssh qemu-guest-agent sudo libfaketime \
@@ -127,10 +138,19 @@ RUN --mount=type=bind,from=mesa-packages,source=/,target=/mesa-out \
  && pacman -U --noconfirm $installed \
  && sed -i '/^#IgnorePkg/a IgnorePkg = mesa vulkan-virtio vulkan-radeon vulkan-intel vulkan-nouveau vulkan-swrast vulkan-mesa-layers' /etc/pacman.conf
 
-COPY --from=build-punktfunk /home/builder/out/bin/ /usr/bin/
-COPY --from=build-punktfunk /home/builder/out/udev/ /usr/lib/udev/rules.d/
-COPY --from=build-punktfunk /home/builder/out/modules-load/ /usr/lib/modules-load.d/
-COPY --from=build-punktfunk /home/builder/out/sysctl/ /usr/lib/sysctl.d/
+# Punktfunk: upstream's signed package on x86-64, the files compiled above on arm64. The version
+# check fails the build when upstream's repository has moved past PUNKTFUNK_VERSION, so both
+# architectures always carry the same release.
+ARG PUNKTFUNK_VERSION=0.49.0
+RUN if [ "$TARGETARCH" = amd64 ]; then \
+      curl -fsS https://git.unom.io/api/packages/unom/arch/repository.key | pacman-key --add - \
+      && pacman-key --lsign-key E0CA04465C99C936E0B0C6510A317015A34DDD69 \
+      && printf '\n[punktfunk]\nServer = https://git.unom.io/api/packages/unom/arch/$repo/$arch\n' >> /etc/pacman.conf \
+      && pacman -Sy --noconfirm punktfunk-host && pacman -Scc --noconfirm \
+      && pacman -Q punktfunk-host | grep -q " $PUNKTFUNK_VERSION-" \
+         || { echo "punktfunk-host is not $PUNKTFUNK_VERSION: $(pacman -Q punktfunk-host)"; exit 1; }; \
+    fi
+COPY --from=punktfunk-files / /
 COPY --from=build-vkslang /home/builder/out/libvkslang.so /usr/lib/vkslang/libvkslang.so
 COPY --from=build-vkslang /home/builder/out/vkslang.json /usr/share/vulkan/implicit_layer.d/vkslang.json
 
@@ -143,7 +163,7 @@ RUN chown -R gamer:gamer /home/gamer \
  && ln -sf /usr/share/zoneinfo/UTC /etc/localtime && echo LANG=C.UTF-8 > /etc/locale.conf \
  && echo KEYMAP=us > /etc/vconsole.conf && systemctl mask systemd-firstboot.service \
  && systemctl enable getty@tty1 sshd systemd-networkd systemd-resolved qemu-guest-agent \
- && systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service \
+ && systemctl --global enable punktfunk-host.service pipewire.socket pipewire-pulse.socket wireplumber.service \
  && kernel=$(ls /usr/lib/modules | head -1) \
  && mkinitcpio -k "$kernel" -g /boot/initramfs-gamer.img \
  && pacman -Q > /usr/share/gamer-image-packages.txt
