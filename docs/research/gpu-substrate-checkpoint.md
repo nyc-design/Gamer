@@ -45,6 +45,25 @@ The Mac runtime is OmacVM's patched QEMU plus virglrenderer (Venus for Vulkan; a
 
 Open questions for gate D: whether WINQ-EMU runs headless; whether a Wayland compositor (Hyprland) gets KMS from its virtio-gpu; what a Windows encode backend for virglrenderer's video protocol would take (D3D11/D3D12 video encode or Media Foundation, the counterpart of `virgl_video_vt.c`); and whether it needs the WHPX Windows feature enabled on the host.
 
+### Code reading (2026-12-13, WINQ-EMU alpha10, released 2026-04-27)
+
+- Host GL for vrend is ANGLE (GLES on D3D11) through QEMU's SDL display. Venus runs on the host's own Vulkan driver (AMD's, not Dozen) through a Win32 shim that maps fd handles to `OPAQUE_WIN32` handles. It also synthesizes `VK_EXT_external_memory_dma_buf` and `VK_EXT_image_drm_format_modifier`, so guest Wayland compositors and Zink can import buffers.
+- `src/vrend/virgl_video_win32.c` (about 4,900 lines) decodes H.264, HEVC, VP9 and AV1 through D3D11 DXVA. It returns pictures to the guest through a CPU staging readback.
+- Encode is scaffolded on a Media Foundation hardware encoder (MFT), takes its input through a `glGetTexImage` CPU readback, and does not work yet. The commit message records that hardware MFTs reject `SetInputType`.
+- For comparison, OmacVM's `virgl-videotoolbox-encode.patch` GPU-blits the guest's NV12 plane textures into an IOSurface-backed `CVPixelBuffer` each frame, and falls back to a CPU readback only on failure. Gamer's Windows patch would do the same into a D3D11 NV12 texture on ANGLE's own D3D11 device.
+
+### Gate D sub-gates (advisor, 2026-12-13)
+
+| Sub-gate | Question | Status |
+|---|---|---|
+| D1 | Does a pinned, unmodified WINQ-EMU alpha10 boot an Arch guest under WHPX (TCG fallback disabled) with Venus on the AMD driver, virgl GL working, Hyprland running, and Dolphin with vkSlang rendering? Does it also run without a window? | Not run |
+| D2 | Can a compositor-produced frame reach a virgl video resource on the host GPU without CPU copies? Check guest VA encode entrypoints, dma-buf import into VA, RGB-to-NV12 conversion on the GPU, and synchronization. Test with a diagnostic sink, separately from the encoder. | Not run |
+| D3 | Can a standalone Windows program on this machine hardware-encode a D3D11 NV12 texture? Try AMD AMF first; Media Foundation is the vendor-neutral option. | Not run |
+| D4 | Can ANGLE's D3D11 device hand vrend's plane textures to the encoder with a GPU copy? | Not run |
+| D5 | Does the result meet the same guest-visible contract as the Mac: stock guest Mesa VA-API, hardware only, correct Annex B, IDR, feedback, colour, and sustained capture? | Not run |
+
+Decision rule: write Gamer's Windows encode patch only after D1 shows rendering works and D2 shows a credible GPU-resident capture path. If D2 fails, fix resource sharing first, because changing the encoder API cannot help.
+
 ### Gate A on WSL (paused)
 
 Script `gateA-run.sh` in the Windows test folder (runs as `gamer`, output in `/home/gamer/gateA/out`). Findings (2026-12-13):
