@@ -1,21 +1,30 @@
 // Programs on a runtime host. Design: docs/runtime-architecture.md.
-// The machine itself only starts and stops the Gamer environment. Everything a session needs runs inside the environment.
+// One Runtime Agent runs on the machine itself. Everything a session needs runs inside the Gamer environment, where systemd runs each command for the agent.
 model {
     extend Host {
-        agent HostAgent {
-            title 'Runtime Agent, host side'
+        agent RuntimeAgent {
+            title 'Runtime Agent'
             technology 'Rust'
-            description 'The same agent program as the Runtime Agent, running on the machine itself and taking only the boot and shutdown commands. Boot starts the Gamer environment if it is not already running: a virtual machine on a Mac or a Windows PC, a container on a Linux PC with Docker. Shutdown stops it. Shutdown is on this side because the agent inside cannot report that its own environment has stopped, and because this side can stop an environment that hangs. A machine that is itself the Gamer environment, such as a cloud VM, has no separate host side: its one agent takes both parts.'
+            description 'The only Gamer program on a runtime host, and a thin, generic command runner with no Gamer business logic. It runs on the machine itself, subscribes to Redis for nudges, and also checks for commands on start, on reconnect and every 60 s. It verifies each command\'s signature and then runs its script without knowing what the script does. Where the script runs is written on the command: boot and shutdown run on the machine itself as a plain process, and every other command runs inside the Gamer environment as a systemd unit named after the command. Either way the agent forwards the ::progress:: and ::result:: marker lines that the script prints, and reports its exit code. The agent reaches the environment over SSH to a local port when the environment is a virtual machine, and directly when the machine is itself the environment.'
 
             -[nudge]-> RedisPubSub 'subscribes'
-            -> Backend.RuntimeAPI.RuntimeRoute 'claims boot and shutdown, reports markers'
-            -> Host.Environment 'runs scripts: boot, shutdown'
+            -> Backend.RuntimeAPI.RuntimeRoute 'claims commands, reports markers'
+            -> Host.Environment.Systemd 'starts, follows and stops one unit per command; boot and shutdown start and stop the environment'
         }
 
         environment Environment {
             title 'Gamer Environment'
             technology 'Linux'
-            description 'The one Gamer image that a runtime runs, shared by all of its sessions. It is a virtual machine on a Mac or a Windows PC, a container on a Linux PC with Docker, and the machine itself on a cloud VM or a PC booted into Linux. A session is not a container of its own. It is a set of things inside the environment that carry the session ID: one rclone mount with its scratch folder and working directory, one process tree for the emulator and its tools, and one Punktfunk display.'
+            description 'The one Gamer image that a runtime runs, shared by all of its sessions. It is a virtual machine on a Mac or a Windows PC, and the machine itself on a cloud VM or a PC booted into Linux. No Gamer program runs inside it. A session is not a container of its own. It is a set of things inside the environment that carry the session ID: one rclone mount with its scratch folder and working directory, one systemd slice holding the units of its commands, and one Punktfunk display.'
+
+            process Systemd {
+                title 'systemd'
+                description 'The service manager of the Gamer environment. It owns every command that runs inside the environment as a unit named after the command, so a command does not depend on the agent\'s connection: if the connection drops or the agent restarts, the unit keeps running, and the agent reads on in the unit\'s log from where it stopped. Starting a unit whose name exists is refused, so a retry cannot run a launch script twice. Stopping a unit kills every process the script started. The units of one session share a slice, so ending a session stops everything that belongs to it.'
+
+                -> Host.Environment.Rclone 'runs scripts: mount, cache, configure, flush, unmount'
+                -> Host.Environment.Emulator 'runs scripts: launch, stop'
+                -> Host.Environment.Punktfunk 'runs scripts: stream'
+            }
 
             process Rclone {
                 title 'Rclone'
@@ -24,18 +33,6 @@ model {
 
                 -> Backend.RuntimeAPI.WebDAVRoute 'WebDAV listings and save writes'
                 -> ObjectStorage '302 redirect, file bytes'
-            }
-
-            agent RuntimeAgent {
-                title 'Runtime Agent'
-                technology 'Rust'
-                description 'Thin, generic command runner with no Gamer business logic, running inside the Gamer environment on every kind of machine. It takes every command except boot and shutdown. It subscribes to Redis for nudges and also checks for commands on start, on reconnect and every 60 s. It verifies each command\'s signature, runs its script with uv run --script, and forwards the ::progress:: and ::result:: marker lines that the script prints. The result comes from the script, not from the agent supervising processes. A command for a session is run with that session\'s mount, rclone address and working directory in its environment variables, so nothing has to be entered.'
-
-                -[nudge]-> RedisPubSub 'subscribes'
-                -> Backend.RuntimeAPI.RuntimeRoute 'claims commands, reports markers'
-                -> Host.Environment.Rclone 'runs scripts: mount, cache, flush, unmount'
-                -> Host.Environment.Emulator 'runs scripts: launch, stop'
-                -> Host.Environment.Punktfunk 'runs scripts: stream'
             }
 
             process Emulator {

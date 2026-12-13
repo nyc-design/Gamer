@@ -28,7 +28,7 @@ from app.models.database.shared_models import MongoDocument
 class Runtime(MongoDocument):
     """A machine of the user's that runs the Runtime Agent and plays games.
 
-    Whether the runtime is online is not stored. It is worked out from `last_seen_at`, which every claim call from the host side of the agent updates. The host side is the one that can start the Gamer environment, so a runtime whose host side is asking for work can start a session.
+    Whether the runtime is online is not stored. It is worked out from `last_seen_at`, which every claim call updates.
     """
 
     user_id: str
@@ -36,9 +36,9 @@ class Runtime(MongoDocument):
     # The OS and CPU that this runtime's sessions run on. A release's packages are matched against these two. A runtime that plays in the Gamer image has "linux" here whatever its machine runs, because the image is a Linux guest.
     os: HostOS
     arch: HostArch
-    # The OS of the machine itself, where the host side of the agent runs. A Mac that plays in the Gamer image has `os` "linux" and `host_os` "macos". It decides what starts the Gamer image on that machine, and it is what the user is shown. It equals `os` on a machine that plays without a guest. The machine's CPU needs no field of its own, because a guest runs on the machine's own CPU, which is `arch`.
+    # The OS of the machine itself, where the Runtime Agent runs. A Mac that plays in the Gamer image has `os` "linux" and `host_os` "macos". It decides what starts the Gamer image on that machine, and it is what the user is shown. It equals `os` on a machine that plays without a guest. The machine's CPU needs no field of its own, because a guest runs on the machine's own CPU, which is `arch`.
     host_os: HostOS
-    # Both are None until the host side of the agent has asked for work once.
+    # Both are None until the agent has asked for work once.
     agent_version: str | None = None
     last_seen_at: datetime | None = None
 

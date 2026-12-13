@@ -4,19 +4,22 @@ views {
     dynamic view flowCommandLoop {
         variant sequence
         title 'Flow: Command loop'
-        description 'How any command reaches a runtime host and how its result comes back. The script produces the result; the agent only forwards its marker lines. The host side of the agent takes boot and shutdown through the same loop.'
+        description 'How any command reaches a runtime host and how its result comes back. The script produces the result; the agent only forwards its marker lines and never knows what the script does. The example is a command that runs inside the Gamer environment, where systemd owns the script, so a dropped connection or an agent restart does not end it. A boot or shutdown command runs on the machine itself as a plain process instead.'
 
         Backend.RuntimeAPI.SessionRoute -> Database.RuntimeDatabase.CommandQueue 'queue a signed command with dependencies'
         Backend.RuntimeAPI.SessionRoute -> RedisPubSub 'publish nudge'
-        Host.Environment.RuntimeAgent <- RedisPubSub 'nudge (the agent also checks on start, on reconnect and every 60 s)'
-        Host.Environment.RuntimeAgent -> Backend.RuntimeAPI.RuntimeRoute 'POST claim, naming the side that asks'
-        Backend.RuntimeAPI.RuntimeRoute -> Database.RuntimeDatabase.CommandQueue 'move the released commands of that side to claimed'
-        Host.Environment.RuntimeAgent <- Backend.RuntimeAPI.RuntimeRoute 'every command this side of the runtime holds claimed, and cancellations'
-        Host.Environment.RuntimeAgent -> Host.Environment.Rclone 'verify Ed25519 signature, expiry and runtime ID, then uv run --script (example: a cache script)'
+        Host.RuntimeAgent <- RedisPubSub 'nudge (the agent also checks on start, on reconnect and every 60 s)'
+        Host.RuntimeAgent -> Backend.RuntimeAPI.RuntimeRoute 'POST claim'
+        Backend.RuntimeAPI.RuntimeRoute -> Database.RuntimeDatabase.CommandQueue 'move released commands to claimed'
+        Host.RuntimeAgent <- Backend.RuntimeAPI.RuntimeRoute 'every command this runtime holds claimed, each saying where it runs, and cancellations'
+        Host.RuntimeAgent -> Host.Environment.Systemd 'verify Ed25519 signature, expiry and runtime ID, then start the script as a unit named after the command'
+        Host.Environment.Systemd -> Host.Environment.Rclone 'uv run --script (example: a cache script)'
         loop 'while the script runs' {
-            Host.Environment.RuntimeAgent -> Backend.RuntimeAPI.RuntimeRoute 'POST ::progress:: markers'
+            Host.RuntimeAgent <- Host.Environment.Systemd 'marker lines from the unit log, read on from the last position after a reconnect'
+            Host.RuntimeAgent -> Backend.RuntimeAPI.RuntimeRoute 'POST ::progress:: markers'
         }
-        Host.Environment.RuntimeAgent -> Backend.RuntimeAPI.RuntimeRoute 'POST finished: ::result:: marker, exit code, log tail'
+        Host.RuntimeAgent <- Host.Environment.Systemd 'exit status of the unit'
+        Host.RuntimeAgent -> Backend.RuntimeAPI.RuntimeRoute 'POST finished: ::result:: marker, exit code, log tail'
         Backend.RuntimeAPI.RuntimeRoute -> Database.RuntimeDatabase.CommandQueue 'record result, release dependent commands'
     }
 
@@ -39,15 +42,15 @@ views {
         Backend.RuntimeAPI.SessionRoute -> Database.RuntimeDatabase.CommandQueue 'cancel launch; queue stop, flush, unmount' {
             navigateTo flowCommandLoop
         }
-        Host.Environment.RuntimeAgent -> Host.Environment.Emulator 'stop'
-        Host.Environment.RuntimeAgent -> Host.Environment.Rclone 'flush: make pending uploads due, then poll rclone rc vfs/stats until uploadsInProgress and uploadsQueued are 0'
+        Host.RuntimeAgent -> Host.Environment.Emulator 'stop'
+        Host.RuntimeAgent -> Host.Environment.Rclone 'flush: make pending uploads due, then poll rclone rc vfs/stats until uploadsInProgress and uploadsQueued are 0'
         Host.Environment.Rclone -> Backend.RuntimeAPI.WebDAVRoute 'last pending save uploads'
         Backend.RuntimeAPI.WebDAVRoute -> Backend.SavesAPI.SavesRoute 'record working files'
-        Host.Environment.RuntimeAgent -> Backend.RuntimeAPI.RuntimeRoute 'flush result'
-        Host.Environment.RuntimeAgent -> Host.Environment.Rclone 'unmount, delete the local scratch folder'
+        Host.RuntimeAgent -> Backend.RuntimeAPI.RuntimeRoute 'flush result'
+        Host.RuntimeAgent -> Host.Environment.Rclone 'unmount, delete the local scratch folder'
         Backend.RuntimeAPI.SessionRoute -> Backend.SavesAPI.SavesRoute 'finalize working files with Sigil into one save version, release lock'
         Backend.RuntimeAPI.RuntimeRoute -> Database.RuntimeDatabase.CommandQueue 'after the unmount result: queue shutdown if no other session of the runtime needs the shared Gamer environment'
-        Host.HostAgent -> Host.Environment.RuntimeAgent 'shutdown: stop the Gamer environment and everything in it'
+        Host.RuntimeAgent -> Host.Environment.Systemd 'shutdown, run on the machine itself: stop the Gamer environment and everything in it'
     }
 
 }

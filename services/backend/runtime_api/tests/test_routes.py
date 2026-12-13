@@ -1,10 +1,16 @@
 """The OpenAPI schema holds exactly the designed routes, and none of them is implemented yet."""
 
+from typing import get_args
+
 import pytest
 from fastapi.testclient import TestClient
-from gamer_shared.contracts.runtime_contracts import ChangeSessionConfigurationsRequest
+from gamer_shared.contracts.runtime_contracts import (
+    ChangeSessionConfigurationsRequest,
+    CommandKind,
+)
 
 from app.main import app
+from app.models.contracts.command_contracts import HOST_KINDS
 
 DESIGNED_ROUTES = [
     ("POST", "/api/runtimes/{runtime_id}/commands/claim"),
@@ -21,10 +27,7 @@ DESIGNED_ROUTES = [
 ]
 
 VALID_BODIES = {
-    "/api/runtimes/{runtime_id}/commands/claim": {
-        "agent_version": "0.1.0",
-        "sides": ["environment"],
-    },
+    "/api/runtimes/{runtime_id}/commands/claim": {"agent_version": "0.1.0"},
     "/api/runtimes/{runtime_id}/commands/{command_id}/markers": {
         "markers": [{"kind": "progress", "data": {"stage": "caching"}}]
     },
@@ -75,12 +78,8 @@ def test_the_session_route_needs_the_acting_user() -> None:
     assert TestClient(app).get("/api/sessions").status_code == 422
 
 
-def test_a_claim_must_name_the_side_that_asks() -> None:
-    response = TestClient(app).post(
-        "/api/runtimes/runtime-1/commands/claim", json={"agent_version": "0.1.0"}
-    )
-
-    assert response.status_code == 422
+def test_the_kinds_that_run_on_the_host_are_command_kinds() -> None:
+    assert HOST_KINDS <= set(get_args(CommandKind))
 
 
 def test_a_configuration_change_tells_left_out_from_turned_off() -> None:

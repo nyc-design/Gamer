@@ -20,7 +20,7 @@ model {
 
     system Host {
         title 'Runtime Host'
-        description 'A machine that plays games: a Mac, a Windows PC, a Linux PC, or a cloud GPU VM. Each runs one Gamer environment, which is the same Linux image everywhere and holds the Runtime Agent, rclone, the emulator and Punktfunk. The machine itself only starts and stops that environment.'
+        description 'A machine that plays games: a Mac, a Windows PC, a Linux PC, or a cloud GPU VM. Each runs one Gamer environment, which is the same Linux image everywhere and holds rclone, the emulator and Punktfunk. One Runtime Agent on the machine itself starts and stops that environment and has its systemd run every other command inside it.'
     }
 
     system Database {

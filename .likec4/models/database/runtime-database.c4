@@ -11,7 +11,7 @@ model {
 
             collection Runtimes {
                 title 'runtimes'
-                description 'The machines of a user that run the Runtime Agent. Fields: user_id, name, os, arch, host_os, agent_version, last_seen_at. os and arch are what the sessions of the runtime run on, and release packages are matched against them; a runtime that plays in the Gamer image has os linux whatever its machine runs. host_os is the OS of the machine itself, such as macos for a Mac: it decides what starts the Gamer image there and it is what the user is shown. A runtime is online when the host side of its agent, which starts the Gamer environment, asked for work within the last two minutes, which is worked out from last_seen_at and not stored.'
+                description 'The machines of a user that run the Runtime Agent. Fields: user_id, name, os, arch, host_os, agent_version, last_seen_at. os and arch are what the sessions of the runtime run on, and release packages are matched against them; a runtime that plays in the Gamer image has os linux whatever its machine runs. host_os is the OS of the machine itself, such as macos for a Mac: it decides what starts the Gamer image there and it is what the user is shown. A runtime is online when its agent asked for work within the last two minutes, which is worked out from last_seen_at and not stored.'
             }
 
             collection Sessions {
