@@ -132,7 +132,23 @@ Without `WINQ_VAAPI`, the guest's `vainfo` lists only `VAProfileNone`, so there 
 
 The advertised encode does not work. `guest-encode.sh` runs `ffmpeg -c:v h264_vaapi` for 120 frames and produced 0 bytes. The renderer log shows "input enum empty, hand-constructing NV12 type" followed by "SetInputType failed 0xc00d6d77", so WINQ's Media Foundation encoder scaffold fails at setup. The error code 0xC00D6D77 is `MF_E_TRANSFORM_ASYNC_LOCKED`. Hardware encoders in Media Foundation (Windows' built-in media framework, which wraps AMD's, NVIDIA's and Intel's encoders) are asynchronous and must be unlocked with `MF_TRANSFORM_ASYNC_UNLOCK` before their types are set, so the scaffold most likely skipped that step. The scaffold also reads frames back to the CPU, which Gamer does not allow, so the scaffold itself is not worth keeping. Media Foundation remains the preferred encoder API.
 
-Next (advisor, gate D3): a standalone Windows probe that encodes 120 frames of H.264 through a Media Foundation hardware encoder bound to a D3D11 device, from NV12 textures made on the GPU, built in the fork's CI. Media Foundation is vendor-neutral and is the Windows counterpart of VideoToolbox, which OmacVM uses on Mac. AMD's AMF SDK is the fallback only if the Media Foundation encoder cannot take D3D11 input or cannot be controlled well enough. A passing probe shows that Gamer's code keeps frames on the GPU. It does not show that the driver makes no internal copies. If the probe passes, gate D4 joins it to the renderer's video planes through ANGLE's D3D11 interop. Gamer's launcher keeps `WINQ_VAAPI` off until a working backend exists, so the guest never advertises encode that fails.
+Next (advisor, gate D3): a standalone Windows probe that encodes 120 frames of H.264 through a Media Foundation hardware encoder bound to a D3D11 device, from NV12 textures made on the GPU, built in the fork's CI. Media Foundation is vendor-neutral and is the Windows counterpart of VideoToolbox, which OmacVM uses on Mac. AMD's AMF SDK is the fallback only if the Media Foundation encoder cannot take D3D11 input or cannot be controlled well enough. A passing probe shows that Gamer's code keeps frames on the GPU. It does not show that the driver makes no internal copies. If the probe passes, gate D4 joins it to the renderer's video planes through GL and D3D11 interop. Gamer's launcher keeps `WINQ_VAAPI` off until a working backend exists, so the guest never advertises encode that fails.
+
+### Gates D3 and D4.1 on Windows (2026-12-13)
+
+Both probes live in the fork `nyc-design/try-omarchy-windows`, branch `gamer/mf-encode-probe`, folder `gamer-probes/mf-encode`. The `Gamer probes` workflow builds them with MSVC and publishes `mf_encode_probe.exe` and `check_pattern.py` as a prerelease named `gamer-probe-N`. On the test PC they run from `winq\d3`.
+
+D3 passes. `mf_encode_probe.exe out.h264 1280 720 60 vp` finds AMD's hardware encoder (`AMDh264Encoder`, asynchronous, D3D11-aware) on the D3D11 adapter. It unlocks the encoder, feeds it 120 NV12 textures made by the D3D11 video processor, and forces a key frame at frame 60. All 120 frames come back, at 190 frames a second for 720p. ffprobe reports H.264 Main, 1280x720, no B-frames and I-frames at frames 0 and 60.
+
+D4.1 passes. The "gl" sources take the frame the way virglrenderer holds it: as two GL textures, one for the Y plane and one for the interleaved UV plane, rendered by a native WGL context. GL copies them into D3D11 textures that both APIs share. D3D11 then draws them into the two planes of an NV12 texture for the same encoder, and no pixel reaches the CPU. `check_pattern.py` decodes the stream and checks every frame for the background level, the moving bar, a marker that must stay at the top, and the two chroma halves. AMD's GL driver (26.12.1) reports the device LUID that matches the D3D11 adapter. It offers `GL_EXT_memory_object_win32`, `GL_EXT_semaphore_win32` and `WGL_NV_DX_interop2`, but not `GL_EXT_win32_keyed_mutex`.
+
+| Sharing route | Result |
+|---|---|
+| `WGL_NV_DX_interop2` (source `gldx`) | Pass at 720p60 and 1080p60. GL copy and sync about 1.0 to 1.3 ms a frame, D3D11 plane draw 0.5 to 0.9 ms. |
+| `GL_EXT_memory_object_win32`, KMT handle (`glkmt`) | Pass at 720p60. |
+| `GL_EXT_memory_object_win32`, NT handle (`gl`) | Fails. The AMD GL driver faults inside `atio6axx.dll` while importing the texture, and the process dies shortly afterwards. |
+
+The probes wait for each frame's GPU work to finish before handing the frame on. A pipelined version, as on the Mac, is part of the renderer integration. The probe releases the GL context while it creates the encoder. That was added while chasing the NT-handle crash, and it is not known to be needed.
 
 ### Gate A on WSL (paused)
 
