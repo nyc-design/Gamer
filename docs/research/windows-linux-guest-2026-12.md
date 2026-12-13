@@ -41,7 +41,20 @@ If the compositor does not accept the dmabuf-only offer, Punktfunk falls back to
 
 ### Shareable buffers on the d3d12 driver [docs]
 
-freestream's root-cause notes report that Mesa's d3d12 driver on a WSL or GPU-partitioned render node cannot export or import dmabufs. `gbm_bo_get_fd` returns -1, `vaExportSurfaceHandle` fails, and EGL offers no dmabuf import. freestream fixed this with a Mesa patch that keeps D3D12 shared heaps and exports the D3D12 shared handle as a file descriptor, after which VA export, EGL import, GL drawing and VA encode worked together. That patch removed a shared-heap flag in an earlier patch of its own, so whether stock Mesa 26.3.2 fails the same way is not yet tested here. If it does, zero-copy in WSL needs our own Mesa patch, plus a compositor that renders on the d3d12 driver and hands Punktfunk those buffers [estimate].
+freestream's root-cause notes report that Mesa's d3d12 driver on a WSL or GPU-partitioned render node cannot export or import dmabufs. `gbm_bo_get_fd` returns -1, `vaExportSurfaceHandle` fails, and EGL offers no dmabuf import. freestream fixed this with a Mesa patch that keeps D3D12 shared heaps and exports the D3D12 shared handle as a file descriptor, after which VA export, EGL import, GL drawing and VA encode worked together. That patch removed a shared-heap flag in an earlier patch of its own, so whether stock Mesa 26.3.2 fails the same way had to be tested here.
+
+### Gate A3 on stock Mesa 26.3.2 [tested]
+
+The probes are `dmabuf_probe.c` and `share_probe.c` in the Windows test folder. Their results on stock kisak Mesa 26.3.2 differ from freestream's report:
+
+- `gbm_bo_get_fd` succeeds. The fd is `anon_inode:dxgresource`, which is a D3D12 shared resource in GPU memory, not a vgem system-memory buffer. This matches the stock code: Mesa's d3d12 driver exports an fd by creating a D3D12 shared handle (`d3d12_resource_get_handle`) and imports one with `OpenSharedHandle` (`d3d12_resource_from_handle`).
+- EGL on the GBM platform offers `EGL_EXT_image_dma_buf_import` with modifiers. GL can import that fd as an EGLImage and render into it, and the framebuffer is complete.
+- VA-API accepts the same fd through `vaCreateSurfaces` with `DRM_PRIME_2`, which is the call Punktfunk uses.
+- `vaExportSurfaceHandle` fails. Punktfunk does not need VA export.
+- The d3d12 VA driver offers CBR and packed sequence, picture and slice headers for H.264 High and HEVC Main, so Punktfunk's encoder requirements are met.
+- VPP, which Punktfunk uses to convert RGB to NV12, works on native VA surfaces, and `ffmpeg` with `scale_vaapi` converts and encodes. But VPP from the **imported** GBM buffer segfaults inside `vaEndPicture`, in WSL's D3D12 runtime `/usr/lib/wsl/lib/libd3d12core.so` (dated October 2023, shipped with WSL 2.4.13). Whether our import parameters, Mesa, or that runtime is at fault is not yet known.
+
+`vainfo` on WSL tries WSLg's Wayland display first and can segfault in `libva-wayland`. Use `vainfo --display drm --device /dev/dri/renderD128`, which matches what Punktfunk opens.
 
 ## 4. Next gates
 
