@@ -80,9 +80,11 @@ class RuntimeSummary(BaseModel):
     arch: HostArch
     # The machine's own OS, which is what Runtime Selection shows, e.g. "macos" for a Mac that plays in the Gamer image.
     host_os: HostOS
-    agent_version: str | None = None  # None until the agent has asked for work once
+    # Both are None until the host side of the agent has asked for work once.
+    agent_version: str | None = None
     last_seen_at: datetime | None = None
-    is_online: bool  # the agent asked for work within the last two minutes
+    # The host side of the agent, which starts the Gamer environment, asked for work within the last two minutes.
+    is_online: bool
 
 
 # POST /api/sessions

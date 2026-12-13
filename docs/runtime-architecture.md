@@ -160,6 +160,46 @@ rclone uploads on **close**, not on each write. An emulator that keeps its save 
 
 **Archived games.** PC games, Steam libraries and large games such as Switch titles are delivered as archives, because WebDAV pays a round trip for every directory and thousands of small files would be slow. A script pre-caches the archive, extracts it to local disk, and then calls `vfs/forget` on the archive so the game is not stored twice. rclone 1.76 also has an `archive` backend that reads inside archives without extracting; its supported formats and random-read speed have not been tested.
 
+## The Gamer environment and its sessions
+
+Agreed on 2026-12-13. Every runtime runs one **Gamer environment**: the same Linux image on every machine, holding the Runtime Agent, rclone, Punktfunk and the emulators. All sessions of the runtime play inside that one environment. Where this section differs from "Execution environment per host OS" and "Components on a runtime machine" above, this section holds. Those two sections still describe the earlier design and are being rewritten with the virtualization test results.
+
+### Where the agent runs
+
+The Runtime Agent always runs inside the Gamer environment, and it does all the work of a session there. The machine itself only starts and stops the environment.
+
+| Machine | On the machine itself | Inside the Gamer environment |
+|---|---|---|
+| Mac or Windows PC | The host side of the agent starts and stops a virtual machine | Runtime Agent, all session commands |
+| Linux PC with Docker | The host side of the agent starts and stops a container | Runtime Agent, all session commands |
+| Cloud VM, or a PC booted into Linux | Nothing. The machine is the environment | One agent, which takes both sides |
+
+The host side is the same agent program, built for the machine's OS. It takes two command kinds, **boot** and **shutdown**, and the agent inside takes every other kind. Each claim names the side that asks (`sides` in `ClaimCommandsRequest`), and the Runtime API gives it only that side's commands. Shutdown is on the host side for two reasons: an agent cannot report that its own environment has stopped, and the host side can stop an environment that hangs.
+
+Because the agent runs beside rclone, the emulator and Punktfunk, a session command is the same on every machine. Nothing reaches across a virtual machine or container boundary: rclone asks the agent next to it for a fresh WebDAV token, and cancelling a command kills local processes.
+
+A runtime counts as online while its host side asks for work, because that side is what can start the environment.
+
+### What a session is
+
+A session is not a container or a virtual machine of its own. It is a set of things inside the environment that carry the session's ID:
+
+- one rclone process, with its mount of the session WebDAV, its scratch folder and its working directory;
+- one process tree for the emulator and its tools, in its own process group, so that stopping the session kills that tree and no other;
+- one Punktfunk display.
+
+The session WebDAV is mounted once per session, inside the environment. The machine itself mounts nothing. A command for a session is not sent into anything: the agent runs its script with that session's values in the environment variables of the script contract below (`GAMER_SESSION_ID`, `GAMER_MOUNT`, `GAMER_RCLONE_RC` and `GAMER_WORK_DIR`).
+
+Folders and process groups keep sessions apart, and they are not a security boundary. That is accepted, because every session on a runtime belongs to the same user.
+
+### Not decided or not tested
+
+- **How the host side gets the virtual machine's runtime folder and the image.** No mount exists before the environment runs. A WebDAV `GET` is plain HTTPS with a redirect, so a boot script could download both and check their hashes. Not tested.
+- **rclone's cache with two sessions at once.** Two rclone processes should not share one VFS cache for the same remote, so each session's rclone needs its own cache, and an emulator package would then download again for every session. A package store that outlives sessions, keyed by the package's SHA-256 and filled by the cache command, is one answer. Not decided.
+- **Storage that outlives the environment.** rclone's pending save uploads, cached packages and Punktfunk's pairing must survive a shutdown, so they need a disk or folder outside the image.
+- **Two sessions at once.** Virtual controllers and audio belong to the whole environment, so two emulators would probably each see both players' controllers. A light sandbox around each session's launch command could narrow that. Whether one environment has the memory and GPU for two games is also untested.
+- **How each side of the agent proves which runtime it is,** and how the agent inside the environment is given that identity at boot.
+
 ## Commands
 
 ### Command loop
@@ -167,7 +207,7 @@ rclone uploads on **close**, not on each write. An emulator that keeps its save 
 The MongoDB command queue in the Runtime API is the source of truth. Redis carries only a nudge, because Redis pub/sub drops messages sent while a subscriber is disconnected.
 
 1. The agent subscribes to its runtime's Redis channel. It also asks the Runtime API for work on startup, after every reconnect, and every 60 seconds.
-2. On a nudge or a check, the agent calls `POST /api/runtimes/{runtime_id}/commands/claim`. The claim moves every released command to claimed in one step. It returns all the commands this runtime holds claimed, plus the commands whose cancellation was requested, so an agent that lost a response gets its work back. An agent that sees a claimed command it is not running, because it restarted, reports the command as lost instead of running it again. This follows RomM's device install queue (see [romm-reference.md](romm-reference.md)).
+2. On a nudge or a check, the agent calls `POST /api/runtimes/{runtime_id}/commands/claim`, naming the side it asks for (see "Where the agent runs"). The claim moves every released command of that side to claimed in one step. It returns all the commands that side of the runtime holds claimed, plus the commands whose cancellation was requested, so an agent that lost a response gets its work back. An agent that sees a claimed command it is not running, because it restarted, reports the command as lost instead of running it again. This follows RomM's device install queue (see [romm-reference.md](romm-reference.md)).
 3. For each new command, the agent verifies the signature and starts the script. Commands released together run concurrently. Ordering comes from the queue's dependencies, which the server enforces by releasing a command only after the commands it depends on finish.
 4. The agent forwards each marker line to `POST /api/runtimes/{runtime_id}/commands/{command_id}/markers` as it appears.
 5. When the script exits, the agent calls `POST /api/runtimes/{runtime_id}/commands/{command_id}/finished` with the exit code and the end of the log. A `404` means the command no longer exists, and the agent treats the report as already handled.
@@ -262,7 +302,7 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 
 1. The user presses Play. The Client API asks the Runtime API to start a session.
 2. The Runtime API checks out the save slot through the Save API, builds the session's WebDAV tree, and queues the session's commands with their dependencies:
-   1. **boot**: start the Gamer environment that all of the runtime's sessions share, if it is not already running, and wait until it answers. A second session on the runtime passes this step at once. On a machine that is itself the environment, the step only checks that it is ready.
+   1. **boot**: start the Gamer environment that all of the runtime's sessions share, if it is not already running, and wait until it answers. The host side of the agent runs this command. The environment keeps running when the boot script ends. A second session on the runtime passes this step at once. On a machine that is itself the environment, the step only checks that it is ready.
    2. **mount**: create the local scratch folder with the tree's folders, then start the rclone mount of the session WebDAV.
    3. **cache**: pre-cache the emulator package and the game; for archives, extract and forget.
    4. **configure**: copy the session's config files from `/configs` into the emulator's config folder, where they are local. The files hold the session's emulator configuration and what Gamer fixes for the emulator, which the user cannot change: its controls, the keys of its actions, and its screenshot folder, which points at `/outputs/captures/`.

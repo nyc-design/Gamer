@@ -21,7 +21,10 @@ DESIGNED_ROUTES = [
 ]
 
 VALID_BODIES = {
-    "/api/runtimes/{runtime_id}/commands/claim": {"agent_version": "0.1.0"},
+    "/api/runtimes/{runtime_id}/commands/claim": {
+        "agent_version": "0.1.0",
+        "sides": ["environment"],
+    },
     "/api/runtimes/{runtime_id}/commands/{command_id}/markers": {
         "markers": [{"kind": "progress", "data": {"stage": "caching"}}]
     },
@@ -70,6 +73,14 @@ def test_a_valid_call_reaches_the_stub(method: str, path: str) -> None:
 
 def test_the_session_route_needs_the_acting_user() -> None:
     assert TestClient(app).get("/api/sessions").status_code == 422
+
+
+def test_a_claim_must_name_the_side_that_asks() -> None:
+    response = TestClient(app).post(
+        "/api/runtimes/runtime-1/commands/claim", json={"agent_version": "0.1.0"}
+    )
+
+    assert response.status_code == 422
 
 
 def test_a_configuration_change_tells_left_out_from_turned_off() -> None:
