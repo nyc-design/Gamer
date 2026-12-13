@@ -95,7 +95,7 @@ model {
 
         service RcloneMount {
             title 'rclone mount'
-            technology 'rclone (FUSE, WinFsp, or NFS on macOS)'
+            technology 'rclone mount over FUSE, inside the Linux guest'
             description 'Mounts the session WebDAV with a full local cache. Uploads closed files after --vfs-write-back.'
         }
 

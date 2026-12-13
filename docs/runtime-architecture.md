@@ -1,6 +1,6 @@
 # Gamer Runtime architecture
 
-Status: agreed design, 2026-12-10. Nothing here is implemented yet. This document replaces the Gamer Agent, Wolf and VM sections of [ARCHITECTURE.md](../ARCHITECTURE.md). The research behind the execution-environment decision is in [research/runtime-environment-2026-12.md](research/runtime-environment-2026-12.md). The LikeC4 model for this design is `.likec4/models/runtime.c4`, with views in `.likec4/views/runtime-views.likec4`.
+Status: agreed design, 2026-12-10, with the execution environment revised on 2026-12-12. Nothing here is implemented yet. This document replaces the Gamer Agent, Wolf and VM sections of [ARCHITECTURE.md](../ARCHITECTURE.md). The research behind the execution-environment decision is in [research/runtime-environment-2026-12.md](research/runtime-environment-2026-12.md) and [research/mac-linux-vm-2026-12.md](research/mac-linux-vm-2026-12.md). The LikeC4 model for this design is `.likec4/models/runtime.c4`, with views in `.likec4/views/runtime-views.likec4`.
 
 ## Summary
 
@@ -18,15 +18,19 @@ The loop on the machine is:
 
 ## Execution environment per host OS
 
-| Host | Where the runtime runs | Streaming |
-|---|---|---|
-| Linux PCs, mini PCs and cloud GPU VMs | A container per session, holding the agent's script runner, rclone, Punktfunk, a headless gamescope and the emulator | Punktfunk inside the container, with NVENC, VA-API or Vulkan Video |
-| Windows | Natively on the host | Punktfunk's Windows host, with its own virtual display driver and NVENC, AMF or QSV |
-| macOS (Apple silicon) | Natively on the host, with native arm64 emulator builds | Punktfunk's macOS host, with VideoToolbox |
+Every host runs the same Linux guest image. The image holds rclone, Punktfunk, a headless compositor and Mesa with Gamer's patches, and the emulators are Linux builds run from the session WebDAV. The only difference between hosts is the image's build for x86-64 or arm64, and the way the host runs it.
 
-A Linux VM on Windows or macOS was ruled out. On Windows, Linux guests get Vulkan only through Mesa's non-conformant Dozen layer, and the stock WSL kernel has no `CONFIG_UHID` for virtual DualSense and Switch Pro pads. On macOS, no Linux guest can reach a hardware video encoder. Guesthouse was ruled out as too young and too narrow. The research document has the evidence.
+| Host | How the guest image runs | Graphics and encode in the guest | Status |
+|---|---|---|---|
+| macOS (Apple silicon) | A headless VM using OmacVM's runtime folder (patched QEMU, virglrenderer, KosmicKrisp), started by the agent and served from the WebDAV | Vulkan through Venus onto Metal; VA-API encode forwarded to VideoToolbox | Proven end to end on 2026-12-12 with Dolphin, vkSlang and Punktfunk ([research](research/mac-linux-vm-2026-12.md)) |
+| Windows | A Linux VM (candidate: Hyper-V GPU paravirtualization as used by WSL2) | Candidate: Mesa d3d12 for OpenGL and VA-API encode, Dozen for Vulkan | Not tested. Dozen's Vulkan coverage and the stock WSL kernel's missing `CONFIG_UHID` are the known risks |
+| Linux PCs, mini PCs and cloud GPU VMs | The same image as a container per session | The host's own GPU driver, with NVENC, VA-API or Vulkan Video | Not tested |
 
-Running natively does not take over the user's screen, because Punktfunk creates a virtual display for each session. It does need a logged-in user on Windows and macOS, and game windows share that user's desktop session.
+The 2026-12-10 design ran natively on Windows and macOS, because no Linux guest on a Mac was known to reach a hardware encoder. OmacVM's runtime does, so that reason no longer holds. One image means one set of emulator builds, configs, scripts and Punktfunk behaviour for every host.
+
+Hardware encoding is required for every client. A host whose guest cannot encode in hardware is not supported, and software encoding is never a fallback.
+
+The guest's virtual displays are Punktfunk's, inside the guest, so the user's own screen and desktop session are not used.
 
 ## Components on a runtime machine
 
@@ -38,7 +42,7 @@ Running natively does not take over the user's screen, because Punktfunk creates
 | **Punktfunk** | Virtual displays, virtual input, capture, encode and transport. |
 | **Emulators and games** | Run from the mount's cache, or from local extracted copies for archived games. |
 
-The agent's Linux build runs on the host and starts per-session containers through scripts. The same agent binary is built for Windows, macOS and Linux, on x86-64 and arm64.
+The agent is built for Windows, macOS and Linux, on x86-64 and arm64. On each host it starts the guest (a VM on Windows and macOS, a container on Linux) through scripts.
 
 ## The session WebDAV
 
@@ -93,11 +97,7 @@ rclone mount gamer-session: <mountpoint> \
 - `--vfs-cache-max-age` defaults to 1 hour. That would evict a pre-cached emulator overnight, so it is raised. Open files are never evicted.
 - `--vfs-write-back` defaults to 5 seconds and controls how soon a closed save file uploads.
 
-| Host | Mount command | Prerequisite |
-|---|---|---|
-| Linux container | `rclone mount` | `/dev/fuse` and `CAP_SYS_ADMIN` in the container, or a host mount shared into the container |
-| Windows | `rclone mount` | WinFsp, installed once with admin rights |
-| macOS | `rclone nfsmount` | None. It mounts through macOS's built-in NFS client, so macFUSE and its kernel extension are not needed |
+The mount runs inside the Linux guest on every host, as `rclone mount` over FUSE. In a Linux container that needs `/dev/fuse` and `CAP_SYS_ADMIN`, or a host mount shared into the container. Inside a VM it needs nothing extra. Before the guest exists, the agent still has to fetch the VM runtime and the guest image from the WebDAV; how it does that without installing anything on the host is an open question below.
 
 ## Saves
 
@@ -188,7 +188,7 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 
 1. The user presses Play. The Client API asks the Runtime API to start a session.
 2. The Runtime API checks out the save slot through the Save API, builds the session's WebDAV tree, and queues the session's commands with their dependencies:
-   1. **mount**: start the rclone mount of the session WebDAV (on Linux, start the session container first).
+   1. **mount**: start the rclone mount of the session WebDAV (start the Linux guest first: a VM on Windows and macOS, a container on Linux).
    2. **cache**: pre-cache the emulator package and the game; for archives, extract and forget.
    3. **configure**: write generated configs into `/configs`.
    4. **stream**: prepare the Punktfunk session.
@@ -207,14 +207,18 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 2. The Runtime API queues:
    1. **stop**: cancel the launch script if it is still running.
    2. **flush**: wait for rclone's upload queue to drain.
-   3. **unmount**: unmount the session WebDAV (on Linux, stop the session container).
+   3. **unmount**: unmount the session WebDAV (then stop the Linux guest).
 3. After the flush command's result arrives, the Runtime API asks the Save API to finalize the save with Sigil and release the checkout lock.
 
 ## Open questions
 
 - **Who serves the WebDAV.** This document proposes the Runtime API. A separate WebDAV service is the alternative, if WebDAV handling turns out to be large.
 - **Per-emulator save behaviour.** Each emulator must be checked to see whether it closes its save files promptly.
-- **Executables on mounts.** Running emulators from a WinFsp mount on Windows and an NFS mount on macOS needs a check, including Gatekeeper behaviour for `.app` bundles.
+- **The Windows guest.** Whether a Linux VM on Windows has usable Vulkan for Dolphin and vkSlang, hardware VA-API encode and virtual gamepads. This is the next test.
+- **Headless VM on the Mac.** OmacVM's QEMU has been run only from the OmacVM app. Running it headless from the agent, how to sign it with the Hypervisor.framework entitlement, and which OmacVM guest pieces the image needs are untested.
+- **Guest networking.** Production uses QEMU's user-mode network with port forwards, so no root service is installed on the host. Stream smoothness over it, and on Ethernet, is untested. On Wi-Fi, Punktfunk's DSCP-marked packets were dropped until `PUNKTFUNK_DSCP=0` was set.
+- **Carried patches.** Mesa's colour-matrix fix and the encode feedback workaround live in the guest image. The real feedback fix belongs in OmacVM's virglrenderer, as Gamer's own patch on top of the runtime.
+- **Agent and scripts across the VM boundary.** Which commands run on the host (fetching the VM runtime and image, starting and stopping the guest) and which run inside the guest (mount, cache, configure, stream, launch), and how markers from scripts inside the guest reach the agent.
 - **Linux session containers.** Punktfunk has never been run in a container. Wolf is the fallback if it cannot be.
-- **Multiple sessions per machine.** Two simultaneous sessions, such as a Pokémon trade between two Azahar instances, get two mounts and two working directories. On Windows and macOS they share one Punktfunk host, which supports up to 4 concurrent sessions.
-- **In-game clocks.** libfaketime works only on Linux in practice. The emulators' own clock settings (Dolphin's custom RTC, Azahar's fixed start time, melonDS's RTC offset) should be checked as the replacement on every OS.
+- **Multiple sessions per machine.** Two simultaneous sessions, such as a Pokémon trade between two Azahar instances, get two mounts and two working directories. Whether they share one guest and one Punktfunk host (which supports up to 4 concurrent sessions) or get one guest each is undecided.
+- **In-game clocks.** libfaketime works in the Linux guest on every host. The emulators' own clock settings (Dolphin's custom RTC, Azahar's fixed start time, melonDS's RTC offset) remain the alternative.

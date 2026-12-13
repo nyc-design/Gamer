@@ -50,7 +50,7 @@ views {
         gamerBackend.RuntimeAPI.SessionsRoute -> gamerDatabase.runtimeCommands 'queue mount, cache, configure, stream, launch' {
             navigateTo runtimeCommandLoop
         }
-        gamerNode.CommandScript -> gamerNode.RcloneMount 'mount: rclone mount (nfsmount on macOS) of the session WebDAV'
+        gamerNode.CommandScript -> gamerNode.RcloneMount 'mount: rclone mount of the session WebDAV inside the Linux guest'
         gamerNode.RcloneMount -> gamerBackend.RuntimeAPI.SessionDavRoute 'PROPFIND session tree'
         gamerNode.CommandScript -> gamerNode.RcloneMount 'cache: read emulator and game files fully'
         gamerNode.RcloneMount -> gamerBackend.RuntimeAPI.SessionDavRoute 'GET file'

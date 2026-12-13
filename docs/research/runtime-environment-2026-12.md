@@ -7,6 +7,8 @@ Research date: 2026-12-10. Sources are the upstream repositories cloned under `/
 - **[docs]**: the project says so; not confirmed in code or on hardware.
 - **[estimate]**: my inference, with the reasoning given.
 
+> **Superseded in part (2026-12-12).** The decision below was replaced by one Linux guest image on every host OS. The Mac test in [mac-linux-vm-2026-12.md](mac-linux-vm-2026-12.md) showed a Linux guest reaching VideoToolbox through OmacVM's runtime, which section 3 said was impossible. The Windows findings in section 2 still stand as the risks to test.
+
 ## 1. Decision
 
 Gamer cannot use one Linux execution environment on every host OS today. Use a **Linux container** runtime on Linux hosts and cloud VMs, and run the runtime **natively** on Windows and macOS hosts.
