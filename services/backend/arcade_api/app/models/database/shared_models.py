@@ -9,7 +9,7 @@ from datetime import datetime
 from typing import Any, Literal
 
 from gamer_shared.contracts.arcade_contracts import HostArch, HostOS
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 # "run_from_cache": a single executable or AppImage that runs straight from the
 # rclone cache after a script reads it fully. "extract": an archive that a script
@@ -49,11 +49,9 @@ class FilePlacement(BaseModel):
 
 
 class MongoDocument(BaseModel):
-    """A stored document whose `id` is MongoDB's `_id`."""
+    """A stored document. `id` is a field of the document under a unique index, as in `gamer_shared.database.MongoCollection`, which stores a model's `model_dump()` and never reads MongoDB's own `_id` back."""
 
-    model_config = ConfigDict(populate_by_name=True)
-
-    id: str = Field(alias="_id")
+    id: str
     created_at: datetime
     updated_at: datetime
 

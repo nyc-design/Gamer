@@ -5,9 +5,12 @@
 The MongoDB command queue is the source of truth, and Redis carries only a nudge (docs/arcade-architecture.md, Command loop). A report for a command that the arcade does not have answers 404, which the agent treats as already handled.
 
 How an agent proves which arcade it is has not been designed, so these endpoints have no guard yet.
+
+No Gamer service calls these endpoints, so their contracts stay in this API (`app/models/contracts/command_contracts.py`) and each endpoint passes `NO_GENERATED_CLIENT`, which keeps it out of the generated `ArcadeClient`. The endpoints stay in the OpenAPI schema, which the Rust agent's types can be generated from.
 """
 
 from fastapi import APIRouter, HTTPException
+from gamer_shared.clients import NO_GENERATED_CLIENT
 
 from app.models.contracts.command_contracts import (
     ClaimCommandsRequest,
@@ -20,7 +23,7 @@ router = APIRouter(prefix="/api/arcades", tags=["arcade-route"])
 
 
 # STUB: claim_commands
-@router.post("/{arcade_id}/commands/claim")
+@router.post("/{arcade_id}/commands/claim", openapi_extra=NO_GENERATED_CLIENT)
 async def claim_commands(
     arcade_id: str, body: ClaimCommandsRequest
 ) -> ClaimCommandsResult:
@@ -47,7 +50,11 @@ async def claim_commands(
 
 
 # STUB: report_markers
-@router.post("/{arcade_id}/commands/{command_id}/markers", status_code=204)
+@router.post(
+    "/{arcade_id}/commands/{command_id}/markers",
+    status_code=204,
+    openapi_extra=NO_GENERATED_CLIENT,
+)
 async def report_markers(
     arcade_id: str, command_id: str, body: ReportMarkersRequest
 ) -> None:
@@ -68,7 +75,11 @@ async def report_markers(
 
 
 # STUB: report_finished
-@router.post("/{arcade_id}/commands/{command_id}/finished", status_code=204)
+@router.post(
+    "/{arcade_id}/commands/{command_id}/finished",
+    status_code=204,
+    openapi_extra=NO_GENERATED_CLIENT,
+)
 async def report_finished(
     arcade_id: str, command_id: str, body: ReportFinishedRequest
 ) -> None:

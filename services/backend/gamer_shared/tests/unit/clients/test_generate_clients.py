@@ -6,10 +6,18 @@ import importlib.util
 from pathlib import Path
 
 from fastapi import FastAPI
+from gamer_shared.clients import NO_GENERATED_CLIENT
 from gamer_shared.contracts.arcade_contracts import SessionAction
 from gamer_shared.pagination import Page, PageQuery
+from pydantic import BaseModel
 
 SCRIPT = Path(__file__).resolve().parents[4] / "scripts/generate_clients.py"
+
+
+class AgentOnly(BaseModel):
+    """Not in the contracts module, as the Arcade Route's models are not."""
+
+    value: str
 
 
 def render(app: FastAPI) -> str:
@@ -73,3 +81,21 @@ def test_methods_follow_the_route_signature() -> None:
         in source
     )
     assert "from gamer_shared.pagination import Page" in source
+
+
+def test_a_route_marked_no_generated_client_gets_no_method() -> None:
+    app = FastAPI(generate_unique_id_function=lambda route: route.name)
+
+    @app.get("/nodes/{id}")
+    async def get_node(id: str) -> SessionAction: ...
+
+    @app.post("/claim", openapi_extra=NO_GENERATED_CLIENT)
+    async def claim(body: AgentOnly) -> AgentOnly: ...
+
+    source = render(app)
+
+    assert "async def get_node(" in source
+    assert "claim" not in source
+    assert "AgentOnly" not in source
+    # The route stays in the schema, for callers that are not Gamer services.
+    assert "/claim" in app.openapi()["paths"]
