@@ -1,0 +1,16 @@
+#!/bin/bash
+# Waits for Hyprland's Wayland and control sockets, then writes their names to the file that
+# punktfunk-host.service reads. Punktfunk needs both to create and capture its outputs.
+runtime_dir=/run/user/$(id -u)
+for attempt in $(seq 120); do
+  wayland_display=$(ls "$runtime_dir" 2>/dev/null | grep -m1 '^wayland-[0-9]*$')
+  hyprland_signature=$(ls -t "$runtime_dir/hypr" 2>/dev/null | head -1)
+  if [ -n "$wayland_display" ] && [ -S "$runtime_dir/hypr/$hyprland_signature/.socket.sock" ]; then
+    printf 'WAYLAND_DISPLAY=%s\nHYPRLAND_INSTANCE_SIGNATURE=%s\nXDG_CURRENT_DESKTOP=Hyprland\n' \
+      "$wayland_display" "$hyprland_signature" > "$runtime_dir/gamer-compositor.env"
+    exit 0
+  fi
+  sleep 1
+done
+echo "no Hyprland session appeared within 120 s" >&2
+exit 1

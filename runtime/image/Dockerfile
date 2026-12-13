@@ -1,0 +1,127 @@
+# Gamer guest image, first draft. One definition builds the same Linux userspace for x86-64 and arm64.
+# Linux hosts run it as a container; Mac and Windows hosts boot it as a VM disk (build-disk.sh).
+# Build from the repository root: docker buildx build -f runtime/image/Dockerfile .
+# See runtime/image/README.md for what is pinned, what is not, and what has been tested.
+
+ARG ALARM_ROOTFS_URL=http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz
+
+# --- Base: official Arch on x86-64, Arch Linux ARM's own root filesystem on arm64 ---------------
+FROM alpine:3.22 AS alarm-rootfs
+ARG ALARM_ROOTFS_URL
+RUN apk add --no-cache libarchive-tools curl \
+ && mkdir /rootfs \
+ && curl -fsSL "$ALARM_ROOTFS_URL" | bsdtar -xpf - -C /rootfs
+
+FROM scratch AS base-arm64
+COPY --from=alarm-rootfs /rootfs /
+# The ALARM tarball ships a kernel and firmware for real boards; the VM needs only the kernel.
+# It also has a user "alarm" with uid 1000, which the gamer user takes below. pacman cannot
+# check free space or sandbox its downloads inside a container build.
+RUN sed -i 's/^CheckSpace/#CheckSpace/; /^\[options\]/a DisableSandbox' /etc/pacman.conf \
+ && pacman-key --init && pacman-key --populate archlinuxarm \
+ && userdel -r alarm \
+ && (pacman -Rdd --noconfirm linux-firmware linux-firmware-whence || pacman -Rdd --noconfirm linux-firmware || true)
+
+FROM archlinux:base AS base-amd64
+RUN pacman-key --init && pacman-key --populate archlinux
+
+FROM base-${TARGETARCH} AS base
+RUN pacman -Syu --noconfirm && pacman -Scc --noconfirm
+
+# --- Builder: everything compiled from source is built here and copied out -----------------------
+FROM base AS builder
+RUN pacman -S --noconfirm --needed base-devel git rust clang cmake nasm pkgconf \
+      pipewire wayland libxkbcommon libei libva mesa vulkan-headers vulkan-icd-loader \
+ && useradd -m builder \
+ && echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+USER builder
+WORKDIR /home/builder
+
+# Mesa: the distribution's own package build, plus Gamer's guest patch series, so the result
+# replaces the stock packages one for one. Patches go in between makepkg's prepare and build.
+FROM builder AS build-mesa
+ARG TARGETARCH
+ARG MESA_ARCH_TAG=1-26.3.2-1
+COPY --chown=builder docs/research/patches/mesa/*.patch /home/builder/gamer-mesa-patches/
+RUN if [ "$TARGETARCH" = amd64 ]; then \
+      git clone --depth 1 --branch "$MESA_ARCH_TAG" https://gitlab.archlinux.org/archlinux/packaging/packages/mesa.git mesa-pkg; \
+    else \
+      git clone --depth 1 --filter=blob:none --sparse https://github.com/archlinuxarm/PKGBUILDs.git alarm \
+      && git -C alarm sparse-checkout set extra/mesa && cp -r alarm/extra/mesa mesa-pkg; \
+    fi
+WORKDIR /home/builder/mesa-pkg
+RUN makepkg --syncdeps --noconfirm --nobuild --skippgpcheck --ignorearch \
+ && cd src/mesa-*/ \
+ && for patch in /home/builder/gamer-mesa-patches/*.patch; do echo "applying $patch"; patch -p1 < "$patch" || exit 1; done
+RUN makepkg --noextract --nocheck --skippgpcheck --ignorearch --noconfirm \
+ && mkdir /home/builder/out && mv ./*.pkg.tar.* /home/builder/out/ \
+ && rm -f /home/builder/out/*-debug-*
+
+# Punktfunk, unmodified, at the commit the Mac and Windows tests used.
+FROM builder AS build-punktfunk
+ARG PUNKTFUNK_COMMIT=348fb29017f312eb9dea330c4b3e162aae141318
+RUN git clone https://github.com/punktfunk/punktfunk.git && git -C punktfunk checkout "$PUNKTFUNK_COMMIT"
+WORKDIR /home/builder/punktfunk
+RUN cargo build --release --locked -p punktfunk-host -p punktfunk-encode-worker \
+ && mkdir -p /home/builder/out/bin /home/builder/out/udev /home/builder/out/modules-load /home/builder/out/sysctl \
+ && cp target/release/punktfunk-host target/release/punktfunk-encode-worker /home/builder/out/bin/ \
+ && cp scripts/60-punktfunk.rules /home/builder/out/udev/ \
+ && cp scripts/punktfunk-modules.conf /home/builder/out/modules-load/punktfunk.conf \
+ && cp scripts/99-punktfunk-net.conf /home/builder/out/sysctl/
+
+# vkSlang, the Vulkan layer that applies libretro shader presets at present.
+FROM builder AS build-vkslang
+ARG VKSLANG_COMMIT=061ebe2f2359a43b61e63454510b8bfc868f04ca
+RUN git clone https://github.com/Ataraxsys/vkSlang.git && git -C vkSlang checkout "$VKSLANG_COMMIT"
+WORKDIR /home/builder/vkSlang
+RUN cargo build --release --locked -p vkslang
+RUN mkdir -p /home/builder/out \
+ && cp target/release/libvkslang.so /home/builder/out/ \
+ && sed 's|"library_path": "[^"]*"|"library_path": "/usr/lib/vkslang/libvkslang.so"|' layer/vkslang.json > /home/builder/out/vkslang.json
+
+# --- The image -------------------------------------------------------------------------------------
+FROM base AS image
+ARG TARGETARCH
+# The kernel is only used when the image boots as a VM. linux-aarch64 is already in the ALARM base.
+RUN pacman -S --noconfirm --needed \
+      $( [ "$TARGETARCH" = amd64 ] && echo linux ) mkinitcpio \
+      hyprland xdg-desktop-portal-hyprland xorg-xwayland gamescope \
+      pipewire pipewire-pulse wireplumber rtkit libei \
+      libva libva-utils vulkan-icd-loader vulkan-tools mesa-utils \
+      rclone fuse3 uv openssh qemu-guest-agent sudo libfaketime \
+      noto-fonts ttf-dejavu \
+ && pacman -Scc --noconfirm
+
+# Gamer's Mesa replaces the stock packages that are installed, and adds the Venus Vulkan driver.
+RUN --mount=type=bind,from=build-mesa,source=/home/builder/out,target=/mesa-out \
+    cd /mesa-out && installed="" \
+ && for file in *.pkg.tar.*; do \
+      name=$(pacman -Qp "$file" | cut -d' ' -f1); \
+      if pacman -Qq "$name" >/dev/null 2>&1 || [ "$name" = vulkan-virtio ]; then installed="$installed $file"; fi; \
+    done \
+ && echo "installing Gamer Mesa packages:$installed" \
+ && pacman -U --noconfirm $installed \
+ && sed -i '/^#IgnorePkg/a IgnorePkg = mesa vulkan-virtio vulkan-radeon vulkan-intel vulkan-nouveau vulkan-swrast vulkan-mesa-layers' /etc/pacman.conf
+
+COPY --from=build-punktfunk /home/builder/out/bin/ /usr/bin/
+COPY --from=build-punktfunk /home/builder/out/udev/ /usr/lib/udev/rules.d/
+COPY --from=build-punktfunk /home/builder/out/modules-load/ /usr/lib/modules-load.d/
+COPY --from=build-punktfunk /home/builder/out/sysctl/ /usr/lib/sysctl.d/
+COPY --from=build-vkslang /home/builder/out/libvkslang.so /usr/lib/vkslang/libvkslang.so
+COPY --from=build-vkslang /home/builder/out/vkslang.json /usr/share/vulkan/implicit_layer.d/vkslang.json
+
+RUN useradd -m -u 1000 -G video,input,render,audio,wheel gamer \
+ && echo 'gamer ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/gamer && chmod 440 /etc/sudoers.d/gamer \
+ && mkdir -p /var/lib/systemd/linger && touch /var/lib/systemd/linger/gamer
+COPY runtime/image/rootfs/ /
+RUN chown -R gamer:gamer /home/gamer \
+ && systemctl enable sshd systemd-networkd systemd-resolved qemu-guest-agent \
+ && systemctl --global enable punktfunk-host.service pipewire.socket pipewire-pulse.socket wireplumber.service \
+ && kernel=$(ls /usr/lib/modules | head -1) \
+ && mkinitcpio -k "$kernel" -g /boot/initramfs-gamer.img \
+ && pacman -Q > /usr/share/gamer-image-packages.txt
+
+# As a container the image has no init of its own yet; the Linux host path is not tested.
+USER gamer
+WORKDIR /home/gamer
+CMD ["/bin/bash"]

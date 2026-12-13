@@ -1,0 +1,64 @@
+name: Gamer guest image
+
+# Builds runtime/image for x86-64 and arm64 on native runners, pushes the container image, and
+# publishes the VM files (root disk, kernel, initramfs) as a prerelease.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['runtime/guest-image']
+    paths: ['runtime/image/**', 'docs/research/patches/mesa/**', '.github/workflows/gamer-image.yml']
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 240
+    env:
+      IMAGE: ghcr.io/nyc-design/gamer-image:draft-${{ github.run_number }}-${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: runtime/image/Dockerfile
+          platforms: linux/${{ matrix.arch }}
+          tags: ${{ env.IMAGE }}
+          push: true
+          cache-from: type=gha,scope=gamer-image-${{ matrix.arch }}
+          cache-to: type=gha,scope=gamer-image-${{ matrix.arch }},mode=max
+      - name: Build the VM files
+        run: |
+          docker pull "$IMAGE"
+          bash runtime/image/build-disk.sh "$IMAGE" "vm-${{ matrix.arch }}"
+          docker run --rm "$IMAGE" cat /usr/share/gamer-image-packages.txt > "vm-${{ matrix.arch }}/packages.txt"
+          cd "vm-${{ matrix.arch }}"
+          for file in rootfs.qcow2 vmlinuz initramfs.img packages.txt; do mv "$file" "gamer-${{ matrix.arch }}-$file"; done
+          # Release assets may not exceed 2 GiB each.
+          split -b 1900m -d "gamer-${{ matrix.arch }}-rootfs.qcow2" "gamer-${{ matrix.arch }}-rootfs.qcow2.part" && rm "gamer-${{ matrix.arch }}-rootfs.qcow2"
+          sha256sum * > "gamer-${{ matrix.arch }}-sha256.txt"
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="gamer-image-draft-${{ github.run_number }}"
+          gh release view "$tag" > /dev/null 2>&1 || gh release create "$tag" --prerelease --target "${{ github.sha }}" --title "$tag" --notes "Gamer guest image draft build (runtime/image)" || true
+          gh release upload "$tag" vm-${{ matrix.arch }}/* --clobber
