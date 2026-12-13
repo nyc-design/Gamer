@@ -78,6 +78,18 @@ Setup: the WINQ-EMU alpha10 installer was unpacked with 7-Zip into `C:\Users\nei
 - Killing a frozen VM loses guest writes that were not yet flushed, such as a package install, so run `sync` after setup steps.
 - Not yet tested: running without a window, and sustained gameplay.
 
+### Reassessment after D1: TryOmarchy (2026-12-13)
+
+The D1 freeze may be caused by our setup rather than by virtio-gpu on Windows. We tested the stock alpha10 runtime on a host with WSL2 installed, which makes Windows a Hyper-V root partition. Both conditions have known fixes elsewhere, so the cause is not established.
+
+- [omacom/try-omarchy-windows](https://github.com/omacom/try-omarchy-windows) (TryOmarchy, checked at a84df56, 2026-12-11) is the Omarchy team's maintained Windows app. It runs an Arch guest under QEMU + WHPX on a source-built WINQ-EMU runtime, `runtime-v1-r31` (`winq-emu-alpha10-portable.zip`, sha256 `c8207fc4…`, pinned in `guest-build/runtime.lock.json`). Its README reports validation on a physical AMD Windows 11 laptop.
+- The runtime carries 34 QEMU patches and 9 virglrenderer patches in `runtime-build/patches/`. Three of the virglrenderer patches touch the Venus memory path that the vkmap probe exercises: 0002 imports Windows host memory for internal resources, 0003 preserves device-local resources until memory binding, and 0009 joins Venus workers without the workers lock.
+- `docs/FINDINGS.md` lists traps: VBS/Memory Integrity or WSL2 turn Windows into a Hyper-V root, virtio-sound without `-audiodev` hangs, in-guest reboot or poweroff wedges WHPX, and early QMP can deadlock. `docs/WSL-GPU-EXPERIMENT.md` independently found that Hyprland cannot run on WSL.
+- TryOmarchy's GPU launch arguments (`scripts/launch-omarchy.ps1`) match ours: `q35,accel=whpx`, `-cpu host`, `virtio-vga-gl,blob=on,hostmem=4G,venus=on`, `sdl,gl=on`. It adds `-no-reboot` and a serial log.
+- Chainfire/omarchy-windows-hyperv-gpu binary-patches WINQ alpha10 for interrupt problems on Hyper-V-root hosts. TryOmarchy supersedes it.
+
+Next experiment (advisor): run the same guest, arguments and vkmap probe on the r31 runtime, unpacked into its own folder and not installed. Use cold boots, a heartbeat over serial and SSH, and the order alpha10, r31, alpha10. If r31 passes, the runtime bundle is implicated, not necessarily one patch. If r31 fails, compare with TryOmarchy's own guest image and launch before blaming WHPX or changing host security settings. Record the last Vulkan call that succeeds.
+
 ### Gate A on WSL (paused)
 
 Script `gateA-run.sh` in the Windows test folder (runs as `gamer`, output in `/home/gamer/gateA/out`). Findings (2026-12-13):
