@@ -118,6 +118,9 @@ RUN useradd -m -u 1000 -G video,input,render,audio,wheel gamer \
  && mkdir -p /var/lib/systemd/linger && touch /var/lib/systemd/linger/gamer
 COPY runtime/image/rootfs/ /
 RUN chown -R gamer:gamer /home/gamer \
+ # Nobody answers systemd-firstboot's console questions on a runtime machine, and it blocks boot.
+ && ln -sf /usr/share/zoneinfo/UTC /etc/localtime && echo LANG=C.UTF-8 > /etc/locale.conf \
+ && echo KEYMAP=us > /etc/vconsole.conf && systemctl mask systemd-firstboot.service \
  && systemctl enable sshd systemd-networkd systemd-resolved qemu-guest-agent \
  && systemctl --global enable punktfunk-host.service pipewire.socket pipewire-pulse.socket wireplumber.service \
  && kernel=$(ls /usr/lib/modules | head -1) \
