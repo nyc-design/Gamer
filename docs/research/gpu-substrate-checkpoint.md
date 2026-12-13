@@ -98,6 +98,12 @@ Advisor's next steps: capture QEMU thread stacks during the hang; map 4 KiB of t
 
 Mac comparison (2026-12-13): OmacVM's runtime README says its build scripts and patches started from omacom/try-omarchy at 82927e9. try-omarchy (Mac, checked at 68742e9) builds virglrenderer with `-Dvideo=false`, and its `docs/vm-issues.md` lists guest Vulkan through Venus as future work. OmacVM has Venus with KosmicKrisp and VideoToolbox decode and encode. So OmacVM is the more advanced Mac path, and try-omarchy cannot contain a fix for the encode feedback bug.
 
+Capture runs (2026-12-13, `run-probe.ps1` with a ttyS0 heartbeat, the QEMU monitor on TCP 4445 and a minidump when the heartbeat goes stale):
+
+- Memory type 2, 4 KiB, fresh process: the guest froze. QEMU's monitor stopped answering, so QEMU's main loop was blocked, not just the guest. This is the same signature as TryOmarchy issue #407, where the main loop waited on the Venus render server while holding QEMU's global lock. #407 was a deadlock at Vulkan context teardown, fixed by patch 0009, which r31 already carries, so this hang is probably a different bug. The last line received was `vkCreateDevice 0`. Output written just before a freeze can be lost with the guest's network, so the hang may be in the type 2 allocation or map rather than in device creation.
+- Same test with QEMU limited to the AMD Vulkan driver (`VK_DRIVER_FILES`) and no implicit layers (the host has Steam's overlay and Fossilize layers registered): identical freeze. The Dozen devices and the Steam layers are therefore not the cause.
+- Minidumps of the stalled QEMU are in `winq\qemu-r31-t2-4k.dmp` and `winq\qemu-r31-amdonly.dmp`. They have not been analysed yet.
+
 ### Gate A on WSL (paused)
 
 Script `gateA-run.sh` in the Windows test folder (runs as `gamer`, output in `/home/gamer/gateA/out`). Findings (2026-12-13):
