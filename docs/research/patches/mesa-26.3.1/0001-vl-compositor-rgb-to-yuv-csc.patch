@@ -1,0 +1,14 @@
+diff --git i/src/gallium/auxiliary/vl/vl_compositor_proc.c w/src/gallium/auxiliary/vl/vl_compositor_proc.c
+index 7de461e..36eb7eb 100644
+--- i/src/gallium/auxiliary/vl/vl_compositor_proc.c
++++ w/src/gallium/auxiliary/vl/vl_compositor_proc.c
+@@ -93,6 +93,9 @@ compositor_proc_process_frame(struct pipe_video_codec *codec,
+       /* RGB to YUV */
+       vl_csc_get_rgbyuv_matrix(param->out_matrix_coefficients, src->buffer_format, dst->buffer_format,
+                                param->in_color_range, param->out_color_range, &proc->cstate.rgb2yuv);
++      /* The gfx compositor uploads csc_matrix only (set_csc_matrix); give it the RGB to YUV matrix too. */
++      vl_csc_get_rgbyuv_matrix(param->out_matrix_coefficients, src->buffer_format, dst->buffer_format,
++                               param->in_color_range, param->out_color_range, &proc->cstate.csc_matrix);
+    }
+ 
+    vl_csc_get_primaries_matrix(param->in_color_primaries, param->out_color_primaries,
