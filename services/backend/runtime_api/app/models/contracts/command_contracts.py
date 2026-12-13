@@ -18,11 +18,19 @@ from pydantic import BaseModel, Field
 
 # POST /api/runtimes/{runtime_id}/commands/claim
 
+# Where an agent runs on its runtime's machine. "environment": inside the Gamer environment, where sessions play. "host": on the machine itself, where the environment is started and stopped.
+AgentSide = Literal["host", "environment"]
+
+# The command kinds that an agent on the "host" side takes. An agent on the "environment" side takes every other kind. "shutdown" is on the host side because an agent cannot report that its own environment has stopped.
+HOST_SIDE_KINDS: frozenset[CommandKind] = frozenset({"boot", "shutdown"})
+
 
 class ClaimCommandsRequest(BaseModel):
     """What the Runtime Agent says about itself each time it asks for work. The agent asks on a Redis nudge, on startup, after a reconnect and every 60 seconds, so this call is also how the server knows the runtime is online."""
 
     agent_version: str
+    # The sides this agent takes commands for. The agent inside the Gamer environment sends ["environment"]. The same agent program on a Mac, a Windows PC or a Linux PC with Docker, outside the environment, sends ["host"]. On a machine that is itself the environment, such as a cloud VM, the one agent sends both.
+    sides: list[AgentSide] = Field(min_length=1)
 
 
 class SignedCommand(BaseModel):
@@ -43,11 +51,11 @@ class SignedCommand(BaseModel):
 
 
 class ClaimCommandsResult(BaseModel):
-    """Everything the runtime holds, not only what this call released, so an agent that lost a response or restarted gets its work back."""
+    """Everything the asking side of the runtime holds, not only what this call released, so an agent that lost a response or restarted gets its work back."""
 
     commands: list[
         SignedCommand
-    ]  # every command in "claimed"; the agent starts the ones it is not running, or reports them as lost after a restart
+    ]  # every command of the asking sides in "claimed"; the agent starts the ones it is not running, or reports them as lost after a restart
     cancel_command_ids: list[
         str
     ] = []  # claimed commands whose scripts the agent must kill and report as cancelled

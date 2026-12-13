@@ -73,6 +73,14 @@ specification {
         }
     }
 
+    // The Gamer environment on a runtime machine: a virtual machine, a container, or the machine itself.
+    element environment {
+        style {
+            shape rectangle
+            color green
+        }
+    }
+
     element database {
         style {
             shape cylinder

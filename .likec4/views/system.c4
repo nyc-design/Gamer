@@ -26,9 +26,9 @@ views {
 
     view host of Host {
         title '2. Runtime Host'
-        description 'The programs on a machine that plays games, and the routes and services they reach.'
+        description 'The host side of the agent, the Gamer environment with the programs inside it, and the routes and services they reach.'
 
-        include user, Host.*, RedisPubSub, ObjectStorage
+        include user, Host.*, Host.Environment.*, RedisPubSub, ObjectStorage
         include Backend.RuntimeAPI.RuntimeRoute, Backend.RuntimeAPI.WebDAVRoute
     }
 
