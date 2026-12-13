@@ -27,6 +27,7 @@ The test launcher selects a private VA driver only for Punktfunk. Build Mesa wit
 | `gamer-launch.ps1` | Windows | Boots the guest, starts `guest-pfserve.sh` over SSH, and prints the address and pairing PIN. `-Stop` ends the session and powers the guest off. |
 | `guest-pfserve.sh` | Guest | Serves Punktfunk, arms pairing for 10 minutes, and starts Dolphin with vkSlang for each client session. |
 | `soak.ps1` | Windows | Runs one long 720p60 stream and two reconnects with `punktfunk-probe.exe`. After shutdown, FFmpeg on `PATH` samples every 30th decoded frame to reject all-zero luma. This does not verify the scene or performance. |
+| `hzrun.ps1` | Windows | Runs one probe stream (default HEVC 2400x1504 at 165 Hz) and starts `vkcube` in the guest, so the screen changes every refresh. Prints QEMU's CPU and GPU-engine use, Punktfunk's `src_fps` and encode-chain times, and the probe's latency split. |
 | `stoptest.ps1` | Windows | Checks that `gamer-launch.ps1 -Stop` ends an active stream and QEMU exits. |
 
 ## Use

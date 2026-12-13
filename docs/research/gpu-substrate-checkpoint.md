@@ -28,7 +28,7 @@ The Punktfunk end-to-end test delivers 0 frames. Sway rejects Punktfunk's GBM bu
 | B | Can one process allocate a GBM buffer the way Punktfunk does, another render into it through EGL, and the first hardware-encode it via VAAPI? | Pass (implied by e2e) | Not run | Pass (implied by e2e after Mesa 0004) |
 | C | Does the encoder take the frame without a CPU copy of raw pixels? | Pass | Not run | Pass (D4.2: GPU-only route, no CPU fallback) |
 | D | Could OmacVM's virtio-gpu host layer run with a Windows (D3D12) backend, and at what cost? | n/a | n/a | Yes, through TryOmarchy's WINQ runtime with Gamer's renderer patches `0010`–`0014` |
-| E | Unmodified Punktfunk end-to-end stream that the user checks visually | Pass | Fail (0 frames) | The user confirmed the picture and the scanlines on the tablet after the Mesa fix. Controls and native parity still need verification; about 43 fps is far from native. |
+| E | Unmodified Punktfunk end-to-end stream that the user checks visually | Pass | Fail (0 frames) | The user confirmed the picture and the scanlines on the tablet after the Mesa fix. Controls and native parity still need verification. With `0015` the stream keeps up with 60 Hz content, but uncapped content reaches only 66–68 fps because of the encoder settings (see below). |
 
 ## Decision rules
 
@@ -226,14 +226,37 @@ The next step is to build `0015` (fork `Runtime` workflow, `renderer_only=true`)
 
 #### First result with `0015` (2026-12-13)
 
-The fork's `Runtime` run 49142973504 built `0015`, published as prerelease `gamer-renderer-r31-g5`. QEMU ran from `winq\r31g5` (`gamer-launch.ps1 -Runtime r31g5 -Tag async1`). The client was the Windows `punktfunk-probe`, not the tablet, for 40 s at HEVC 2400×1504, 165 Hz. Dolphin was not running in this session (`serve.log` reports `dolphin=0`), so the guest showed the Hyprland desktop only.
+The fork's `Runtime` run 49142973504 built `0015`, published as prerelease `gamer-renderer-r31-g5`. QEMU ran from `winq\r31g5` (`gamer-launch.ps1 -Runtime r31g5 -Tag async1`). The client was the Windows `punktfunk-probe`, not the tablet, for 40 s at HEVC 2400×1504, 165 Hz. Dolphin ran the 240p test ROM with vkSlang during the session (`serve.log` reports `dolphin=1` while the session was open).
 
 - QEMU's main thread fell from about 80% to about 31% of a core. The GPU's video engine was 36% busy and its 3D engine 44%.
 - The renderer's 300-frame line reported 1.1–1.9 ms per frame on the renderer thread, a mean MFT time of about 9 ms, and at most one frame in flight. There were no stuck or failed encodes.
 - The probe received 2,069 frames with no mismatches, about 52 fps including start-up. Host-side latency was p50 17.0 ms and p95 27.3 ms, against 35.8 ms p50 before (at 1440p). Encode p50 was 13.5 ms and capture-to-received p50 was 20.1 ms.
 - Punktfunk's steady state was `src_fps` 59–61 with encode-chain medians of 13.3–13.6 ms (p90 about 15 ms). Punktfunk still logged "encode behind cadence" against a 16.5 ms budget.
 
-So `0015` removed the main-loop stall, and the stream now runs at about 60 fps instead of 43. That is still not native at 165 Hz. A 165 fps stream needs about 6 ms per frame, and the native encoder probe managed only 78–80 fps at this size with one frame in flight. The next questions are whether native Windows streaming (Apollo using AMF directly) exceeds that rate, and what holds the guest source at 60 fps. The user has not yet checked this build's picture on the tablet.
+So `0015` removed the main-loop stall, and the stream now carries every frame the game draws. The test ROM runs at 60 Hz, and Hyprland only produces a new frame when something on screen changes, so 60 fps is the content's rate rather than a pipeline limit. This test therefore does not show how far the pipeline can go above 60. A 165 fps stream needs about 6 ms per frame, and the native encoder probe managed only 78–80 fps at this size with one frame in flight. The user has not yet checked this build's picture on the tablet.
+
+#### 165 Hz with uncapped content: the encoder is the limit (2026-12-13)
+
+The same session was repeated with `vkcube` running beside Dolphin, so the screen changes on every 165 Hz refresh (`winq\hzrun.ps1 -Tag hz165`, 40 s, Windows `punktfunk-probe`).
+
+- Punktfunk's `src_fps` rose only to 66–68. Its encode-chain median was 14.6–15.3 ms (p90 about 17–18 ms) against a 15 ms budget.
+- The probe received 2,246 frames with no mismatches. Encode p50 was 15.1 ms, and frames waited for the encoder: queue p50 18.5 ms, p95 27.2 ms. Host-side latency was therefore p50 35.4 ms and p95 44.9 ms, and capture-to-received was p50 42.2 ms.
+- QEMU used about 4 cores in total (vCPUs included). The GPU's 3D engine was 62% busy and its video engine 40%.
+
+The guest can produce frames faster than they are encoded, and the encoder handles one frame at a time, so frames queue and latency grows. The encoder settings, not the hardware, set that rate. FFmpeg 7.1.1 on the same PC encoded 2400×1504 NV12 at 161 fps with `hevc_mf` (Media Foundation, default settings) and at 190–205 fps with AMD's own AMF API (`hevc_amf` and `h264_amf`, `-usage ultralowlatency` or `lowlatency`, frames uploaded to D3D11 first). Gamer's probe and renderer both set `MF_LOW_LATENCY` and `CODECAPI_AVLowLatencyMode`. In that mode AMD's Media Foundation encoder asks for one input at a time and reaches only 78–80 fps at this size. FFmpeg's `hevc_mf` does not set low-latency mode, so its 161 fps probably comes from keeping several frames in the encoder, which costs latency. Apollo and Sunshine encode through AMF on AMD, so a native Windows stream on this PC uses AMF too.
+
+Native parity on AMD (this PC and the Legion Go) therefore probably needs the renderer to encode through AMF, fed with the same D3D11 texture that `0013` already produces. Media Foundation would stay as the fallback for other vendors. Before writing that backend, two measurements are needed: AMF's per-frame latency at this size in ultra-low-latency mode, and native Apollo's frame rate and host processing latency at the same mode, read from the client's statistics overlay.
+
+### Prior art check (2026-12-13)
+
+The user asked whether an open-source project already runs a Linux guest on Windows and Mac hosts with full GPU acceleration and host hardware encode. A search in December 2026 found none, so each project below supplies one layer and Gamer adds the missing Windows encode path.
+
+- **Omarchy** is the guest desktop (Arch plus Hyprland). It contains no virtualization.
+- **TryOmarchy and WINQ-EMU** (Windows) provide QEMU with WHPX and a Windows port of virglrenderer with Venus. WINQ-EMU's video backend is Media Foundation *decode* only. Both target a local desktop window, so nobody upstream exercises guest-to-host encode.
+- **OmacVM** (Mac) adds VideoToolbox encode and decode to virglrenderer. Gamer's `0013` and `0015` follow its design.
+- **UTM's Neptune** (Direct3D over virglrenderer) runs only on Linux hosts so far. **gfxstream** with rutabaga or kumquat on macOS is early work. **crosvm**'s virtio-video and **virtio-media** encode run only on Linux hosts. **haol666/virgl-video-windows** forwards encode from a Windows guest to a Linux KVM host, which is the reverse direction.
+
+For encoding, reuse should come from subsystems instead: FFmpeg's `amfenc`, AMD's AMF samples, and Sunshine's or Apollo's AMF settings for low-latency streaming.
 
 ### What it took to get a working Windows stream (2026-12-13)
 
