@@ -10,6 +10,8 @@ Ryzen 7 5800H with Vega graphics, 13 GB of memory, Windows 11 Pro build 26300. W
 
 The AMD driver was an OEM driver from March 2023 (31.0.12027.9001). On 2026-12-13 the user installed AMD Adrenalin 26.12.1 (31.0.21927.6001), because the old driver offered no D3D12 video encode (section 3).
 
+Later on 2026-12-13 the user approved updating WSL so the guest could run Arch, like the Mac. WSL is now 3.0.5 with kernel 6.18.58.1. The update did not change WSL's D3D12 runtime (`libd3d12core.so`, still dated October 2023), and the new kernel still lacks `CONFIG_UHID`.
+
 ## 2. Routes researched
 
 | Route | Guest Vulkan | Guest hardware encode | State |
@@ -24,7 +26,7 @@ The advisor's main point: hardware encode alone is not enough. The decisive gate
 
 ## 3. Results so far
 
-- **WSL images.** WSL 2.4.13 cannot start the current Arch or Ubuntu 26.04 images (`Wsl/Service/E_UNEXPECTED`), while Ubuntu 24.04 starts [tested]. Updating WSL would change the host and Docker Desktop, so the test distro `gamer-test` is Ubuntu 24.04 with Mesa 26.3.2 from the kisak PPA. It is removed with `wsl --unregister gamer-test`.
+- **WSL images.** WSL 2.4.13 could not start the current Arch or Ubuntu 26.04 images (`Wsl/Service/E_UNEXPECTED`), while Ubuntu 24.04 started [tested]. The first tests therefore ran in `gamer-test`, which is Ubuntu 24.04 with Mesa 26.3.2 from the kisak PPA. After the update to WSL 3.0.5, the official `archlinux` image installs and starts as the distro `gamer-arch` [tested], which is now the test guest. Installing with `--no-launch` skips pacman's keyring setup, so `pacman-key --init` and `pacman-key --populate archlinux` must run first. Each test distro is removed with `wsl --unregister <name>`.
 - **Graphics.** OpenGL is the D3D12 driver on the AMD GPU (OpenGL 4.2). Vulkan is Dozen 1.2.363 with conformance version 0.0.0.0 [tested].
 - **Encode with the 2023 driver.** VA-API listed decode only. The Mesa build contains the D3D12 encoder, and native AMF encode on Windows worked, so the driver was the cause [tested].
 - **Encode with Adrenalin 26.12.1.** H.264 and HEVC encode entry points appear. H.264 passes: 600 frames at 1080p60 encoded at about 170 fps and decode cleanly, and 6,000 frames at 720p ran with no crash and no growth in open file handles [tested]. HEVC fails on the first frame, even without B-frames and with one reference frame (`Failed to end picture encode`) [tested]. This matches the HEVC reference-list bug above, so it should be fixable with our own Mesa patch carried in the guest image [estimate].
@@ -64,13 +66,15 @@ Changing the allocation instead, so that shared textures stay typed, was rejecte
 
 The first version of the copy relied on the context flush that `d3d12_video_processor_flush` already performs. Rounds then intermittently read back black, so the video queue sometimes read the copy before it had landed. An explicit fence after the copy, which the video queue waits on, fixed this. Why the existing flush did not order the copy is not understood.
 
-Results with the final patch on a debug build of Mesa 26.3.2: five runs of `share_probe` with 4 frames each, and two runs with 40 frames each, all read back the expected BT.709 values (for example Y=118 U=162 V=97 for RGB 0.25/0.5/0.75), with no crash. The probe waits for each frame before drawing the next. Frames therefore never overlap, and the ring's wait on an earlier frame has not been tested under load. A release build has not been tested.
+Results with the final patch on a debug build of Mesa 26.3.2 in `gamer-test`: five runs of `share_probe` with 4 frames each, and two runs with 40 frames each, all read back the expected BT.709 values (for example Y=118 U=162 V=97 for RGB 0.25/0.5/0.75), with no crash.
 
-### Forced differences from the Mac guest
+The same patch then ran in a release build on Arch (`gamer-arch`), built with the shared guest configuration and the full production series from [patches/mesa/README.md](patches/mesa/README.md). Five runs of 4 frames and two runs of 200 frames all read back the expected values, with no crash [tested]. The VA driver in that test came from this build. The probe waits for each frame before drawing the next. Frames therefore never overlap, and the ring's wait on an earlier frame has not been tested under load.
 
-The user's rule is to keep the Windows and Mac guests as close as possible. Two differences remain, and both are forced:
+### Differences from the Mac guest
 
-- **Guest distribution.** The Mac guest is Arch (Omarchy). WSL 2.4.13 cannot start current Arch images, so the Windows test guest is Ubuntu 24.04. Matching the distribution needs a newer WSL, which is a change to the host and is the user's decision.
+The user's rule is to keep the Windows and Mac guests as close as possible. After the WSL update, two differences remain. The GPU transport is forced by the host, and the Arch flavour is an open choice:
+
+- **Guest distribution.** Both guests now run Arch. The Mac guest is Omarchy, which is Arch with Omarchy's desktop setup, while the Windows guest is the plain WSL Arch image. Whether Gamer's guest image should be plain Arch on both is not decided yet.
 - **GPU transport.** The Mac guest reaches the GPU through virtio-gpu (virgl for GL and video, Venus for Vulkan). The WSL guest reaches it through dxgkrnl (the d3d12 driver for GL and video, Dozen for Vulkan). Both drivers are built from the same Mesa with the same patch series, so only the driver loaded at run time differs.
 
 Punktfunk, vkSlang, Dolphin and the session scripts are the same on both. Builds differ only by CPU architecture.
@@ -87,4 +91,4 @@ Building Mesa for WSL tests: VA reaches d3d12 on the vgem node only through `vl_
 4. **WINQ-EMU probe.** Check Venus device enumeration on the AMD driver, and Dolphin with vkSlang. Installing WINQ-EMU changes the host, so it needs the user's approval.
 5. **Input.** The stock WSL kernel lacks `CONFIG_UHID`.
 
-Test scripts are in `C:\Users\neil\gamer-shader-test\wsl` on the Windows machine. Inline bash passed through PowerShell breaks quoting, so tests are written as script files and run with `wsl -d gamer-test -u root --exec /bin/bash -c "tr -d '\r' < /mnt/c/Users/neil/gamer-shader-test/wsl/<name>.sh > /root/x.sh; bash /root/x.sh"`. WSL stops between calls and clears `/tmp`, so test artifacts live in `/root`. `share_probe` takes `PROBE_ROUNDS` to set the number of frames.
+Test scripts are in `C:\Users\neil\gamer-shader-test\wsl` on the Windows machine, and the production patch series is copied to its `series` folder. `arch-build.sh` builds and installs the guest Mesa in `gamer-arch`, and `arch-probe.sh` runs the probes against it. Inline bash passed through PowerShell breaks quoting, so tests are written as script files and run with `wsl -d gamer-test -u root --exec /bin/bash -c "tr -d '\r' < /mnt/c/Users/neil/gamer-shader-test/wsl/<name>.sh > /root/x.sh; bash /root/x.sh"`. WSL stops between calls and clears `/tmp`, so test artifacts live in `/root`. `share_probe` takes `PROBE_ROUNDS` to set the number of frames.
