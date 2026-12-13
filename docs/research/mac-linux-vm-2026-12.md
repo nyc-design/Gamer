@@ -40,7 +40,7 @@ A comparison against Dolphin and Sunshine running natively on the Mac was deferr
 
 ### 3.1 Wrong colours in the encoded stream (fixed in the guest)
 
-Mesa's `vl_compositor` converts RGB to YUV before encode, and its graphics path used the wrong colour-space matrix, so the stream's colours were off. The RGB-to-YUV matrix was computed into `proc->cstate.rgb2yuv`, but the graphics compositor uploads only `proc->cstate.csc_matrix`. A three-line change in `src/gallium/auxiliary/vl/vl_compositor_proc.c` also computes the matrix into `csc_matrix`. The user confirmed correct colours with the change [user]. The code is generic Mesa, not OmacVM-specific, so it may be an upstream Mesa bug [estimate]. The patch is [patches/mesa-26.3.1/0001-vl-compositor-rgb-to-yuv-csc.patch](patches/mesa-26.3.1/0001-vl-compositor-rgb-to-yuv-csc.patch), against Mesa 26.3.1 (`fec8830e`), and it has to be carried in the guest image.
+Mesa's `vl_compositor` converts RGB to YUV before encode, and its graphics path used the wrong colour-space matrix, so the stream's colours were off. The RGB-to-YUV matrix was computed into `proc->cstate.rgb2yuv`, but the graphics compositor uploads only `proc->cstate.csc_matrix`. A three-line change in `src/gallium/auxiliary/vl/vl_compositor_proc.c` also computes the matrix into `csc_matrix`. The user confirmed correct colours with the change [user]. The code is generic Mesa, not OmacVM-specific, so it may be an upstream Mesa bug [estimate]. The patch is [patches/mesa/0001-vl-compositor-rgb-to-yuv-csc.patch](patches/mesa/0001-vl-compositor-rgb-to-yuv-csc.patch), tested on Mesa 26.3.1 (`fec8830e`) and part of the guest patch series shared with Windows ([patches/mesa/README.md](patches/mesa/README.md)), and it has to be carried in the guest image.
 
 ### 3.2 Encode feedback read before the host has written it (worked around)
 
@@ -50,7 +50,7 @@ Reading the host code (`virgl_video_vt.c` job close and delivery, vrend fence cr
 
 The workaround is a guest Mesa change behind `VIRGL_FB_RETRY=1`. It re-reads the feedback buffer every 1 ms, up to 500 times. In the final run every retried frame then succeeded. Most needed 3 retries, and the most needed was 12, so the workaround adds roughly 3 ms of latency to most frames and up to 12 ms. Before the retry, the normal wait on the feedback buffer took a median 4.1 ms and a 99th percentile 8.9 ms.
 
-The driver that ran is `~/gst/va-trace/virtio_gpu_drv_video.so` in the guest, built from [patches/mesa-26.3.1/0002-virgl-video-feedback-retry-and-trace.patch](patches/mesa-26.3.1/0002-virgl-video-feedback-retry-and-trace.patch). That patch also contains test switches (`VIRGL_EF_FENCE`, `VIRGL_FB_NEWFENCE`, and the trace switches), which were tried and did not fix the bug. The guest's `~/mesa` tree now holds a later ftrace-marker build instead, so the patch file is the record. Patch 0002 should be reduced to the retry alone before it goes into an image. The real fix belongs in OmacVM's virglrenderer, carried as Gamer's own patch on top of the runtime.
+The driver that ran is `~/gst/va-trace/virtio_gpu_drv_video.so` in the guest, built from [patches/mesa/0002-virgl-video-feedback-retry-and-trace.patch](patches/mesa/0002-virgl-video-feedback-retry-and-trace.patch). That patch also contains test switches (`VIRGL_EF_FENCE`, `VIRGL_FB_NEWFENCE`, and the trace switches), which were tried and did not fix the bug. The guest's `~/mesa` tree now holds a later ftrace-marker build instead, so the patch file is the record. Patch 0002 should be reduced to the retry alone before it goes into an image. The real fix belongs in OmacVM's virglrenderer, carried as Gamer's own patch on top of the runtime.
 
 ### 3.3 Faint ghost trail on very fast motion (open)
 
@@ -72,7 +72,7 @@ Punktfunk creates a new Hyprland output (named `PF-…`) for each client connect
 | Component | Version |
 |---|---|
 | OmacVM | 3.7.0 app, guest Omarchy |
-| Guest Mesa | 26.3.1 (`fec8830e`) with the patches in section 3 |
+| Guest Mesa | 26.3.1 (`fec8830e`) with the patches in section 3. The shared guest series targets 26.3.2 ([patches/mesa/README.md](patches/mesa/README.md)), which the Mac guest has not run yet |
 | Punktfunk | `main` at `348fb290` (2026-12-12), unmodified, settings `webtransport=true` |
 | vkSlang | `061ebe2f`, unmodified on Linux |
 | Dolphin | 2609b aarch64 AppImage |
