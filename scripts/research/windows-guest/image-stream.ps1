@@ -1,7 +1,8 @@
 # One probe stream from a guest booted with image-boot.ps1, with uncapped moving content (vkcube),
 # to measure the frame rate and encode time of the Gamer guest image. Pairs the probe first, because
 # every boot of the image starts from a clean disk and so has a new Punktfunk identity.
-param([string]$Tag = 'img165', [string]$Mode = '2400x1504x165', [int]$Seconds = 40, [string]$HostAddress = '')
+param([string]$Tag = 'img165', [string]$Mode = '2400x1504x165', [int]$Seconds = 40, [string]$HostAddress = '',
+  [string]$Content = 'vkcube --wsi wayland')
 $root = $PSScriptRoot; Set-Location $root
 $env:PATH += ";$env:SystemRoot\System32\OpenSSH"; $env:NO_COLOR = '1'
 if (-not $HostAddress) {
@@ -21,12 +22,12 @@ if (-not $fingerprint) { 'pairing failed'; $pairOut; exit 1 }
 $stream = Start-Process $probe -PassThru -WindowStyle Hidden -RedirectStandardError "pfprobe\$Tag-probe.log" `
   -ArgumentList @('--connect', "${HostAddress}:9777", '--pin', $fingerprint, '--mode', $Mode, '--codec', 'hevc', '--seconds', "$Seconds", '--out', "pfprobe\$Tag.hevc")
 Start-Sleep 8
-Invoke-Guest @'
+Invoke-Guest (@'
 export WAYLAND_DISPLAY=$(ls $XDG_RUNTIME_DIR | grep -m1 "^wayland-[0-9]*$")
 export HYPRLAND_INSTANCE_SIGNATURE=$(ls -t $XDG_RUNTIME_DIR/hypr | head -1)
 hyprctl monitors | grep -E "^Monitor|@" | paste -sd" "
-setsid vkcube --wsi wayland > /tmp/vkcube.log 2>&1 < /dev/null & sleep 2; pgrep -a vkcube
-'@
+setsid CONTENT > /tmp/vkcube.log 2>&1 < /dev/null & sleep 2; pgrep -a vkcube
+'@).Replace('CONTENT', $Content)
 Start-Sleep 10
 # QEMU's total CPU and per-engine GPU use over the next ~10 s.
 $qemu = Get-Process qemu-system-x86_64 | Select-Object -First 1
