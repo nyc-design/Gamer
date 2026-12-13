@@ -29,6 +29,8 @@ The test launcher selects a private VA driver only for Punktfunk. Build Mesa wit
 | `soak.ps1` | Windows | Runs one long 720p60 stream and two reconnects with `punktfunk-probe.exe`. After shutdown, FFmpeg on `PATH` samples every 30th decoded frame to reject all-zero luma. This does not verify the scene or performance. |
 | `hzrun.ps1` | Windows | Runs one probe stream (default HEVC 2400x1504 at 165 Hz) and starts `vkcube` in the guest, so the screen changes every refresh. Prints QEMU's CPU and GPU-engine use, Punktfunk's `src_fps` and encode-chain times, and the probe's latency split. |
 | `encbase.ps1` | Windows | Native encoder baseline: runs `encode_latency_probe.exe` (fork release `gamer-probe-13`) with AMF and Media Foundation, paced and unpaced, at one or two frames in flight, and samples its GPU engine use. |
+| `image-boot.ps1` | Windows | Boots the Gamer guest image from `runtime/image` (files from a `gamer-image-draft-<n>` prerelease, in `-ImageDir`) with direct kernel boot and a throwaway disk overlay, and waits for root SSH on port 2224. |
+| `image-stream.ps1` | Windows | For a guest booted with `image-boot.ps1`: pairs the probe, runs one probe stream (default HEVC 2400x1504 at 165 Hz) with `vkcube` as content, and prints the same figures as `hzrun.ps1`. |
 | `stoptest.ps1` | Windows | Checks that `gamer-launch.ps1 -Stop` ends an active stream and QEMU exits. |
 
 ## Use

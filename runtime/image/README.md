@@ -65,10 +65,18 @@ The Punktfunk and vkSlang commits and the x86-64 Mesa package tag (`1-26.3.2-1`)
 - **Running as a container on a Linux host.** The image has no container entry point, and a container has no tty1 or display device for Hyprland to own. Punktfunk has never been run in a container. This needs a Linux machine with a GPU to test.
 - **The Runtime agent, the WebDAV mount and session scripts.** None of them exist yet. The research scripts in `scripts/research/` stand in for them.
 - **Moving a game window onto Punktfunk's output.** The research scripts do this by hand; it belongs in a session script.
-- **Host launchers.** `scripts/research/windows-guest/gamer-launch.ps1` boots a hand-built disk; a launcher for this image on Windows and one for the Mac are the next step.
+- **Host launchers.** `scripts/research/windows-guest/image-boot.ps1` is a test launcher for Windows. The Mac has none yet, and neither is the production host side.
+- **A stable Punktfunk identity.** The test launcher boots from a throwaway overlay, so Punktfunk creates new certificates on every boot and every client must pair again. Where that identity is kept belongs to the Runtime agent's design.
 
 ## Tested
 
-**Windows, 2026-12-13, x86-64, `gamer-image-draft-4` plus the service changes that followed it.** Booted with `scripts/research/windows-guest/image-boot.ps1` on the Gamer-built TryOmarchy runtime (`r31g5`). The guest reached SSH about 10 seconds after QEMU started. `vainfo` listed H.264 and HEVC encode on the virtual GPU without `LIBVA_DRIVER_NAME`, and `vulkaninfo` listed the Venus device. Hyprland started on tty1 with `hyprland.lua`, and Punktfunk started from it and listened on port 9777. No client has connected to this image yet.
+**Windows, 2026-12-13, x86-64, `gamer-image-draft-5`.** Booted with `scripts/research/windows-guest/image-boot.ps1` on the Gamer-built TryOmarchy runtime (`r31g5`), unchanged from the published files.
+
+- The guest reached SSH about 10 seconds after QEMU started.
+- `vainfo` listed H.264 and HEVC encode on the virtual GPU without `LIBVA_DRIVER_NAME`, and `vulkaninfo` listed the Venus device.
+- Hyprland started on tty1 with `hyprland.lua` and started Punktfunk, which listened on port 9777.
+- `scripts/research/windows-guest/image-stream.ps1` paired Punktfunk's probe client and streamed HEVC at 2400×1504 and 165 Hz for 40 seconds with `vkcube` as content. The probe received 2,104 frames with none mismatched, so about 53 frames per second over the whole run and 59–60 once `vkcube` was running. Punktfunk's encode stage took 16.4 ms (median) and the host side 34.8 ms (median). QEMU used about 2.9 cores, 71% of the GPU's 3D engine and 37% of its video engine.
+
+Those figures are close to the hand-built test guest on the same runtime (66–68 frames per second, 15.1 ms encode, 35.4 ms host), which also ran Dolphin. The image therefore reproduces the test guest; it is not at native performance, and nobody has looked at its picture yet.
 
 Nothing is tested on the Mac or on a Linux host.
