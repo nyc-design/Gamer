@@ -20,7 +20,9 @@ log() { echo "$(date +%H:%M:%S) $*" | tee -a $O/serve.log; }
 log "wayland=$WAYLAND_DISPLAY after ${i}x2s; clocksource $(cat /sys/devices/system/clocksource/clocksource0/current_clocksource) of $(cat /sys/devices/system/clocksource/clocksource0/available_clocksource)"
 systemctl --user start pipewire wireplumber pipewire-pulse 2>&1 | tail -2
 pkill -f 'punktfunk-host serve'; sleep 1
-RUST_LOG=info setsid $PF/punktfunk-host serve --gamestream > $O/host.log 2>&1 < /dev/null &
+# Only the streaming process needs the guest build with corrected shader constants.
+LIBVA_DRIVERS_PATH="$HOME/gate-csc/candidate/lib/dri" LIBVA_DRIVER_NAME=virtio_gpu \
+  RUST_LOG=info setsid $PF/punktfunk-host serve --gamestream > $O/host.log 2>&1 < /dev/null &
 for i in $(seq 30); do $PF/punktfunk-host ctl pair status >/dev/null 2>&1 && break; sleep 1; done
 PIN=$($PF/punktfunk-host ctl pair arm --ttl 600 2>&1 | sed -n 's/^pin *\([^ ]*\).*/\1/p')
 echo "$PIN" > $O/pin.tmp && mv $O/pin.tmp $O/pin

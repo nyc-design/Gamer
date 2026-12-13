@@ -22,12 +22,14 @@ $probe = "$root\pfprobe\punktfunk-probe.exe"
 $pairOut = ($pin | & $probe --connect "${ip}:9777" --pair - 2>&1 | Out-String)
 $fp = [regex]::Match($pairOut, '--pin ([0-9a-f]{64})').Groups[1].Value
 "paired=$([bool]$fp)"
-if (-not $fp) { $pairOut; & ssh @ssh 'touch ~/gateE/stop'; exit 1 }
+if (-not $fp) { & ssh @ssh 'touch ~/gateE/stop'; exit 1 }
 $env:NO_COLOR = '1'
 $runs = @(@{n='long'; s=$Long}) + (1..$Reconnects | ForEach-Object { @{n="re$_"; s=$Short} })
+$failed = $false
 foreach ($r in $runs) {
   $name = "$Tag-$($r.n)"
   & $probe --connect "${ip}:9777" --pin $fp --mode 1280x720x60 --codec h264 --seconds $r.s --out "$root\pfprobe\$name.h264" *> "$root\pfprobe\$name-probe.log"
+  if ($LASTEXITCODE -ne 0) { $failed = $true }
   "run $name exit=$LASTEXITCODE"
   Get-Content "$root\pfprobe\$name-probe.log" | Where-Object { $_ -match 'connected|frames|fps|silent|WARN|ERROR' } | Select-Object -Last 6
   Start-Sleep 8
@@ -36,6 +38,15 @@ Offset 'end'
 & ssh @ssh 'touch ~/gateE/stop'
 $launcher.WaitForExit(120000) | Out-Null
 "launcher-exited=$($launcher.HasExited)"
-'--- launcher'; Get-Content "$root\launch-$Tag.out"
+# Decode after shutdown so the check does not compete with the game for CPU time.
+foreach ($run in $runs) {
+  $recording = "$root\pfprobe\$Tag-$($run.n).h264"
+  $levels = & ffmpeg -nostdin -v error -xerror -i $recording -vf 'select=not(mod(n\,30)),signalstats,metadata=print:file=-' -f null NUL
+  if ($LASTEXITCODE -ne 0 -or -not ($levels -match '^lavfi.signalstats.YMAX=[1-9]')) {
+    Write-Error "Decode failed or all sampled frames had zero luma: $recording"
+    $failed = $true
+  }
+}
 '--- serve log tail'; Get-Content "$root\serve-$Tag.log" -ErrorAction SilentlyContinue | Select-Object -Last 40
 '--- renderer errors'; Get-Content "$root\vkr-$Tag.log" -ErrorAction SilentlyContinue | Select-String 'error|fail' | Select-Object -First 10 | ForEach-Object { $_.Line }
+if ($failed -or -not $launcher.HasExited) { exit 1 }
