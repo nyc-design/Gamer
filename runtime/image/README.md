@@ -28,6 +28,7 @@ The user is `gamer` (uid 1000) with passwordless sudo. In a VM, `gamer` is logge
 | `Dockerfile` | The image definition for both architectures. Build it from the repository root. |
 | `rootfs/` | Files copied over the root filesystem: the tty1 login, DHCP, the initramfs module list, the Hyprland config, and the Punktfunk service. |
 | `build-disk.sh` | Converts a built image into `rootfs.qcow2`, `vmlinuz` and `initramfs.img` for VM hosts. |
+| `../../.github/workflows/gamer-mesa.yml` | Builds the patched Mesa packages for both architectures and publishes them as release `gamer-mesa-<MESA_BUILD>`. |
 | `../../.github/workflows/gamer-image.yml` | Builds both architectures on native runners, pushes `ghcr.io/nyc-design/gamer-image:draft-<run>-<arch>`, and publishes the VM files as prerelease `gamer-image-draft-<run>`. |
 
 ## Building
@@ -37,7 +38,7 @@ docker buildx build -f runtime/image/Dockerfile -t gamer-image:dev --load .
 bash runtime/image/build-disk.sh gamer-image:dev out/
 ```
 
-The Mesa build takes most of the time. CI caches each build stage, so a change to `rootfs/` rebuilds only the last stage.
+Compiling Mesa takes about an hour, so the image build does not do it. `.github/workflows/gamer-mesa.yml` compiles the patched Mesa packages and publishes them as release `gamer-mesa-<MESA_BUILD>`, and the image build downloads them. When the Mesa version or the patch series changes, raise `MESA_BUILD` in the `Dockerfile` and let that workflow finish before building the image. To compile Mesa inside the image build instead, pass `--build-arg MESA_SOURCE=build`.
 
 ## Booting as a VM
 
