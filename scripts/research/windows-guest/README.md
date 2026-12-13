@@ -34,7 +34,7 @@ The test launcher selects a private VA driver only for Punktfunk. Build Mesa wit
 1. Run `powershell -File gamer-launch.ps1` on the Windows PC. A QEMU window opens. Windows may ask once to allow QEMU through the firewall.
 2. The launcher prints a line such as `add host 192.168.7.248:9777 and pair with PIN 8688`. The address is the PC's wired IPv4 address, and the PIN is valid for 10 minutes.
 3. In a Punktfunk client on another machine, add that host by address and pair with the PIN. Discovery does not cross QEMU's user-mode network, so the host must be added by hand.
-4. Dolphin with the vkSlang scanline shader starts on the streamed screen when the client connects. Verify the picture and controls. The original probe reported no mismatches even when the entire stream was green.
+4. Dolphin starts with the vkSlang scanline shader when the client connects. The test suite uses a 320×240 logical shader input, matching the Mac test. This is not the stream resolution. Verify the picture and controls. The original probe reported no mismatches even when the entire stream was green.
 5. When finished, close the client and run `powershell -File gamer-launch.ps1 -Stop`.
 
 ## Known limitations

@@ -39,7 +39,7 @@ while [ ! -e $O/stop ] && [ $(( $(date +%s) - start )) -lt $LIMIT ]; do
   if hyprctl monitors | grep -q 'PF-'; then
     if [ $active = 0 ]; then
       active=1; sessions=$((sessions + 1)); log "session $sessions started"; sleep 1
-      setsid env VK_ADD_IMPLICIT_LAYER_PATH=$G/layer ENABLE_VKSLANG=1 VKSLANG_PRESET=$G/shaders/scanlines/scanline.slangp \
+      setsid env VK_ADD_IMPLICIT_LAYER_PATH=$G/layer ENABLE_VKSLANG=1 VKSLANG_SOURCE_RES=320x240 VKSLANG_PRESET=$G/shaders/scanlines/scanline.slangp \
         dolphin-emu -u $G/dolphin-user -b -e $G/240p.dol >> $O/dolphin.log 2>&1 < /dev/null &
       [ "$EXTRA" = vkcube ] && { sleep 4; setsid vkcube --wsi wayland >> $O/vkcube.log 2>&1 < /dev/null & }
     fi

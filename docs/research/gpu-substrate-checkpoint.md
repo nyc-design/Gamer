@@ -28,7 +28,7 @@ The Punktfunk end-to-end test delivers 0 frames. Sway rejects Punktfunk's GBM bu
 | B | Can one process allocate a GBM buffer the way Punktfunk does, another render into it through EGL, and the first hardware-encode it via VAAPI? | Pass (implied by e2e) | Not run | Unverified. The probe accepted green frames. |
 | C | Does the encoder take the frame without a CPU copy of raw pixels? | Pass | Not run | Pass (D4.2: GPU-only route, no CPU fallback) |
 | D | Could OmacVM's virtio-gpu host layer run with a Windows (D3D12) backend, and at what cost? | n/a | n/a | Yes, through TryOmarchy's WINQ runtime with Gamer's renderer patches `0010`–`0014` |
-| E | Unmodified Punktfunk end-to-end stream that the user checks visually | Pass | Fail (0 frames) | The original tablet test failed. Patched probe streams decode with changing pixels. Tablet retest and native parity remain open. |
+| E | Unmodified Punktfunk end-to-end stream that the user checks visually | Pass | Fail (0 frames) | The user confirmed the picture on the tablet after the Mesa fix. Shader visibility, controls and native parity still need verification. |
 
 ## Decision rules
 
@@ -199,7 +199,11 @@ After restarting with `gamer-launch.ps1 -Tag csc4`, `/proc/<punktfunk-host PID>/
 
 Sunshine used 62–63% of the video engine and 59–69% of 3D in two samples **after** the first two streams. The user disconnected Apollo. No Sunshine engine activity appeared in the later 1440p sample. All 55 and 47 sampled frames in the later recordings respectively had nonzero peak luma. The native `d3/mf_encode_probe.exe` H.264 `vp` test (120 frames) changed from 72.5/62.5/41.9 to 156.6/102.5/59.4 fps at 720p/1440p/4K. These were not controlled concurrent measurements. The native probe neither runs the game nor matches the HEVC stream, so these numbers do not measure the virtualization penalty.
 
-Next, confirm the tablet picture and input. Repeat native and guest tests with no other stream active, recording per-process engine use throughout. Separate capture cadence from the renderer's blocking wait before changing scheduling. The 1440p guest reported a 50 fps source sample at a requested 165 Hz. Do not treat the negotiated refresh rate as delivered fps.
+The user confirmed the picture on a RedMagic Astra and reported 43 fps over HEVC at 2400×1504, 165 Hz. Hyprland reported scale 2.1333 and Dolphin presented at 1125×705. vkSlang reported that `scanline.slangp` was active, but the launcher omitted the Mac test's `VKSLANG_SOURCE_RES=320x240`. The live `set_source` command changed the shader input from 1125×705 to 320×240 without changing the output size. The launcher now matches that setting for this test ROM. Visual confirmation of the effect is separate from verifying the input size.
+
+Over 60 seconds after that change, 31 vkSlang samples showed a median 59.84 presents/s. Eleven Punktfunk cadence log entries reported 41–44 source fps and a median of 16.45 ms for the reported encode-chain medians. PipeWire reported a 23.09 ms frame period (about 43 fps). The shortfall is visible before tablet decode. This does not distinguish compositor cost from encoder backpressure. The 165 Hz request is not evidence that this game produces 165 distinct frames.
+
+Next, compare 60 Hz with 165 Hz at the same 2400×1504 resolution, then compare native Windows and guest with the same workload and no competing stream. Record per-process engine use throughout. Separate capture cadence from the renderer's blocking wait before changing scheduling. The Mac throughput run used uncapped Dolphin; do not compare that directly with the current test.
 
 ### Gate A on WSL (paused)
 
