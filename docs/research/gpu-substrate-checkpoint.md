@@ -24,11 +24,11 @@ The Punktfunk end-to-end test delivers 0 frames. Sway rejects Punktfunk's GBM bu
 
 | Gate | Question | Mac | WSL | Windows virtio-gpu |
 |---|---|---|---|---|
-| A | Does Dolphin with vkSlang render on the guest's Vulkan driver? | Pass | In progress: layer builds and loads on Dozen; game not yet seen rendering | Venus runs Dolphin; the green stream did not verify shader output |
-| B | Can one process allocate a GBM buffer the way Punktfunk does, another render into it through EGL, and the first hardware-encode it via VAAPI? | Pass (implied by e2e) | Not run | Unverified. The probe accepted green frames. |
+| A | Does Dolphin with vkSlang render on the guest's Vulkan driver? | Pass | In progress: layer builds and loads on Dozen; game not yet seen rendering | Pass: the user saw the scanlines on the tablet (2026-12-13) |
+| B | Can one process allocate a GBM buffer the way Punktfunk does, another render into it through EGL, and the first hardware-encode it via VAAPI? | Pass (implied by e2e) | Not run | Pass (implied by e2e after Mesa 0004) |
 | C | Does the encoder take the frame without a CPU copy of raw pixels? | Pass | Not run | Pass (D4.2: GPU-only route, no CPU fallback) |
 | D | Could OmacVM's virtio-gpu host layer run with a Windows (D3D12) backend, and at what cost? | n/a | n/a | Yes, through TryOmarchy's WINQ runtime with Gamer's renderer patches `0010`–`0014` |
-| E | Unmodified Punktfunk end-to-end stream that the user checks visually | Pass | Fail (0 frames) | The user confirmed the picture on the tablet after the Mesa fix. Shader visibility, controls and native parity still need verification. |
+| E | Unmodified Punktfunk end-to-end stream that the user checks visually | Pass | Fail (0 frames) | The user confirmed the picture and the scanlines on the tablet after the Mesa fix. Controls and native parity still need verification; about 43 fps is far from native. |
 
 ## Decision rules
 
@@ -204,6 +204,37 @@ The user confirmed the picture on a RedMagic Astra and reported 43 fps over HEVC
 Over 60 seconds after that change, 31 vkSlang samples showed a median 59.84 presents/s. Eleven Punktfunk cadence log entries reported 41–44 source fps and a median of 16.45 ms for the reported encode-chain medians. PipeWire reported a 23.09 ms frame period (about 43 fps). The shortfall is visible before tablet decode. This does not distinguish compositor cost from encoder backpressure. The 165 Hz request is not evidence that this game produces 165 distinct frames.
 
 Next, compare 60 Hz with 165 Hz at the same 2400×1504 resolution, then compare native Windows and guest with the same workload and no competing stream. Record per-process engine use throughout. Separate capture cadence from the renderer's blocking wait before changing scheduling. The Mac throughput run used uncapped Dolphin; do not compare that directly with the current test.
+
+### What it took to get a working Windows stream (2026-12-13)
+
+This is the short list of changes between "nothing works on Windows" and "the user sees Dolphin with scanlines on the tablet". The details are in the sections above.
+
+1. **Leaving WSL.** WSL gives the guest Windows resource handles instead of dma-bufs, and it has no KMS device, so Hyprland cannot start and sway rejects Punktfunk's buffers. Compositor patches did not help. The substrate moved to QEMU with virtio-gpu, which is what the Mac uses.
+2. **TryOmarchy's WINQ runtime, built by Gamer.** Stock WINQ-EMU alpha10 and TryOmarchy's r31 froze the whole VM when the guest mapped device-local host-visible memory. Gamer's fork (`nyc-design/try-omarchy-windows`, branch `gamer/venus-map-fix`) builds r31 with renderer patches `0010`–`0014` from `patches/winq-virglrenderer/`. Patch `0010` turns the freeze into an error, `0011` hides the memory types that AMD cannot import (`GAMER_VKR_HIDE_UNIMPORTABLE=1`), `0012` logs Venus memory, and `0013`–`0014` replace WINQ's broken, CPU-readback encoder with a GPU-only route into AMD's Media Foundation encoder.
+3. **Shared Mesa patch 0004.** The stream was green because the virgl renderer on Windows does not read the colour-conversion constants when Mesa binds them as a buffer. Patch 0004 sends them inline instead, and it applies to every guest, not only Windows.
+4. **vkSlang source size.** The launcher now sets `VKSLANG_SOURCE_RES=320x240` like the Mac test, so the scanline shader works on the game's real resolution rather than on the scaled window.
+5. **No competing stream.** Apollo (Sunshine) streaming the Windows desktop took about 60% of the video and 3D engines. Every measurement now needs Apollo idle and per-process engine counters recorded.
+6. **Launcher fixes.** `guest-pfserve.sh` waits for Hyprland's Wayland socket, prints only the current boot's PIN, kills Dolphin when it ignores SIGTERM, and points only `punktfunk-host` at the patched VA driver. `soak.ps1` now fails on an all-zero picture, so a green stream can no longer pass.
+
+### Mac and Windows parity (2026-12-13)
+
+The goal is one Linux runtime and one Gamer image on every host, with only a thin virtualization layer per OS. The architecture now matches that goal: both hosts run QEMU with a virtio-gpu device, virgl for GL, Venus for Vulkan, and a host-side video encode backend behind the guest's standard VA-API driver. The guest software is the same: Hyprland, Dolphin 2609 with vkSlang, unmodified Punktfunk at `348fb290`, and the guest Mesa patch series. Nothing in the guest knows which host it runs on.
+
+The implementation does not yet match the goal. The differences below are what remains, ordered by how much they matter.
+
+| Layer | Mac | Windows | Gap |
+|---|---|---|---|
+| Guest image | Omarchy, aarch64, set up by OmacVM | Arch basic image, x86_64, set up by hand | No shared, reproducible build yet |
+| Guest Mesa | 26.3.1 with 0001 (plus the test-only feedback retry) | Stock 26.3.1 system-wide; 0001 + 0004 only in a private VA driver for `punktfunk-host` | Neither runs the target 26.3.2 with 0001–0004 system-wide; 0004 is untested on the Mac |
+| Host runtime | OmacVM 3.7.0 (QEMU, virglrenderer with 129 patches, KosmicKrisp) | TryOmarchy WINQ r31 plus Gamer patches 0010–0014 | Different upstream bases; fixes are not shared |
+| Host Vulkan | KosmicKrisp on Metal | AMD's own Vulkan driver | Expected per-OS difference |
+| Host encoder | VideoToolbox, asynchronous with up to 4 frames in flight | Media Foundation, waits for each frame before returning | Windows scheduling is behind the Mac |
+| Known host bugs | Encode feedback read too early (stopgap retry is test-only) | Constant buffer in slot 0 ignored (worked around by 0004); BAR memory not importable | Each OS has an unfixed renderer bug |
+| Launcher | OmacVM runtime with Gamer's scripts | `gamer-launch.ps1` and `guest-pfserve.sh` | Separate scripts, same role |
+
+The per-OS layer that should remain is small: the hypervisor (HVF or WHPX), the host graphics API (Metal or the host's Vulkan and GL), the host encoder (VideoToolbox or Media Foundation), and a launcher. Everything else should converge. Three pieces of work close most of the gap. First, build one guest image from one script for aarch64 and x86_64, with Mesa 26.3.2 and patches 0001–0004 installed system-wide. Second, bring the Windows encoder to the Mac's asynchronous scheduling. Third, fix each host's renderer bug in the renderer so the guest needs no host-specific workaround.
+
+Performance parity is further away than functional parity. The tablet stream ran at about 43 fps while vkSlang presented about 60 frames a second, and native Windows on the same PC has not been measured with the same workload yet.
 
 ### Gate A on WSL (paused)
 
