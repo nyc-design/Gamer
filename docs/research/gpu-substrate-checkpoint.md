@@ -58,8 +58,8 @@ Open questions for gate D: whether WINQ-EMU runs headless; whether a Wayland com
 |---|---|---|
 | D1 | Does a pinned, unmodified WINQ-EMU alpha10 boot an Arch guest under WHPX (TCG fallback disabled) with Venus on the AMD driver, virgl GL working, Hyprland running, and Dolphin with vkSlang rendering? Does it also run without a window? | Passes with the Gamer-built r31 renderer and `GAMER_VKR_HIDE_UNIMPORTABLE=1` (2026-12-13), pending the user's look at screenshots; stock alpha10 and r31 freeze. Window-less run not tested |
 | D2 | Can a compositor-produced frame reach a virgl video resource on the host GPU without CPU copies? Check guest VA encode entrypoints, dma-buf import into VA, RGB-to-NV12 conversion on the GPU, and synchronization. Test with a diagnostic sink, separately from the encoder. | Not run |
-| D3 | Can a standalone Windows program on this machine hardware-encode a D3D11 NV12 texture? Try AMD AMF first; Media Foundation is the vendor-neutral option. | Not run |
-| D4 | Can ANGLE's D3D11 device hand vrend's plane textures to the encoder with a GPU copy? | Not run |
+| D3 | Can a standalone Windows program on this machine hardware-encode a D3D11 NV12 texture? Try AMD AMF first; Media Foundation is the vendor-neutral option. | Pass with Media Foundation (2026-12-13) |
+| D4 | Can ANGLE's D3D11 device hand vrend's plane textures to the encoder with a GPU copy? | Pass: D4.1 standalone, D4.2 in the guest through virglrenderer (2026-12-13). vrend uses native WGL GL here, not ANGLE |
 | D5 | Does the result meet the same guest-visible contract as the Mac: stock guest Mesa VA-API, hardware only, correct Annex B, IDR, feedback, colour, and sustained capture? | Not run |
 
 Decision rule: write Gamer's Windows encode patch only after D1 shows rendering works and D2 shows a credible GPU-resident capture path. If D2 fails, fix resource sharing first, because changing the encoder API cannot help.
@@ -149,6 +149,16 @@ D4.1 passes. The "gl" sources take the frame the way virglrenderer holds it: as 
 | `GL_EXT_memory_object_win32`, NT handle (`gl`) | Fails. The AMD GL driver faults inside `atio6axx.dll` while importing the texture, and the process dies shortly afterwards. |
 
 The probes wait for each frame's GPU work to finish before handing the frame on. A pipelined version, as on the Mac, is part of the renderer integration. The probe releases the GL context while it creates the encoder. That was added while chasing the NT-handle crash, and it is not known to be needed.
+
+### Gate D4.2: guest VA-API encode on Windows (2026-12-13)
+
+Gamer's renderer patches `0013` and `0014` (in `patches/winq-virglrenderer/`) replace WINQ's CPU readback with the D4.1 route inside virglrenderer. The guest's two GL plane textures are copied through `WGL_NV_DX_interop2` into shared D3D11 textures, drawn into an NV12 texture, and handed to AMD's asynchronous Media Foundation encoder. A frame with no GPU input fails, because there is no CPU fallback. The encode is still synchronous, with one frame in flight.
+
+The test is `guest-encode.sh` in the Windows test folder, run by `run-probe.ps1` with `WINQ_VAAPI=1` on the `gamer-renderer-r31-g4` build. The guest's ffmpeg encodes 300 frames of `testsrc2` at 60 fps through `h264_vaapi` (CBR 8 Mbit/s, GOP 60, no B-frames). The script checks each stream with ffprobe, counts IDR slices, decodes it in software, and compares it with the same source by PSNR.
+
+D4.2 passes. Both sizes give 300 frames of H.264 Main, with IDR frames at 0, 60, 120, 180 and 240. 720p averages 44.7 dB and 1080p averages 40.4 dB, with the worst 1080p frame at 39.0 dB. The 1080p stream decodes as 1920x1080. The host log shows the hardware encoder (`async=1 d3d11_aware=1`), the interop route, and matching D3D11 and GL adapter LUIDs. The first build (`g3`, patch `0013` alone) gave key frames every 30 frames and a 1920x1088 stream, because WINQ's encoder ignored the guest's GOP and cropping; `0014` fixes both.
+
+Next is gate E on Windows: unmodified Punktfunk (`main` at `348fb290`, as on the Mac) built in the guest, streaming Dolphin. The first check runs Punktfunk's headless reference client `punktfunk-probe` inside the guest, then over QEMU's port forwards from Windows. The user's own clients come last.
 
 ### Gate A on WSL (paused)
 
