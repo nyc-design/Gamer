@@ -24,11 +24,11 @@ The Punktfunk end-to-end test delivers 0 frames. Sway rejects Punktfunk's GBM bu
 
 | Gate | Question | Mac | WSL | Windows virtio-gpu |
 |---|---|---|---|---|
-| A | Does Dolphin with vkSlang render on the guest's Vulkan driver? | Pass | In progress: layer builds and loads on Dozen; game not yet seen rendering | Pass on Venus (streamed in gate E) |
-| B | Can one process allocate a GBM buffer the way Punktfunk does, another render into it through EGL, and the first hardware-encode it via VAAPI? | Pass (implied by e2e) | Not run | Pass (implied by gate E) |
+| A | Does Dolphin with vkSlang render on the guest's Vulkan driver? | Pass | In progress: layer builds and loads on Dozen; game not yet seen rendering | Venus runs Dolphin; the green stream did not verify shader output |
+| B | Can one process allocate a GBM buffer the way Punktfunk does, another render into it through EGL, and the first hardware-encode it via VAAPI? | Pass (implied by e2e) | Not run | Unverified. The probe accepted green frames. |
 | C | Does the encoder take the frame without a CPU copy of raw pixels? | Pass | Not run | Pass (D4.2: GPU-only route, no CPU fallback) |
 | D | Could OmacVM's virtio-gpu host layer run with a Windows (D3D12) backend, and at what cost? | n/a | n/a | Yes, through TryOmarchy's WINQ runtime with Gamer's renderer patches `0010`–`0014` |
-| E | Unmodified Punktfunk end-to-end stream that the user checks visually | Pass | Fail (0 frames) | Pass with Punktfunk's reference client; the user's own client check is pending |
+| E | Unmodified Punktfunk end-to-end stream that the user checks visually | Pass | Fail (0 frames) | Fail. The tablet showed green, and saved probe frames decoded green too. |
 
 ## Decision rules
 
@@ -162,6 +162,8 @@ D4.2 passes. Both sizes give 300 frames of H.264 Main, with IDR frames at 0, 60,
 
 Unmodified Punktfunk (`main` at `348fb290`, as on the Mac) is built in the guest. It captures Hyprland's `PF-0` output as a dma-buf and encodes it through Mesa's `virtio_gpu` VA-API driver, so frames reach the host Media Foundation encoder through the D4.2 route. The client is Punktfunk's unmodified headless reference client `punktfunk-probe`. The fork's `gamer-pf-probe` workflow builds the Windows version.
 
+**The original test measured transport, not a usable picture.** The tablet showed green. Independent decoding of frames 300 and 650 from the earlier H.264 recordings also found zero luma and chroma. The probe's mismatch counter did not detect this. The following rates and timings describe a broken stream and are not performance baselines.
+
 The tested path is the launcher in [`scripts/research/windows-guest/`](../../scripts/research/windows-guest/README.md). `gamer-launch.ps1` boots the guest with QEMU forwarding UDP 9777 from the PC's wired address, and `guest-pfserve.sh` serves Punktfunk and starts Dolphin with vkSlang for each session. `soak.ps1` ran it from a cold boot with Dolphin and a spinning `vkcube` as moving content. The client was `punktfunk-probe.exe` on the same Windows PC, connecting to the wired address.
 
 | Run | Frames | Rate | Capture to received, p50 / p95 |
@@ -170,11 +172,19 @@ The tested path is the launcher in [`scripts/research/windows-guest/`](../../scr
 | Reconnect 1, 20 s | 1046, 0 mismatched | about 52 fps | 11.4 ms / 15.0 ms |
 | Reconnect 2, 20 s | 1051, 0 mismatched | about 52 fps | 11.7 ms / 14.1 ms |
 
-Audio arrived in every run. In a later run the probe split its figure into host capture-to-sent p50 9.8 ms, of which encode was 7.2 ms, and network p50 4.4 ms. The latency is the probe's own estimate. The probe corrects for the guest clock, which runs about 350 ms apart from Windows (`hyperv_clocksource_tsc_page`), but that correction has not been checked independently. Decode, display and input are not included, so glass-to-glass latency is still unmeasured. The first session after boot takes about 10 s to show a picture, and later sessions take about 2 s.
+Audio arrived in every run. In a later run the probe split its figure into host capture-to-sent p50 9.8 ms, of which encode was 7.2 ms, and network p50 4.4 ms. The latency is the probe's own estimate. The probe corrects for the guest clock, which runs about 350 ms apart from Windows (`hyperv_clocksource_tsc_page`), but that correction has not been checked independently. Decode, display and input are not included, so glass-to-glass latency is still unmeasured. Capture attached after about 10 s on the first session and about 2 s on later sessions. This did not establish time to first usable picture.
 
 `gamer-launch.ps1 -Stop` during an active stream ended the session, and the guest powered off; the launcher exited 11–17 s later in two runs. The soak found three launcher bugs, now fixed. The serve script started before Hyprland's Wayland socket existed, so Dolphin and vkcube failed on a cold boot. A PIN from the previous boot could be printed. Dolphin ignores SIGTERM, which left two Dolphins after a reconnect, so the script now kills it after 5 s.
 
-Still open: the user's check with a real Punktfunk client on another machine, the asynchronous encode needed for a steady 60 fps (as in OmacVM's `virgl-videotoolbox-encode-async.patch`), 1080p and HEVC, and the extra UDP ports that Moonlight and the web player need through QEMU's user network.
+### Green output and native parity (2026-12-13)
+
+The tablet used HEVC, but both H.264 and HEVC failed without a client or network. The D4.2 NV12 upload bypassed the failing operation: Punktfunk gives the encoder packed BGRA, which needs GPU conversion to NV12. In the Windows guest, FFmpeg's `format=bgra,hwupload,scale_vaapi=format=nv12` produced 30 all-zero decoded frames per codec with stock Mesa 26.3.1 and again with patch 0001 alone.
+
+The Mac and Windows renderers handle shader constants differently. OmacVM's `virgl-const-buffer0-resource.patch` handles constants bound as a buffer in slot zero. The Windows renderer did not supply the matrix that way. With the matrix unchanged, sending the constants inline restored both codecs. Shared Mesa patch 0004 uses Gallium's `pipe_upload_constant_buffer0` so virgl sends the matrix inline and other drivers can request a real buffer. Only shader parameters change; no raw frames return to the CPU for conversion. This does not fix other users of buffer-backed slot zero.
+
+The [decoded color bar check](../../scripts/research/windows-guest/check-csc.sh) rejected stock Mesa (6.01 dB). With 0001 and 0004 the worst of 60 frames was 47.50 dB for H.264 and 47.54 dB for HEVC at 720p. A separate moving `testsrc2` check averaged 35.76 and 35.86 dB respectively. HEVC color bars also decoded at both tablet sizes: 30 frames each at 2400×1504 and 2560×1440, averaging 47.50 and 47.56 dB. The requested 165 Hz was metadata, not measured throughput. These are synthetic conversion checks, not a pass for captured dma-bufs. The next gate is to decode actual Punktfunk output and confirm the tablet picture and controls.
+
+**Acceptance is parity with native Windows on the same hardware**, not a fixed fps. Compare the same game, scene, shader, output mode, codec, bitrate, wired network and client. Measure native and guest game frame times (including slow frames), stream cadence, capture, encode, input-to-display latency, picture quality and resource use. Compare each against its own unstreamed baseline. The tablet reported 26.7 ms host time. Two guest log samples at a requested 165 Hz showed 33 and 40 source fps and roughly 17 ms median encode-chain time. These samples do not isolate the cost of virtualization. In `gamer_encode_async`, the renderer waits for output before returning from each submission despite the asynchronous Media Foundation interface. Compare against OmacVM's `virgl-videotoolbox-encode-async.patch` before changing scheduling.
 
 ### Gate A on WSL (paused)
 

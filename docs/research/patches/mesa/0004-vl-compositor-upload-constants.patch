@@ -1,0 +1,53 @@
+diff --git a/src/gallium/auxiliary/vl/vl_compositor_gfx.c b/src/gallium/auxiliary/vl/vl_compositor_gfx.c
+--- a/src/gallium/auxiliary/vl/vl_compositor_gfx.c
++++ b/src/gallium/auxiliary/vl/vl_compositor_gfx.c
+@@ -648,24 +648,3 @@
+ static void
+-set_csc_matrix(struct vl_compositor_state *s)
+-{
+-   struct pipe_transfer *buf_transfer;
+-
+-   float *ptr = pipe_buffer_map(s->pipe, s->shader_params,
+-                                PIPE_MAP_WRITE | PIPE_MAP_DISCARD_WHOLE_RESOURCE,
+-                                &buf_transfer);
+-
+-   if (!ptr)
+-     return;
+-
+-   memcpy(ptr, &s->csc_matrix, sizeof(vl_csc_matrix));
+-
+-   ptr += sizeof(vl_csc_matrix) / sizeof(float);
+-   *ptr++ = 0.0f; /* luma_min */
+-   *ptr++ = 1.0f; /* luma_max */
+-
+-   pipe_buffer_unmap(s->pipe, buf_transfer);
+-}
+-
+-static void
+ draw_layers(struct vl_compositor *c, struct vl_compositor_state *s, struct u_rect *dirty)
+ {
+@@ -727,5 +706,4 @@
+    struct pipe_resource *releasebuf = NULL;
+    gen_vertex_data(c, s, dirty_area, &releasebuf);
+-   set_csc_matrix(s);
+
+    if (clear_dirty && dirty_area &&
+@@ -743,7 +721,17 @@
+    c->pipe->set_vertex_buffers(c->pipe, 1, &c->vertex_buf);
+-   pipe_set_constant_buffer(c->pipe, MESA_SHADER_FRAGMENT, 0, s->shader_params);
++   /* Virgl needs inline constants for slot zero. Let Gallium choose a real
++    * buffer only for drivers that request one. */
++   struct pipe_resource *constants_release = NULL;
++   float constants[16] = { [13] = 1.0f }; /* 3x4 matrix, luma min/max, padding */
++   memcpy(constants, &s->csc_matrix, sizeof(vl_csc_matrix));
++   struct pipe_constant_buffer params = {
++      .user_buffer = constants,
++      .buffer_size = sizeof(constants),
++   };
++   pipe_upload_constant_buffer0(c->pipe, MESA_SHADER_FRAGMENT, &params, &constants_release);
+    c->pipe->bind_rasterizer_state(c->pipe, c->rast);
+
+    draw_layers(c, s, dirty_area);
++   pipe_resource_release(c->pipe, constants_release);
+    pipe_resource_release(c->pipe, releasebuf);
+ }
