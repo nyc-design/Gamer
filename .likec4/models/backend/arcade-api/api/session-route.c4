@@ -2,7 +2,7 @@ model {
     extend Backend.ArcadeAPI {
         route SessionRoute {
             title 'Session Route'
-            description 'The client-facing route for starting and managing sessions, including the list of the user\'s arcades for Arcade Selection. On start it checks out the save slot through the Saves API, builds the session\'s WebDAV tree, queues the session commands (boot, mount, cache, configure, stream, launch) with their dependencies, and publishes a nudge to the chosen arcade. The boot command starts the Gamer environment that all sessions of an arcade share, if it is not already running. On end it cancels the launch command and queues stop, flush and unmount; once the flush result arrives it asks the Saves API to finalize the save. When no session of the arcade needs the environment any more, a shutdown command stops it. During play it changes the session\'s hotkeys, controller or appearance configuration by queuing an apply command, which the arcade carries out, and starts tool and emulator actions, such as saving the last 30 seconds as a clip or saving a state, by queuing an action command.'
+            description 'The client-facing route for starting and managing sessions, including the list of the user\'s arcades for Arcade Selection. The list says which arcades are online, which the route learns by asking Redis whether each arcade\'s agent is subscribed to its channel. On start it refuses an arcade that is not online, checks out the save slot through the Saves API, builds the session\'s WebDAV tree, queues the session commands (boot, mount, cache, configure, stream, launch) with their dependencies, and publishes a nudge to the chosen arcade. The boot command starts the Gamer environment that all sessions of an arcade share, if it is not already running. On end it cancels the launch command and queues stop, flush and unmount; once the flush result arrives it asks the Saves API to finalize the save. When no session of the arcade needs the environment any more, a shutdown command stops it. During play it changes the session\'s hotkeys, controller or appearance configuration by queuing an apply command, which the arcade carries out, and starts tool and emulator actions, such as saving the last 30 seconds as a clip or saving a state, by queuing an action command.'
 
             -> Backend.LibraryAPI.LibraryRoute 'checks the requested games'
             -> Backend.SavesAPI.SavesRoute 'checks out and finalizes save'
@@ -15,6 +15,7 @@ model {
             -> Database.ArcadeDatabase.Configurations 'checks the selected configurations'
             -> Database.ArcadeDatabase.ConfigurationDefaults 'fills in the user\'s defaults'
             -[nudge]-> RedisPubSub 'publishes nudge'
+            -> RedisPubSub 'asks whether an arcade\'s agent is subscribed'
         }
     }
 }

@@ -28,7 +28,7 @@ from app.models.database.shared_models import MongoDocument
 class Arcade(MongoDocument):
     """A machine of the user's that runs the Arcade Agent and plays games.
 
-    Whether the arcade is online is not stored. It is worked out from `last_seen_at`, which every claim call updates.
+    Whether the arcade is online is not stored. Redis is asked whether the agent is subscribed to the arcade's channel (`app/services/arcades/arcade_status.py`).
     """
 
     user_id: str
@@ -38,7 +38,7 @@ class Arcade(MongoDocument):
     arch: HostArch
     # The OS of the machine itself, where the Arcade Agent runs. A Mac that plays in the Gamer image has `os` "linux" and `host_os` "macos". It decides what starts the Gamer image on that machine, and it is what the user is shown. It equals `os` on a machine that plays without a guest. The machine's CPU needs no field of its own, because a guest runs on the machine's own CPU, which is `arch`.
     host_os: HostOS
-    # Both are None until the agent has asked for work once.
+    # Both are None until the agent has asked for work once. `last_seen_at` is the time of the agent's last claim call. It does not say whether the arcade is online, because an agent with nothing to do does not call.
     agent_version: str | None = None
     last_seen_at: datetime | None = None
 
@@ -84,6 +84,8 @@ class Command(MongoDocument):
 
     The queue is the source of truth, and a Redis nudge only tells the agent to ask. The signature is not stored. It is made at each claim, so that its expiry counts from the claim.
 
+    A released command can have a claim deadline. A command that the agent has not claimed by then becomes "expired", so a session never waits without end for an arcade that went away (`app/services/sessions/command_deadlines.py`).
+
     Index: (arcade_id, status), (session_id, created_at).
     """
 
@@ -105,5 +107,7 @@ class Command(MongoDocument):
     result: dict[str, Any] | None = None
     exit_code: int | None = None
     log_tail: str = ""
+    # When the command stops being claimable, set at the moment the command becomes "released" by `claim_deadline_for`. None while the command is "queued", and None for a command that is still right to run however late the arcade claims it, such as "unmount".
+    claim_deadline_at: datetime | None = None
     claimed_at: datetime | None = None
     finished_at: datetime | None = None

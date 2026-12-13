@@ -1,6 +1,6 @@
 # arcade_api/app/services/sessions/session_progress.py
 
-"""What a session does when one of its commands stops running, and what an arcade does when its last session is over. The Arcade Route calls `advance_session`, because command results arrive there."""
+"""What a session does when one of its commands reaches a final status, and what an arcade does when its last session is over. The Arcade Route calls `advance_session`, because command results arrive there, and so does `expire_unclaimed_commands`, for a command the Arcade Agent never claimed."""
 
 from app.models.database.session_models import Command
 
@@ -9,16 +9,18 @@ from app.models.database.session_models import Command
 async def advance_session(command: Command) -> bool:
     """Moves a session forward after one of its commands reached a final status. Returns True when it released, queued or cancelled a command, so the caller knows to nudge the Arcade Agent.
 
-    `command` is the command that just finished, already stored with its final status. Its `session_id` names the session.
+    `command` is the command that just reached a final status, already stored with it. Its `session_id` names the session. A command that is "expired" counts as one that did not succeed.
     """
 
     # If the command's kind is "apply" or "action", return False without changing anything, because the session carries on whether or not a configuration change or an action worked
 
     # Read the session and all of its commands, because every decision below depends on which commands have finished and how
 
-    # If a start command (boot, mount, cache, configure or stream) did not succeed while the session is "starting": set the session to "failed" with the command's kind and log tail as the error, cancel the start commands that have not finished, and release the save checkout through the Saves API without finalizing; then queue unmount if the mount command succeeded, and otherwise call `queue_shutdown_if_idle`, because nothing of the session is left in the environment
+    # If a start command (boot, mount, cache, configure or stream) did not succeed while the session is "starting": set the session to "failed" with the command's kind and log tail as the error, or for an "expired" command with the error that the arcade did not answer in time, cancel the start commands that have not finished, and release the save checkout through the Saves API without finalizing; then queue unmount if the mount command succeeded, and otherwise call `queue_shutdown_if_idle`, because nothing of the session is left in the environment
 
-    # If the launch command finished while the session is "starting" or "running", the emulator exited by itself or crashed: set the session to "stopping" and queue flush and unmount, with no stop command because nothing is left to stop
+    # If the launch command expired while the session is "starting", treat it as the start command that did not succeed in the step above, because the emulator never ran
+
+    # If the launch command finished any other way while the session is "starting" or "running", the emulator exited by itself or crashed: set the session to "stopping" and queue flush and unmount, with no stop command because nothing is left to stop
 
     # If the stop command finished and the launch command is still claimed, set `cancel_requested` on the launch command, so the agent kills the launch script and anything the emulator left behind
 

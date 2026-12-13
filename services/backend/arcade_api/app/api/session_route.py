@@ -4,6 +4,8 @@
 
 A session is a `Session` record plus its commands in the command queue. Starting a session only queues commands; the Arcade Agent runs them, and each result that arrives on the Arcade Route moves the session forward (`app/services/sessions/session_progress.py`).
 
+Nothing here runs on a timer. A command that the agent did not claim before its claim deadline is expired when one of these endpoints next reads the arcade's commands (`app/services/sessions/command_deadlines.py`), which is soon, because the web app polls `get_session` while a session loads.
+
 The acting user arrives as the `X-User-Id` header that the Client API sets. Checking that the caller is the Client API comes with the shared auth code.
 """
 
@@ -27,14 +29,16 @@ UserId = Annotated[str, Header(alias="X-User-Id")]
 # STUB: list_arcades
 @router.get("/arcades")
 async def list_arcades(user_id: UserId) -> list[ArcadeSummary]:
-    """Returns the user's arcades for Arcade Selection, ordered by name, each with whether its agent is online.
+    """Returns the user's arcades for Arcade Selection, ordered by name, each with whether its agent is online, which is the confirmation the Session Builder needs before it starts a session there.
 
     `user_id` is the acting user, whose arcades are listed.
     """
 
     # Read every arcade whose `user_id` is the acting user, ordered by name
 
-    # Mark each arcade as online when its `last_seen_at` is less than two minutes old, which allows the agent to miss one of its 60-second checks
+    # Call `expire_unclaimed_commands` for each arcade, so a session that an arcade never picked up is failed and its save slot is free before the user builds the next session, and publish a nudge with `publish_nudge` for an arcade where it returns True
+
+    # Ask `find_online_arcades` once for all of the arcades, and mark as online each arcade it returns; answer 503 if Redis cannot be asked, because showing every arcade as offline would be wrong
 
     raise HTTPException(status_code=501, detail="Not implemented")
 
@@ -47,7 +51,9 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
     `body` holds what the Session Builder collected. `user_id` is the acting user, who must own the arcade and the save slot.
     """
 
-    # Find the arcade named in the request among the acting user's arcades, answer 404 if there is none, and answer 409 if `is_arcade_online` says its agent has not asked for work in the last two minutes, because an offline arcade would leave the session waiting forever
+    # Find the arcade named in the request among the acting user's arcades, and answer 404 if there is none
+
+    # Answer 409 if `find_online_arcades` does not return the arcade, because no agent is subscribed to its Redis channel and the nudge at the end would reach nobody; answer 503 if Redis cannot be asked
 
     # Ask the Library API for the requested games with `get_games`, answer 404 if the user does not have one of them, and answer 422 if they are not all on one platform, which becomes the session's platform
 
@@ -67,9 +73,9 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
 
     # Store the Session record with the choices above and the status "starting" through `store_new_session`, in one database transaction that also writes the arcade record and looks for an unfinished "shutdown" command of the arcade, so `queue_shutdown_if_idle` cannot queue a shutdown in between; if this or any later step fails, release the save checkout through the Saves API with `release_save_checkout` before answering with the error, so the slot is not left locked
 
-    # Queue the six start commands for the arcade with `queue_start_commands`, each with its script and the session's values written into it: boot is "released", unless a "shutdown" command of this arcade has not reached a final status yet, in which case boot waits for that shutdown to end; mount waits for boot, cache and configure wait for mount, stream waits for mount, and launch waits for cache, configure and stream; boot starts the Gamer environment that the arcade's sessions share only if it is not already running, so a second session on the arcade passes it at once; configure writes the emulator configuration and Gamer's fixed controls, action keys and screenshot folder into the emulator's config, and stream sets up the controller mapping, the hotkeys and the appearance shader pass on the host
+    # Queue the six start commands for the arcade with `queue_start_commands`, each with its script and the session's values written into it: boot is "released" with its claim deadline, unless a "shutdown" command of this arcade has not reached a final status yet, in which case boot waits for that shutdown to end; mount waits for boot, cache and configure wait for mount, stream waits for mount, and launch waits for cache, configure and stream; boot starts the Gamer environment that the arcade's sessions share only if it is not already running, so a second session on the arcade passes it at once; configure writes the emulator configuration and Gamer's fixed controls, action keys and screenshot folder into the emulator's config, and stream sets up the controller mapping, the hotkeys and the appearance shader pass on the host
 
-    # Publish a nudge on the arcade's Redis channel with `publish_nudge` so the agent claims the boot command now
+    # Publish a nudge on the arcade's Redis channel with `publish_nudge` so the agent claims the boot command now; if the agent went away since the check at the top, the boot command expires at its claim deadline and the session fails then, so nothing more is checked here
 
     # Return the session with one stage per queued command, built by `build_session_details`
 
@@ -102,6 +108,8 @@ async def get_session(session_id: str, user_id: UserId) -> SessionDetails:
     """
 
     # Find the session by `session_id` among the acting user's sessions, and answer 404 if there is none
+
+    # If the session is "starting" or "running", call `expire_unclaimed_commands` for its arcade, which fails the session when the arcade did not claim a start command in time, then read the session again, and publish a nudge with `publish_nudge` if it returned True
 
     # Read the session's start and end commands in the order they were queued, leaving out "apply" and "action" commands, and return each as a stage with its status and latest progress marker
 
@@ -153,7 +161,7 @@ async def change_session_configurations(
 
     # Store the new IDs in the session's `configurations`, leaving the emulator configuration and every kind the request left out as they were
 
-    # Queue one "apply" command for the arcade, already "released", whose script makes the running session use the changed kinds on the host: the new controller mapping and hotkeys where input arrives, and the new shader preset in the shader pass
+    # Queue one "apply" command for the arcade, already "released" and with its claim deadline, whose script makes the running session use the changed kinds on the host: the new controller mapping and hotkeys where input arrives, and the new shader preset in the shader pass
 
     # Publish a nudge on the arcade's Redis channel so the agent claims the command now
 
@@ -182,7 +190,7 @@ async def start_action(
 
     # Check the request's parameters against the action's `parameters_schema`, and answer 422 naming the first parameter that does not fit
 
-    # Queue one "action" command for the arcade, already "released", with the tool, the action name and the parameters stored on it and written into its script; the script presses the action's `key` on the host when it has one and otherwise runs the tool's own script; when the action has an `output`, the script writes its files into that /outputs/<type>/ folder of the session mount
+    # Queue one "action" command for the arcade, already "released" and with its claim deadline, with the tool, the action name and the parameters stored on it and written into its script; the script presses the action's `key` on the host when it has one and otherwise runs the tool's own script; when the action has an `output`, the script writes its files into that /outputs/<type>/ folder of the session mount
 
     # Publish a nudge on the arcade's Redis channel so the agent claims the command now
 
@@ -200,6 +208,8 @@ async def list_actions(session_id: str, user_id: UserId) -> list[SessionAction]:
     """
 
     # Find the session by `session_id` among the acting user's sessions, and answer 404 if there is none
+
+    # Call `expire_unclaimed_commands` for the session's arcade, so an action the arcade never picked up is shown as "expired" instead of waiting
 
     # Read the session's commands of kind "action", newest first, and return each as an action with its status, latest progress marker and result marker
 

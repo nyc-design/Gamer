@@ -10,7 +10,7 @@ Files reach the machine through one rclone mount of a **session WebDAV** that th
 
 The loop on the machine is:
 
-1. Redis tells the agent that work is waiting, or the agent's periodic check finds it.
+1. Redis tells the agent that work is waiting. The agent also asks when it starts and each time it connects to Redis again.
 2. The agent claims its released commands from the Arcade API.
 3. The agent verifies each script's signature and runs it.
 4. The script prints progress and result markers, and the agent forwards them to the Arcade API.
@@ -218,14 +218,41 @@ Folders and slices keep sessions apart, and they are not a security boundary. Th
 
 The MongoDB command queue in the Arcade API is the source of truth. Redis carries only a nudge, because Redis pub/sub drops messages sent while a subscriber is disconnected.
 
-1. The agent subscribes to its arcade's Redis channel. It also asks the Arcade API for work on startup, after every reconnect, and every 60 seconds.
-2. On a nudge or a check, the agent calls `POST /api/arcades/{arcade_id}/commands/claim`. The claim moves every released command to claimed in one step. It returns all the commands this arcade holds claimed, plus the commands whose cancellation was requested, so an agent that lost a response gets its work back. An agent that sees a claimed command whose script is gone without an exit status reports the command as lost instead of running it again. This follows RomM's device install queue (see [romm-reference.md](romm-reference.md)).
+1. The agent keeps one Redis connection subscribed to its arcade's channel. It asks the Arcade API for work when it starts, each time the subscription is established again after a lost connection, and on a nudge. It makes no call on a timer. The Arcade API is stateless and runs on Cloud Run, and an agent that called every minute would keep an instance running for an arcade that has nothing to do.
+2. To ask for work, the agent calls `POST /api/arcades/{arcade_id}/commands/claim`. The claim moves every released command to claimed in one step, except a command whose claim deadline has passed (see "Claim deadline"). It returns all the commands this arcade holds claimed, plus the commands whose cancellation was requested, so an agent that lost a response gets its work back. An agent that sees a claimed command whose script is gone without an exit status reports the command as lost instead of running it again. This follows RomM's device install queue (see [romm-reference.md](romm-reference.md)).
 3. For each new command, the agent verifies the signature and starts the script where the command's `runs_on` says (see "Where the agent runs"). Commands released together run concurrently. Ordering comes from the queue's dependencies, which the server enforces by releasing a command only after the commands it depends on finish.
 4. The agent forwards each marker line to `POST /api/arcades/{arcade_id}/commands/{command_id}/markers` as it appears.
 5. When the script exits, the agent calls `POST /api/arcades/{arcade_id}/commands/{command_id}/finished` with the exit code and the end of the log. A `404` means the command no longer exists, and the agent treats the report as already handled.
 6. For a cancellation, the agent stops the command's unit, which kills the script and everything it started, and reports the command as cancelled. For a boot or shutdown script it kills the process and all of its child processes.
 
 The request and result contracts of these endpoints are in `services/backend/arcade_api/app/models/contracts/command_contracts.py`, and the endpoints are stubbed in `services/backend/arcade_api/app/api/arcade_route.py`.
+
+### When an arcade is online
+
+An arcade is online when its agent is subscribed to the arcade's Redis channel, because that is exactly the condition for a nudge to reach it. The agent does not report that it is online. The Arcade API asks Redis how many subscribers the channel has, with `PUBSUB NUMSUB`, at the two moments it needs to know:
+
+- when the Session Builder lists the user's arcades, so the user picks one that can start a session;
+- at the top of starting a session, which answers `409` for an arcade with no subscriber.
+
+The agent must subscribe with `SUBSCRIBE` to the exact channel, because Redis does not count a pattern subscription (`PSUBSCRIBE`) for a channel. The agent keeps the connection alive with Redis pings, which reach Redis and not the Arcade API.
+
+Redis learns that a connection is gone only when the connection closes or stops answering. An arcade whose machine lost power can therefore still count as online for a short time. How long that is on Upstash has not been measured. The claim deadline covers that time.
+
+The arcade record keeps `last_seen_at`, the time of the agent's last claim call. It is shown to the user and does not decide whether the arcade is online.
+
+### Claim deadline
+
+A command that becomes released gets a claim deadline, `claim_deadline_at`, a short time ahead (`command_claim_timeout_seconds`, proposed as 30 seconds). An agent that is online claims a released command within a second or two of the nudge. A command still unclaimed at its deadline becomes **expired**, and the agent can no longer claim it. For a session that is starting, an expired command fails the session with the error that the arcade did not answer in time, and the save slot is released.
+
+The start commands, **apply** and **action** have a deadline, because running one of them long after the user asked would be wrong. The end commands (**stop**, **flush**, **unmount**) and **shutdown** have none. They clean up, which is still right whenever the arcade comes back, and an expired clean-up would leave an emulator, an rclone or the environment running with no command left to end it. This split is a proposal and has not been confirmed.
+
+Nothing enforces a deadline on a timer, because no instance of the Arcade API may be running. A deadline is enforced the next time something reads the arcade's commands:
+
+- the web app polling the session while it loads, which is the usual case, a few seconds after the deadline;
+- the Session Builder listing the user's arcades, which clears what an earlier session left behind;
+- the agent's own claim call, so an arcade that comes back late does not start a session the user has given up on.
+
+A claim deadline only limits how long an unclaimed command stays valid. It does nothing for a command the agent has already claimed. An arcade that goes away in the middle of a session is not covered, and is listed under "Open questions".
 
 ### Script contract
 
@@ -320,7 +347,7 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
    4. **configure**: copy the session's config files from `/configs` into the emulator's config folder, where they are local. The files hold the session's emulator configuration and what Gamer fixes for the emulator, which the user cannot change: its controls, the keys of its actions, and its screenshot folder, which points at `/outputs/captures/`.
    5. **stream**: prepare the Punktfunk session, and set up the session's controller mapping and hotkeys on the host's input path and its appearance as a shader pass over the picture.
    6. **launch**: start the emulator and wait for it to exit.
-3. The Arcade API publishes a nudge to the arcade's Redis channel.
+3. The Arcade API publishes a nudge to the arcade's Redis channel. Before any of this it has checked that the arcade is online (see "When an arcade is online"), and the boot command carries a claim deadline in case the arcade went away in between.
 4. The agent runs each command as the queue releases it, forwarding progress markers that the frontend shows as loading stages.
 
 ### During play
@@ -344,6 +371,8 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 
 ## Open questions
 
+- **An arcade that goes away during a session.** Once the agent has claimed a command, nothing notices that the arcade lost power or its network. The session stays "running" or "stopping", its end commands wait without a deadline, and its save slot stays checked out. What ends such a session, and who releases the slot, is not designed. The Saves API's checkout has no expiry either.
+- **Acting on an expired command after a crash.** A command is set to expired first and its session is moved forward second. If the Arcade API stops between the two, the session is not failed. Not designed.
 - **Who launches the emulator.** Gamer's launch script starts the emulator so it can wait for the exit and stop it. Punktfunk's own library launch would place the window on the right display, including a dedicated gamescope on Linux, but then Punktfunk owns the process. The choice decides how the stream and launch commands work.
 - **Window placement with two sessions on Windows or macOS.** Punktfunk does not move windows there, so the launch script would have to move the emulator window onto its session's display.
 - **The host-side input layer.** One piece on the host has to remap the stream's virtual pad and catch hotkeys, on Linux, Windows and macOS. The earlier proof of concept used python-evdev with uinput and xdotool, which are Linux only. Candidates that have not been checked yet: InputPlumber or input-remapper on Linux, AntiMicroX on Linux and Windows, and a small Gamer tool built on SDL, which reads pads on all three. The tool is not chosen.

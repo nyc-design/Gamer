@@ -8,9 +8,9 @@ views {
 
         Backend.ArcadeAPI.SessionRoute -> Database.ArcadeDatabase.CommandQueue 'queue a signed command with dependencies'
         Backend.ArcadeAPI.SessionRoute -> RedisPubSub 'publish nudge'
-        Host.ArcadeAgent <- RedisPubSub 'nudge (the agent also checks on start, on reconnect and every 60 s)'
+        Host.ArcadeAgent <- RedisPubSub 'nudge (the agent also asks for work when it starts and each time it subscribes again, and never on a timer)'
         Host.ArcadeAgent -> Backend.ArcadeAPI.ArcadeRoute 'POST claim'
-        Backend.ArcadeAPI.ArcadeRoute -> Database.ArcadeDatabase.CommandQueue 'move released commands to claimed'
+        Backend.ArcadeAPI.ArcadeRoute -> Database.ArcadeDatabase.CommandQueue 'expire released commands past their claim deadline, move the others to claimed'
         Host.ArcadeAgent <- Backend.ArcadeAPI.ArcadeRoute 'every command this arcade holds claimed, each saying where it runs, and cancellations'
         Host.ArcadeAgent -> Host.Environment.Systemd 'verify Ed25519 signature, expiry and arcade ID, then start the script as a unit named after the command'
         Host.Environment.Systemd -> Host.Environment.Rclone 'uv run --script (example: a cache script)'

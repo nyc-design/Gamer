@@ -57,13 +57,14 @@ views {
 
         Frontend.WebApp.SessionBuilder.SessionLaunch -> Backend.ClientAPI.ArcadeRoute 'launch'
         Backend.ClientAPI.ArcadeRoute -> Backend.ArcadeAPI.SessionRoute 'start session'
+        Backend.ArcadeAPI.SessionRoute -> RedisPubSub 'ask whether the arcade\'s agent is subscribed, and refuse the session if it is not'
         Backend.ArcadeAPI.SessionRoute -> Backend.SavesAPI.SavesRoute 'check out save slot, take lock'
         Backend.ArcadeAPI.SessionRoute -> Database.ArcadeDatabase.CommandQueue 'queue boot, mount, cache, configure, stream, launch' {
             navigateTo flowCommandLoop
         }
         Backend.ArcadeAPI.SessionRoute -> RedisPubSub 'publish nudge'
         Host.ArcadeAgent <- RedisPubSub 'nudge'
-        Host.ArcadeAgent -> Backend.ArcadeAPI.ArcadeRoute 'claim boot'
+        Host.ArcadeAgent -> Backend.ArcadeAPI.ArcadeRoute 'claim boot, before its claim deadline'
         Host.ArcadeAgent -> Host.Environment.Systemd 'boot, run on the machine itself: start the Gamer environment if it is not running and wait until it answers'
         Host.ArcadeAgent -> Backend.ArcadeAPI.ArcadeRoute 'boot result, which releases mount'
         Host.ArcadeAgent <- RedisPubSub 'nudge'
