@@ -72,8 +72,11 @@ class RuntimeSummary(BaseModel):
 
     runtime_id: str
     name: str
+    # What the runtime's sessions run on, which releases are matched against. It is "linux" for a runtime that plays in the Gamer image, whatever its machine runs.
     os: HostOS
     arch: HostArch
+    # The machine's own OS, which is what Runtime Selection shows, e.g. "macos" for a Mac that plays in the Gamer image.
+    host_os: HostOS
     agent_version: str | None = None  # None until the agent has asked for work once
     last_seen_at: datetime | None = None
     is_online: bool  # the agent asked for work within the last two minutes

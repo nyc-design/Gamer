@@ -55,11 +55,11 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
 
     # Ask the Saves API for the save slot, and answer 404 if the user has no such slot or 422 if it is a state slot and the emulator does not support states on this platform
 
-    # Choose the emulator release: the requested version, otherwise for a state slot the version that wrote the slot's current state, otherwise the emulator's `default_version`; answer 422 if that release does not exist or has no package for the runtime's OS and CPU
+    # Choose the emulator release: the requested version, otherwise for a state slot the version that wrote the slot's current state, otherwise the emulator's `default_version`; answer 422 if that release does not exist or has no package for the runtime's `os` and `arch`, which are what its sessions run on and not the machine's own `host_os`
 
     # Compare the emulator's required firmware for the platform with the user's firmware files, and answer 409 naming the missing file names if any required file is absent
 
-    # Find each selected tool and its release the same way as the emulator, and answer 422 if a tool is disabled, does not support this emulator, platform or OS, or its options do not fit its `options_schema`
+    # Find each selected tool and its release the same way as the emulator, and answer 422 if a tool is disabled, does not support this emulator, this platform or the runtime's `os`, or its options do not fit its `options_schema`
 
     # For each of the four configuration kinds (emulator, hotkeys, controller, appearance), take the configuration the request names or otherwise the user's default of that kind from the user's ConfigurationDefaults; answer 404 if a named configuration does not exist for the user, and 422 if the emulator configuration is for another emulator or the controller or appearance configuration does not fit the session's platform
 

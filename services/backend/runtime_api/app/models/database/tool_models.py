@@ -42,6 +42,7 @@ class Tool(MongoDocument):
     # Empty for a tool that the command scripts implement without a package.
     releases: list[Release] = []
     default_version: str | None = None
+    # Matched against a runtime's `os`, which is what its sessions run on, and not against its `host_os`.
     host_os: list[HostOS]
     # Empty means every emulator or every platform.
     emulators: list[str] = []
