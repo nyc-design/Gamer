@@ -224,6 +224,17 @@ The next step is to build `0015` (fork `Runtime` workflow, `renderer_only=true`)
 
 `GAMER_ENCODE_SYNC=1` restores the old behaviour for an A/B comparison. Only after this should the native Windows comparison and the 60 Hz versus 165 Hz test run.
 
+#### First result with `0015` (2026-12-13)
+
+The fork's `Runtime` run 49142973504 built `0015`, published as prerelease `gamer-renderer-r31-g5`. QEMU ran from `winq\r31g5` (`gamer-launch.ps1 -Runtime r31g5 -Tag async1`). The client was the Windows `punktfunk-probe`, not the tablet, for 40 s at HEVC 2400×1504, 165 Hz. Dolphin was not running in this session (`serve.log` reports `dolphin=0`), so the guest showed the Hyprland desktop only.
+
+- QEMU's main thread fell from about 80% to about 31% of a core. The GPU's video engine was 36% busy and its 3D engine 44%.
+- The renderer's 300-frame line reported 1.1–1.9 ms per frame on the renderer thread, a mean MFT time of about 9 ms, and at most one frame in flight. There were no stuck or failed encodes.
+- The probe received 2,069 frames with no mismatches, about 52 fps including start-up. Host-side latency was p50 17.0 ms and p95 27.3 ms, against 35.8 ms p50 before (at 1440p). Encode p50 was 13.5 ms and capture-to-received p50 was 20.1 ms.
+- Punktfunk's steady state was `src_fps` 59–61 with encode-chain medians of 13.3–13.6 ms (p90 about 15 ms). Punktfunk still logged "encode behind cadence" against a 16.5 ms budget.
+
+So `0015` removed the main-loop stall, and the stream now runs at about 60 fps instead of 43. That is still not native at 165 Hz. A 165 fps stream needs about 6 ms per frame, and the native encoder probe managed only 78–80 fps at this size with one frame in flight. The next questions are whether native Windows streaming (Apollo using AMF directly) exceeds that rate, and what holds the guest source at 60 fps. The user has not yet checked this build's picture on the tablet.
+
 ### What it took to get a working Windows stream (2026-12-13)
 
 This is the short list of changes between "nothing works on Windows" and "the user sees Dolphin with scanlines on the tablet". The details are in the sections above.
