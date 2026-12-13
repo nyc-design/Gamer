@@ -126,6 +126,14 @@ Results on the AMD Windows PC, with the same Arch disk under `-snapshot`:
 
 D1 on Windows therefore passes with the Gamer-built runtime and `GAMER_VKR_HIDE_UNIMPORTABLE=1`, pending the user's look at the screenshots.
 
+### Video encode baseline on Windows (2026-12-13)
+
+Without `WINQ_VAAPI`, the guest's `vainfo` lists only `VAProfileNone`, so there is no hardware encode at all. With `WINQ_VAAPI=1`, the runtime advertises H.264 Constrained Baseline, Main and High and HEVC Main and Main10, each as both decode (VLD) and encode (EncSlice), plus VP9 decode. The Venus log line "fill_caps advertised 16 profiles" confirms the source.
+
+The advertised encode does not work. `guest-encode.sh` runs `ffmpeg -c:v h264_vaapi` for 120 frames and produced 0 bytes. The renderer log shows "input enum empty, hand-constructing NV12 type" followed by "SetInputType failed 0xc00d6d77", so WINQ's Media Foundation encoder scaffold fails at setup. That scaffold also reads frames back to the CPU, which Gamer does not allow, so it is not worth fixing.
+
+Next (advisor, gate D3): a standalone Windows probe that encodes 120 frames of H.264 with AMD AMF on a D3D11 device, from NV12 textures made on the GPU, built in the fork's CI. If AMF works, gate D4 joins it to the renderer's video planes through ANGLE's D3D11 interop. Gamer's launcher keeps `WINQ_VAAPI` off until a working backend exists, so the guest never advertises encode that fails.
+
 ### Gate A on WSL (paused)
 
 Script `gateA-run.sh` in the Windows test folder (runs as `gamer`, output in `/home/gamer/gateA/out`). Findings (2026-12-13):
