@@ -23,14 +23,14 @@ def test_service_principal_gets_code_owned_permissions() -> None:
     }
 
     principal = service_principal_from_claims(
-        claims, service=Service.RUNTIME_API, on_behalf_of="user-42"
+        claims, service=Service.ARCADE_API, on_behalf_of="user-42"
     )
 
     assert isinstance(principal, ServicePrincipal)
-    assert principal.service is Service.RUNTIME_API
-    assert principal.service_name == "runtime-api"
+    assert principal.service is Service.ARCADE_API
+    assert principal.service_name == "arcade-api"
     assert principal.on_behalf_of == "user-42"
-    assert principal.permissions == permissions_for(Service.RUNTIME_API)
+    assert principal.permissions == permissions_for(Service.ARCADE_API)
     assert Permission.STORAGE_RESOLVE in principal.permissions
     assert "attacker:chosen" not in principal.permissions
 
@@ -38,7 +38,7 @@ def test_service_principal_gets_code_owned_permissions() -> None:
 def test_principal_permission_helpers() -> None:
     principal = ServicePrincipal(
         subject="svc",
-        service=Service.RUNTIME_API,
+        service=Service.ARCADE_API,
         permissions=frozenset({Permission.STORAGE_RESOLVE}),
     )
 

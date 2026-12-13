@@ -25,11 +25,11 @@ views {
     }
 
     view host of Host {
-        title '2. Runtime Host'
-        description 'The Runtime Agent on the machine, the Gamer environment with the programs inside it, and the routes and services they reach.'
+        title '2. Arcade'
+        description 'The Arcade Agent on the machine, the Gamer environment with the programs inside it, and the routes and services they reach.'
 
         include user, Host.*, Host.Environment.*, RedisPubSub, ObjectStorage
-        include Backend.RuntimeAPI.RuntimeRoute, Backend.RuntimeAPI.WebDAVRoute
+        include Backend.ArcadeAPI.ArcadeRoute, Backend.ArcadeAPI.WebDAVRoute
     }
 
     view data of Database {

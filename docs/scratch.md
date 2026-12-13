@@ -4,7 +4,7 @@ flowchart LR
     A[Games]
     B[Saves]
     C[Emulators]
-    D[Runtime]
+    D[Arcade]
     E[Tools]
     F[Launch Commands]
     G[Plugins]

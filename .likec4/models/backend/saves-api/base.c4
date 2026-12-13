@@ -3,7 +3,7 @@ model {
         api SavesAPI {
             title 'Saves API'
             technology 'Python, FastAPI'
-            description 'Save slots, their versions and checkout locks. Sigil runs here, on the server, so runtime hosts never process saves themselves.'
+            description 'Save slots, their versions and checkout locks. Sigil runs here, on the server, so arcades never process saves themselves.'
         }
     }
 }

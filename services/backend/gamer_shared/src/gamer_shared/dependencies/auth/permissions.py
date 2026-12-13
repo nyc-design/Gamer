@@ -31,8 +31,8 @@ class Permission(StrEnum):
     SAVES_READ = "saves:read"
     SAVES_WRITE = "saves:write"
 
-    RUNTIME_READ = "runtime:read"
-    RUNTIME_WRITE = "runtime:write"
+    ARCADE_READ = "arcade:read"
+    ARCADE_WRITE = "arcade:write"
 
     STORAGE_READ = "storage:read"
     STORAGE_WRITE = "storage:write"
@@ -51,8 +51,8 @@ SERVICE_GRANTS: dict[Service, frozenset[Permission]] = {
             Permission.GAMES_READ,
             Permission.SAVES_READ,
             Permission.SAVES_WRITE,
-            Permission.RUNTIME_READ,
-            Permission.RUNTIME_WRITE,
+            Permission.ARCADE_READ,
+            Permission.ARCADE_WRITE,
         }
     ),
     Service.CREDENTIALS_API: frozenset(),
@@ -61,7 +61,7 @@ SERVICE_GRANTS: dict[Service, frozenset[Permission]] = {
     Service.LIBRARY_API: frozenset({Permission.STORAGE_RESOLVE}),
     Service.ROMM_API: frozenset(),
     # Checks a session's games, checks out and finalizes its save, and gets presigned URLs for the session WebDAV.
-    Service.RUNTIME_API: frozenset(
+    Service.ARCADE_API: frozenset(
         {
             Permission.LIBRARY_READ,
             Permission.SAVES_READ,

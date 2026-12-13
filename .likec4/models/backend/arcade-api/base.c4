@@ -1,0 +1,9 @@
+model {
+    extend Backend {
+        api ArcadeAPI {
+            title 'Arcade API'
+            technology 'Python, FastAPI'
+            description 'Owns arcades, sessions, emulators, tools, configurations and the command queue. It decides everything an arcade does and tells the host through signed Python scripts (see docs/arcade-architecture.md). It also serves each session its WebDAV tree, which rclone mounts on the host. The Session, Emulator, Tools and Configurations routes face the Client API; the Arcade and WebDAV routes face the host.'
+        }
+    }
+}

@@ -271,7 +271,7 @@ async def test_an_unconfigured_service_fails_before_any_request(
     transport: InternalTransport, calls: list[httpx.Request]
 ) -> None:
     with pytest.raises(ConfigurationError):
-        await transport.get(Service.RUNTIME_API, "/internal/sessions")
+        await transport.get(Service.ARCADE_API, "/internal/sessions")
 
     assert calls == []
 

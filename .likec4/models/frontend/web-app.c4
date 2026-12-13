@@ -44,42 +44,42 @@ model {
                     title 'Emulator Selection'
                     description 'Picks the emulator and version that runs the selected games.'
 
-                    -> Backend.ClientAPI.RuntimeRoute 'lists emulators'
+                    -> Backend.ClientAPI.ArcadeRoute 'lists emulators'
                 }
 
-                section RuntimeSelection {
-                    title 'Runtime Selection'
-                    description 'Picks which of the user\'s runtime hosts plays the session.'
+                section ArcadeSelection {
+                    title 'Arcade Selection'
+                    description 'Picks which of the user\'s arcades plays the session.'
 
-                    -> Backend.ClientAPI.RuntimeRoute 'lists runtimes'
+                    -> Backend.ClientAPI.ArcadeRoute 'lists arcades'
                 }
 
                 section ToolsSelection {
                     title 'Tools Selection'
                     description 'Picks the tools that run alongside the emulator.'
 
-                    -> Backend.ClientAPI.RuntimeRoute 'lists tools'
+                    -> Backend.ClientAPI.ArcadeRoute 'lists tools'
                 }
 
                 section ControllerMapping {
                     title 'Controller Mapping'
                     description 'Maps the user\'s controller to the emulator\'s inputs.'
 
-                    -> Backend.ClientAPI.RuntimeRoute 'reads and saves mappings'
+                    -> Backend.ClientAPI.ArcadeRoute 'reads and saves mappings'
                 }
 
                 section SessionConfigurations {
                     title 'Session Configurations'
                     description 'Emulator and session settings, such as resolution and per-game config overrides.'
 
-                    -> Backend.ClientAPI.RuntimeRoute 'reads and saves configurations'
+                    -> Backend.ClientAPI.ArcadeRoute 'reads and saves configurations'
                 }
 
                 section SessionLaunch {
                     title 'Session Launch'
                     description 'Starts the session with the choices above and shows its progress until the stream is ready.'
 
-                    -> Backend.ClientAPI.RuntimeRoute 'starts session, follows progress'
+                    -> Backend.ClientAPI.ArcadeRoute 'starts session, follows progress'
                 }
             }
         }

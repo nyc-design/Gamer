@@ -16,7 +16,7 @@ class StubVerifier:
         self, claims: dict[str, Any] | None = None, *, error: Exception | None = None
     ) -> None:
         self.settings = SharedSettings(
-            ZITADEL_SERVICE_IDENTITIES='{"service-sub": "client-api", "runtime-sub": "runtime-api"}',
+            ZITADEL_SERVICE_IDENTITIES='{"service-sub": "client-api", "arcade-sub": "arcade-api"}',
         )
         self.claims = claims or {}
         self.error = error
@@ -117,7 +117,7 @@ def test_require_permission_authorizes_from_the_code_owned_grants() -> None:
 
 def test_require_permission_rejects_a_service_without_the_grant() -> None:
     app = FastAPI()
-    auth = stub_authorizer({"sub": "runtime-sub"})
+    auth = stub_authorizer({"sub": "arcade-sub"})
 
     @app.get("/internal")
     async def internal(
@@ -229,7 +229,7 @@ def test_require_user_id_refuses_a_principal_that_is_not_a_service() -> None:
 
 def test_require_user_id_still_checks_the_permission() -> None:
     app = FastAPI()
-    auth = stub_authorizer({"sub": "runtime-sub"})
+    auth = stub_authorizer({"sub": "arcade-sub"})
 
     @app.get("/files")
     async def files(

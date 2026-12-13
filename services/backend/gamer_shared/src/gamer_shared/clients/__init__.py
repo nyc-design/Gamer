@@ -6,7 +6,7 @@ service's OpenAPI schema by ``services/backend/scripts/generate_clients.py``.
 A client takes the caller's
 ``InternalTransport``; each service builds the ones it needs on its own runtime::
 
-    class RuntimeApiRuntime(ServiceRuntime):
+    class ArcadeRuntime(ServiceRuntime):
         @cached_property
         def library_client(self) -> LibraryClient:
             return LibraryClient(self.internal_transport)

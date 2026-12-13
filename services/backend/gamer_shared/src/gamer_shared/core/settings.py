@@ -77,7 +77,7 @@ class SharedSettings(BaseSettings):
 
     # Immutable ZITADEL service subject -> logical Gamer service. The JSON
     # values must be members of authorization.permissions.Service, for example:
-    # {"248163...": "client-api", "839201...": "runtime-api"}
+    # {"248163...": "client-api", "839201...": "arcade-api"}
     zitadel_service_identities_raw: str | None = Field(
         default=None, alias="ZITADEL_SERVICE_IDENTITIES"
     )
@@ -131,6 +131,7 @@ class SharedSettings(BaseSettings):
     )
 
     # Internal service URLs
+    arcade_api_url: AnyHttpUrl | None = Field(default=None, alias="ARCADE_API_URL")
     client_api_url: AnyHttpUrl | None = Field(default=None, alias="CLIENT_API_URL")
     credentials_api_url: AnyHttpUrl | None = Field(
         default=None, alias="CREDENTIALS_API_URL"
@@ -138,7 +139,6 @@ class SharedSettings(BaseSettings):
     games_api_url: AnyHttpUrl | None = Field(default=None, alias="GAMES_API_URL")
     library_api_url: AnyHttpUrl | None = Field(default=None, alias="LIBRARY_API_URL")
     romm_api_url: AnyHttpUrl | None = Field(default=None, alias="ROMM_API_URL")
-    runtime_api_url: AnyHttpUrl | None = Field(default=None, alias="RUNTIME_API_URL")
     saves_api_url: AnyHttpUrl | None = Field(default=None, alias="SAVES_API_URL")
     storage_api_url: AnyHttpUrl | None = Field(default=None, alias="STORAGE_API_URL")
     internal_http_timeout_seconds: float = Field(
@@ -296,12 +296,12 @@ class SharedSettings(BaseSettings):
         normalized = service_name.replace("_", "-").lower()
 
         urls = {
+            "arcade-api": self.arcade_api_url,
             "client-api": self.client_api_url,
             "credentials-api": self.credentials_api_url,
             "games-api": self.games_api_url,
             "library-api": self.library_api_url,
             "romm-api": self.romm_api_url,
-            "runtime-api": self.runtime_api_url,
             "saves-api": self.saves_api_url,
             "storage-api": self.storage_api_url,
         }

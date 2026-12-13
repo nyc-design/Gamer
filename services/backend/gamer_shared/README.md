@@ -12,15 +12,15 @@ Everything except `contracts/` was ported on 2026-12-13 from WatchParty-Link's `
 
 Not ported, because they describe WatchParty's own APIs: its contracts modules, its generated clients, and `CachedCredentialsClient`, which wraps the generated Credentials client. Gamer's Credentials API has no contracts yet.
 
-No Gamer service uses the ported code yet. Three things need a decision before one does:
+No Gamer service uses the ported code yet. Three differences from the Arcade API were decided on 2026-12-13:
 
-- `MongoCollection` writes a model's `model_dump()` and never reads MongoDB's `_id` back, so a model carries its own ID under a unique index. The Runtime API's `MongoDocument` instead maps `id` to `_id`.
-- `scripts/generate_clients.py` fails on the Runtime API as it stands. It requires every response model of a service to be in that service's contracts module, and the Runtime Route's contracts live in the Runtime API, because its only caller is the Runtime Agent.
-- A service's shared infrastructure object is called `runtime` (`ServiceRuntime`). In Gamer a runtime is also a machine that plays games, so the Runtime API has two meanings for the word.
+- A service's shared infrastructure object keeps the name `runtime` (`ServiceRuntime`). A machine that plays games is called an arcade everywhere in Gamer, so the word runtime has one meaning.
+- `MongoCollection` writes a model's `model_dump()` and never reads MongoDB's `_id` back, so a model carries its own ID under a unique index. Gamer follows this. The Arcade API's `MongoDocument` still maps `id` to `_id` and is to be changed.
+- `scripts/generate_clients.py` requires every response model of a service to be in that service's contracts module. The Arcade Route's contracts stay in the Arcade API, because the route's only caller is the Arcade Agent, which is written in Rust and cannot use a Python client. The script is to skip those routes, and until then it fails on the Arcade API.
 
 ## Contracts
 
-`src/gamer_shared/contracts/runtime_contracts.py` holds what the Runtime API's Session Route takes and returns. A route belongs here only when another Gamer API calls it. Each contracts module starts with a list of every method and path and its result.
+`src/gamer_shared/contracts/arcade_contracts.py` holds what the Arcade API's Session Route takes and returns. A route belongs here only when another Gamer API calls it. Each contracts module starts with a list of every method and path and its result.
 
 The sections below are the ported package's own documentation. Their examples name a `storage_api` and a `library_api`, which Gamer also has, but the routes and models in the examples are illustrations and not Gamer's.
 
@@ -403,8 +403,8 @@ docker run --rm -d -p 127.0.0.1:27017:27017 mongo:8
 
 Service-to-service calls have two halves, one module per service each, named for the service that owns the endpoints:
 
-- `gamer_shared.contracts.runtime_contracts` holds the request and response models. The Runtime API types its routes with them. No network code, no database models.
-- `gamer_shared.clients.runtime_client` will hold `RuntimeClient`, which makes the calls through `InternalTransport` and returns those models. No client has been generated yet.
+- `gamer_shared.contracts.arcade_contracts` holds the request and response models. The Arcade API types its routes with them. No network code, no database models.
+- `gamer_shared.clients.arcade_client` will hold `ArcadeClient`, which makes the calls through `InternalTransport` and returns those models. No client has been generated yet.
 
 A service builds only the clients it uses, on its own runtime:
 
@@ -412,14 +412,14 @@ A service builds only the clients it uses, on its own runtime:
 # client_api/app/core/runtime.py
 class ClientRuntime(ServiceRuntime):
     @cached_property
-    def runtime_client(self) -> RuntimeClient:
-        return RuntimeClient(self.internal_transport)
+    def arcade_client(self) -> ArcadeClient:
+        return ArcadeClient(self.internal_transport)
 
 
 runtime = ClientRuntime(settings)
 
 # anywhere in client-api
-session = await runtime.runtime_client.get_session(session_id, on_behalf_of=user_id)
+session = await runtime.arcade_client.get_session(session_id, on_behalf_of=user_id)
 ```
 
 Clients are generated, never edited. A service declares a route with models from its contracts module; the client gets one method per route, named after the route function and taking its parameters. A route that paginates also gets `<name>_all_pages`, built on `InternalTransport.get_all_pages`. After adding or changing a route, from the repo root:
@@ -430,7 +430,7 @@ uv run python services/backend/scripts/generate_clients.py
 
 The same script with `--check` fails when a client no longer matches its service. The contracts stay hand-written: a route answering with a model that is not in its contracts module fails generation. The generated files are excluded from `ruff format`, because the script compares each file with what it would write.
 
-Until the Library API and the Saves API have routes and contracts, the Runtime API calls them through hand-written stubs in `runtime_api/app/services/clients/`. Those stubs are deleted when the generated clients exist.
+Until the Library API and the Saves API have routes and contracts, the Arcade API calls them through hand-written stubs in `arcade_api/app/services/clients/`. Those stubs are deleted when the generated clients exist.
 
 ## Caching
 

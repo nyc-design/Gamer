@@ -1,0 +1,13 @@
+model {
+    extend Backend.ClientAPI {
+        route ArcadeRoute {
+            title 'Arcade Route'
+            description 'Serves the Session Builder steps from Emulator Selection to Session Launch. It lists the user\'s arcades and starts and manages sessions through the Arcade API Session Route, lists emulators through the Emulator Route, lists tools through the Tools Route, and reads and saves controller mappings and session configurations through the Configurations Route. This is the client-facing side of arcades; the Arcade API Arcade Route is the agent-facing side.'
+
+            -> Backend.ArcadeAPI.SessionRoute 'lists arcades, starts and manages sessions'
+            -> Backend.ArcadeAPI.EmulatorRoute 'lists emulators'
+            -> Backend.ArcadeAPI.ToolsRoute 'lists tools'
+            -> Backend.ArcadeAPI.ConfigurationsRoute 'reads and saves mappings and configurations'
+        }
+    }
+}

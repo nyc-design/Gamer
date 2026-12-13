@@ -10,7 +10,7 @@ resolution-markers = [
 [manifest]
 members = [
     "gamer",
-    "gamer-runtime-api",
+    "gamer-arcade-api",
     "gamer-shared",
 ]
 
@@ -437,9 +437,9 @@ dev = [
 ]
 
 [[package]]
-name = "gamer-runtime-api"
+name = "gamer-arcade-api"
 version = "0.1.0"
-source = { virtual = "services/backend/runtime_api" }
+source = { virtual = "services/backend/arcade_api" }
 dependencies = [
     { name = "fastapi" },
     { name = "gamer-shared" },

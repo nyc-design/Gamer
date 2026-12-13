@@ -1,16 +1,16 @@
 # Gamer
 
-Gamer plays emulated and PC games on the user's own machines or on cloud GPU VMs, and streams them to the user. The user builds a session in the web app. The backend then tells a Runtime Agent on the chosen host to mount the session's files, launch the emulator and stream it with Punktfunk.
+Gamer plays emulated and PC games on the user's own machines or on cloud GPU VMs, and streams them to the user. The user builds a session in the web app. The backend then tells an Arcade Agent on the chosen host to mount the session's files, launch the emulator and stream it with Punktfunk.
 
-Nothing is implemented yet. The project is in the design phase: user flows, then the LikeC4 model, then database models, endpoints and contracts. The Runtime API is first: its Runtime Route and Session Route are stubbed with outlines (`services/backend/runtime_api/README.md`).
+Nothing is implemented yet. The project is in the design phase: user flows, then the LikeC4 model, then database models, endpoints and contracts. The Arcade API is first: its Arcade Route and Session Route are stubbed with outlines (`services/backend/arcade_api/README.md`).
 
 ## Where things are
 
 - `docs/user-flows.md`: the user flows in Mermaid. The LikeC4 model follows them.
-- `docs/runtime-architecture.md`: the runtime design (Runtime Agent, session WebDAV, signed command scripts, saves). Research behind it: `docs/research/`.
+- `docs/arcade-architecture.md`: the arcade design (Arcade Agent, session WebDAV, signed command scripts, saves). Research behind it: `docs/research/`.
 - `docs/gamer-tree.md`: the planned file tree. `services/` is scaffolded to service level from it, one README per service.
 - `.likec4/`: the canonical architecture model, at route level so far. `specs/` holds element kinds, `models/<system>/` has one folder per API with one route per file, and `views/` holds structure, per-API and `flows/` views. Validate with `likec4 validate --json .likec4`. Descriptions are single-quoted strings, so an apostrophe such as "tool's" ends the string early and causes parse errors.
-- `services/backend/<api>/app/models/database_models.py`: Pydantic database models (MongoDB documents), mirrored by collections in `.likec4/models/database/`. The Runtime API splits them by area into `app/models/database/<area>_models.py`.
+- `services/backend/<api>/app/models/database_models.py`: Pydantic database models (MongoDB documents), mirrored by collections in `.likec4/models/database/`. The Arcade API splits them by area into `app/models/database/<area>_models.py`.
 
 ## Conventions
 
@@ -18,9 +18,9 @@ Nothing is implemented yet. The project is in the design phase: user flows, then
 - Python services use FastAPI, Pydantic and uv; run `uvx ruff check` and `uvx ruff format --check` on Python changes.
 - Keep `docs/`, the LikeC4 model and the database models in step when one of them changes.
 - The repository root is a uv workspace (`uv sync --all-packages`); a new service is added to `members` and to `[tool.ruff] src` in the root `pyproject.toml`, and runs its tests with `uv run pytest` from its own folder.
-- A service follows WatchParty-Link's layout (`app/api/<name>_route.py`, `app/core/`, `app/models/`, `app/services/`, `tests/test_routes.py`), and the contracts of a route that another Gamer API calls live in `services/backend/gamer_shared/src/gamer_shared/contracts/<api>_contracts.py`. Contracts of a route that only an outside caller uses, such as the Runtime Route for the Rust agent, stay in the service under `app/models/contracts/`.
+- A service follows WatchParty-Link's layout (`app/api/<name>_route.py`, `app/core/`, `app/models/`, `app/services/`, `tests/test_routes.py`), and the contracts of a route that another Gamer API calls live in `services/backend/gamer_shared/src/gamer_shared/contracts/<api>_contracts.py`. Contracts of a route that only an outside caller uses, such as the Arcade Route for the Rust agent, stay in the service under `app/models/contracts/`.
 - Each endpoint carries one stage marker comment above its decorators (`# STUB:`, `# OUTLINED:`, `# IMPLEMENTED:`, `# REVIEWED:` plus the function name). Only the user moves a function to OUTLINED or REVIEWED.
 - A step comment names the function it calls in backticks, such as `publish_nudge`, and that function is stubbed under `app/services/<area>/`. A helper returns data or a reason, and the route decides the HTTP status.
 - `.gitignore` ignores every folder named `games/`, `saves/` or `roms/`, at any depth, so do not give a source folder one of those names.
-- Clients for Gamer's own APIs are generated into `gamer_shared/clients/` by `services/backend/scripts/generate_clients.py` and are never written by hand. The files in `runtime_api/app/services/clients/` are temporary stand-ins for APIs that have no routes yet.
+- Clients for Gamer's own APIs are generated into `gamer_shared/clients/` by `services/backend/scripts/generate_clients.py` and are never written by hand. The files in `arcade_api/app/services/clients/` are temporary stand-ins for APIs that have no routes yet.
 - `services/backend/gamer_shared` is a port of WatchParty-Link's `watchparty_shared` (settings, cache, auth, transports, middleware, MongoDB, pagination). Keep it close to that package; its README lists what the port changed and what is still undecided. Its tests run with `uv run pytest` from its own folder.
