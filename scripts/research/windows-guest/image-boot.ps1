@@ -5,8 +5,8 @@
 # Stop the guest with:  ssh -p 2224 -i vmkey root@127.0.0.1 poweroff
 param([string]$ImageDir = "$PSScriptRoot\img1", [string]$Runtime = 'r31g5', [string]$Tag = 'image',
   [string]$BindIp = '', [string]$Memory = '6G', [int]$Cpus = 8,
-  # egl-headless runs without a window; sdl,gl=on shows the guest's screen for debugging.
-  [string]$Display = 'egl-headless')
+  # -ShowWindow keeps QEMU's window on screen for debugging.
+  [switch]$ShowWindow)
 $root = $PSScriptRoot
 $bin = "$root\$Runtime\rt\bin"
 $env:PATH = "$bin;$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\OpenSSH"
@@ -26,11 +26,21 @@ $qemuArgs = @('-machine','q35,accel=whpx','-cpu','host','-m',$Memory,'-smp',"$Cp
   '-kernel',"$ImageDir\vmlinuz",'-initrd',"$ImageDir\initramfs.img",
   '-append',('"root=/dev/vda rw net.ifnames=0 console=tty0 console=ttyS0 loglevel=6 systemd.set_credential_binary=ssh.authorized_keys.root:' + $key + '"'),
   '-drive',"file=$ImageDir\overlay.qcow2,format=qcow2,if=virtio",
-  '-device','virtio-vga-gl,blob=on,hostmem=4G,venus=on','-display',$Display,
+  '-device','virtio-vga-gl,blob=on,hostmem=4G,venus=on','-display','sdl,gl=on',
   '-usb','-device','usb-tablet','-device','virtio-net-pci,netdev=net0',
   '-netdev',"user,id=net0,hostfwd=tcp:127.0.0.1:2224-:22,hostfwd=udp:${BindIp}:9777-:9777",'-no-reboot',
   '-serial',"file:$root\serial-$Tag.log",'-D',"$root\qemu-$Tag.log")
 $q = Start-Process -FilePath "$bin\qemu-system-x86_64.exe" -ArgumentList $qemuArgs -WorkingDirectory $bin -PassThru
+# This runtime's QEMU has no working windowless display (egl-headless exits at start), so the
+# SDL window that provides the GL context is hidden as soon as it appears.
+if (-not $ShowWindow) {
+  Add-Type -Namespace Gamer -Name Window -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command);'
+  for ($i = 0; $i -lt 100 -and -not $q.HasExited; $i++) {
+    $q.Refresh()
+    if ($q.MainWindowHandle -ne [IntPtr]::Zero) { [Gamer.Window]::ShowWindow($q.MainWindowHandle, 0) | Out-Null; break }
+    Start-Sleep -Milliseconds 100
+  }
+}
 "QEMU started (pid $($q.Id)); waiting for the guest"
 $ssh = @('-p','2224','-i',"$root\vmkey",'-o','StrictHostKeyChecking=no','-o','UserKnownHostsFile=NUL','-o','ConnectTimeout=5','-o','BatchMode=yes','-o','LogLevel=ERROR','root@127.0.0.1')
 for ($i = 0; $i -lt 40 -and -not $q.HasExited; $i++) {
