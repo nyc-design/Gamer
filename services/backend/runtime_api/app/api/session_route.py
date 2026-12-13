@@ -47,31 +47,31 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
     `body` holds what the Session Builder collected. `user_id` is the acting user, who must own the runtime and the save slot.
     """
 
-    # Find the runtime named in the request among the acting user's runtimes, answer 404 if there is none, and answer 409 if its agent has not asked for work in the last two minutes, because an offline runtime would leave the session waiting forever
+    # Find the runtime named in the request among the acting user's runtimes, answer 404 if there is none, and answer 409 if `is_runtime_online` says its agent has not asked for work in the last two minutes, because an offline runtime would leave the session waiting forever
 
-    # Ask the Library API for the requested games, answer 404 if the user does not have one of them, and answer 422 if they are not all on one platform, which becomes the session's platform
+    # Ask the Library API for the requested games with `get_games`, answer 404 if the user does not have one of them, and answer 422 if they are not all on one platform, which becomes the session's platform
 
-    # Find the emulator, answer 404 if there is none, and answer 422 if it is disabled or does not support the session's platform
+    # Find the emulator, answer 404 if there is none, and answer 422 if it is disabled or `find_platform_support` finds that it does not support the session's platform
 
-    # Ask the Saves API for the save slot, and answer 404 if the user has no such slot or 422 if it is a state slot and the emulator does not support states on this platform
+    # Ask the Saves API for the save slot with `get_save_slot`, and answer 404 if the user has no such slot or 422 if it is a state slot and the emulator does not support states on this platform
 
-    # Choose the emulator release: the requested version, otherwise for a state slot the version that wrote the slot's current state, otherwise the emulator's `default_version`; answer 422 if that release does not exist or has no package for the runtime's `os` and `arch`, which are what its sessions run on and not the machine's own `host_os`
+    # Choose the emulator release: the requested version, otherwise for a state slot the version that wrote the slot's current state, otherwise the emulator's `default_version`; answer 422 if `find_release` finds no release of that version or `find_package` finds no package in it for the runtime's `os` and `arch`, which are what its sessions run on and not the machine's own `host_os`
 
-    # Compare the emulator's required firmware for the platform with the user's firmware files, and answer 409 naming the missing file names if any required file is absent
+    # Compare the emulator's required firmware for the platform with the user's firmware files with `find_missing_firmware`, and answer 409 naming the missing file names if any required file is absent
 
-    # Find each selected tool and its release the same way as the emulator, and answer 422 if a tool is disabled, does not support this emulator, this platform or the runtime's `os`, or its options do not fit its `options_schema`
+    # Find each selected tool, answer 404 if there is none, and answer 422 with the reason `check_tool_selection` gives when the tool is disabled, does not support this emulator, this platform or the runtime's `os`, its options do not fit its `options_schema`, or its chosen release does not exist or has no package for the runtime's `os` and `arch`
 
-    # For each of the four configuration kinds (emulator, hotkeys, controller, appearance), take the configuration the request names or otherwise the user's default of that kind from the user's ConfigurationDefaults; answer 404 if a named configuration does not exist for the user, and 422 if the emulator configuration is for another emulator or the controller or appearance configuration does not fit the session's platform
+    # For each of the four configuration kinds (emulator, hotkeys, controller, appearance), take the configuration the request names or otherwise, through `fill_configuration_defaults`, the user's default of that kind from the user's ConfigurationDefaults; answer 404 if a named configuration does not exist for the user, and 422 with the reason `check_session_configuration` gives when the emulator configuration is for another emulator or the controller or appearance configuration does not fit the session's platform
 
-    # Check out the save slot for this session through the Saves API, which locks the slot, and answer 409 if another session already holds it
+    # Check out the save slot for this session through the Saves API with `check_out_save_slot`, which locks the slot, and answer 409 if another session already holds it
 
-    # Store the Session record with the choices above and the status "starting", in one database transaction that also writes the runtime record and looks for an unfinished "shutdown" command of the runtime, so `queue_shutdown_if_idle` cannot queue a shutdown in between; if this or any later step fails, release the save checkout through the Saves API before answering with the error, so the slot is not left locked
+    # Store the Session record with the choices above and the status "starting" through `store_new_session`, in one database transaction that also writes the runtime record and looks for an unfinished "shutdown" command of the runtime, so `queue_shutdown_if_idle` cannot queue a shutdown in between; if this or any later step fails, release the save checkout through the Saves API with `release_save_checkout` before answering with the error, so the slot is not left locked
 
-    # Queue the six start commands for the runtime, each with its script and the session's values written into it: boot is "released", unless a "shutdown" command of this runtime has not reached a final status yet, in which case boot waits for that shutdown to end; mount waits for boot, cache and configure wait for mount, stream waits for mount, and launch waits for cache, configure and stream; boot starts the Gamer environment that the runtime's sessions share only if it is not already running, so a second session on the runtime passes it at once; configure writes the emulator configuration and Gamer's fixed controls, action keys and screenshot folder into the emulator's config, and stream sets up the controller mapping, the hotkeys and the appearance shader pass on the host
+    # Queue the six start commands for the runtime with `queue_start_commands`, each with its script and the session's values written into it: boot is "released", unless a "shutdown" command of this runtime has not reached a final status yet, in which case boot waits for that shutdown to end; mount waits for boot, cache and configure wait for mount, stream waits for mount, and launch waits for cache, configure and stream; boot starts the Gamer environment that the runtime's sessions share only if it is not already running, so a second session on the runtime passes it at once; configure writes the emulator configuration and Gamer's fixed controls, action keys and screenshot folder into the emulator's config, and stream sets up the controller mapping, the hotkeys and the appearance shader pass on the host
 
-    # Publish a nudge on the runtime's Redis channel so the agent claims the boot command now
+    # Publish a nudge on the runtime's Redis channel with `publish_nudge` so the agent claims the boot command now
 
-    # Return the session with one stage per queued command
+    # Return the session with one stage per queued command, built by `build_session_details`
 
     raise HTTPException(status_code=501, detail="Not implemented")
 
