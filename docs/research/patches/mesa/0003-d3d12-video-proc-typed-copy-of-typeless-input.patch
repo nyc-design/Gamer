@@ -1,0 +1,166 @@
+diff --git a/src/gallium/drivers/d3d12/d3d12_video_proc.cpp b/src/gallium/drivers/d3d12/d3d12_video_proc.cpp
+index 353e32e..32b13fa 100644
+--- a/src/gallium/drivers/d3d12/d3d12_video_proc.cpp
++++ b/src/gallium/drivers/d3d12/d3d12_video_proc.cpp
+@@ -30,6 +30,8 @@
+ #include "d3d12_video_buffer.h"
+ #include "d3d12_format.h"
+ #include "d3d12_interop_public.h"
++#include "util/box.h"
++#include "util/u_inlines.h"
+ 
+ static struct d3d12_resource *
+ d3d12_video_processor_get_resource(struct pipe_video_buffer *buf, UINT *subresource)
+@@ -45,6 +47,62 @@ d3d12_video_processor_get_resource(struct pipe_video_buffer *buf, UINT *subresou
+     return d3d12_resource(resources[0]);
+ }
+ 
++/* Returns a typed texture holding a GPU copy of typeless_input, for use as video processor input.
++ * Video processors reject TYPELESS formats, and textures shared through GBM are TYPELESS when the
++ * device lacks relaxed format casting. The copy is submitted on the gallium context, and
++ * d3d12_video_processor_flush makes the video queue wait on its fence (m_TypedCopyFence).
++ * Returns NULL when the typed texture cannot be created. */
++static struct d3d12_resource *
++d3d12_video_processor_get_typed_input_copy(struct d3d12_video_processor *pD3D12Proc,
++                                           struct d3d12_resource *typeless_input)
++{
++    struct pipe_resource *input = &typeless_input->base.b;
++    size_t slot = pD3D12Proc->m_fenceValue % D3D12_VIDEO_PROC_TYPED_COPY_DEPTH;
++    /* An earlier frame that read this slot must finish before the copy overwrites it. The current
++     * frame (several inputs, or a retry after a failed frame) has not been submitted, so skip it. */
++    uint64_t last_reader = pD3D12Proc->m_TypedInputCopyFenceValues[slot];
++    if (last_reader < pD3D12Proc->m_fenceValue)
++        d3d12_video_processor_ensure_fence_finished(&pD3D12Proc->base, last_reader, OS_TIMEOUT_INFINITE);
++    pD3D12Proc->m_TypedInputCopyFenceValues[slot] = pD3D12Proc->m_fenceValue;
++
++    auto &slot_copies = pD3D12Proc->m_TypedInputCopies[slot];
++    size_t input_index = pD3D12Proc->m_ProcessInputs.size();
++    if (slot_copies.size() <= input_index)
++        slot_copies.resize(input_index + 1, nullptr);
++
++    struct pipe_resource *&typed_copy = slot_copies[input_index];
++    if (typed_copy && (typed_copy->width0 != input->width0 || typed_copy->height0 != input->height0 ||
++                       typed_copy->format != input->format))
++        pipe_resource_reference(&typed_copy, NULL);
++
++    if (!typed_copy) {
++        struct pipe_resource templ = {};
++        templ.target = PIPE_TEXTURE_2D;
++        templ.format = input->format;
++        templ.width0 = input->width0;
++        templ.height0 = input->height0;
++        templ.depth0 = 1;
++        templ.array_size = 1;
++        templ.usage = PIPE_USAGE_DEFAULT;
++        /* PIPE_BIND_CUSTOM keeps the DXGI format typed in d3d12_resource init_texture. */
++        templ.bind = PIPE_BIND_SAMPLER_VIEW | PIPE_BIND_CUSTOM;
++        typed_copy = pD3D12Proc->m_pD3D12Screen->base.resource_create(&pD3D12Proc->m_pD3D12Screen->base, &templ);
++        if (!typed_copy)
++            return NULL;
++    }
++
++    struct pipe_box box;
++    u_box_2d(0, 0, input->width0, input->height0, &box);
++    struct pipe_context *context = pD3D12Proc->base.context;
++    context->resource_copy_region(context, typed_copy, 0, 0, 0, 0, input, 0, &box);
++    /* The video barriers assume COMMON; flush_resource transitions the copy back to it. */
++    context->flush_resource(context, typed_copy);
++    /* Waiting on this fence explicitly is required: relying on the context flush inside
++     * d3d12_video_processor_flush let the video queue read the copy before it landed (tested on WSL). */
++    context->flush(context, &pD3D12Proc->m_TypedCopyFence, PIPE_FLUSH_ASYNC);
++    return d3d12_resource(typed_copy);
++}
++
+ void
+ d3d12_video_processor_begin_frame(struct pipe_video_codec * codec,
+                                 struct pipe_video_buffer *target,
+@@ -166,7 +224,11 @@ d3d12_video_processor_end_frame(struct pipe_video_codec * codec,
+         {
+             debug_printf("[d3d12_video_processor] d3d12_video_processor_end_frame - Failure when "
+                       " trying to re-create the ID3D12VideoProcessor for current batch streams configuration\n");
+-            assert(false);
++            /* Recording ProcessFrames1 without a processor crashes the D3D12 runtime, so fail the frame. */
++            pD3D12Proc->m_spCommandList->Close();
++            pD3D12Proc->m_ProcessInputs.clear();
++            pD3D12Proc->m_InputBuffers.clear();
++            return 1;
+         }      
+     }
+ 
+@@ -220,6 +282,14 @@ d3d12_video_processor_process_frame(struct pipe_video_codec *codec,
+ 
+     ID3D12Resource *pSrcD3D12Res = d3d12_resource_resource(pInputResource);
+ 
++    if (d3d12_get_pipe_format(GetDesc(pSrcD3D12Res).Format) == PIPE_FORMAT_NONE) {
++        pInputResource = d3d12_video_processor_get_typed_input_copy(pD3D12Proc, pInputResource);
++        if (!pInputResource)
++            return 1;
++        pSrcD3D12Res = d3d12_resource_resource(pInputResource);
++        srcSubresource = 0;
++    }
++
+     // y0 = top
+     // x0 = left
+     // x1 = right
+@@ -333,6 +403,12 @@ d3d12_video_processor_destroy(struct pipe_video_codec * codec)
+       }
+    }
+ 
++    for (auto &slot_copies : pD3D12Proc->m_TypedInputCopies)
++        for (auto &typed_copy : slot_copies)
++            pipe_resource_reference(&typed_copy, NULL);
++    pD3D12Proc->m_pD3D12Screen->base.fence_reference(&pD3D12Proc->m_pD3D12Screen->base,
++                                                     &pD3D12Proc->m_TypedCopyFence, NULL);
++
+     // Call dtor to make ComPtr work
+     delete pD3D12Proc;
+ }
+@@ -398,6 +474,13 @@ d3d12_video_processor_flush(struct pipe_video_codec * codec)
+         if (input_surface_fence)
+            d3d12_fence_wait_impl(input_surface_fence, pD3D12Proc->m_spCommandQueue.Get(), pD3D12Proc->input_surface_fence_value);
+ 
++        if (pD3D12Proc->m_TypedCopyFence) {
++           struct d3d12_fence *typed_copy_fence = d3d12_fence(pD3D12Proc->m_TypedCopyFence);
++           pD3D12Proc->m_spCommandQueue->Wait(typed_copy_fence->cmdqueue_fence, typed_copy_fence->value);
++           pD3D12Proc->m_pD3D12Screen->base.fence_reference(&pD3D12Proc->m_pD3D12Screen->base,
++                                                            &pD3D12Proc->m_TypedCopyFence, NULL);
++        }
++
+         // Wait on residency fence for this frame to ensure all resources used in video processing are resident
+         pD3D12Proc->m_spCommandQueue->Wait(pD3D12Proc->m_spResidencyFence.Get(), pD3D12Proc->m_ResidencyFenceValue);
+ 
+@@ -445,6 +528,8 @@ d3d12_video_processor_create(struct pipe_context *context, const struct pipe_vid
+    struct d3d12_video_processor *pD3D12Proc = new d3d12_video_processor;
+ 
+    pD3D12Proc->m_PendingFences.resize(D3D12_VIDEO_PROC_ASYNC_DEPTH);
++   pD3D12Proc->m_TypedInputCopies.resize(D3D12_VIDEO_PROC_TYPED_COPY_DEPTH);
++   pD3D12Proc->m_TypedInputCopyFenceValues.resize(D3D12_VIDEO_PROC_TYPED_COPY_DEPTH, 0);
+    pD3D12Proc->base = *codec;
+ 
+    pD3D12Proc->base.context = context;
+diff --git a/src/gallium/drivers/d3d12/d3d12_video_proc.h b/src/gallium/drivers/d3d12/d3d12_video_proc.h
+index 98851e7..7a65c7d 100644
+--- a/src/gallium/drivers/d3d12/d3d12_video_proc.h
++++ b/src/gallium/drivers/d3d12/d3d12_video_proc.h
+@@ -128,6 +128,12 @@ struct d3d12_video_processor
+    struct d3d12_fence* input_surface_fence = NULL;
+    uint64_t input_surface_fence_value;
+    std::vector<D3D12_RESOURCE_BARRIER> m_barrierTransitionsScratch;
++   // Typed GPU copies of TYPELESS inputs, indexed by ring slot, then by input stream.
++   std::vector<std::vector<struct pipe_resource *>> m_TypedInputCopies;
++   // m_fenceValue of the frame that last read each ring slot of m_TypedInputCopies.
++   std::vector<uint64_t> m_TypedInputCopyFenceValues;
++   // Fence of the last submitted typed copy; the video queue waits on it before processing.
++   struct pipe_fence_handle *m_TypedCopyFence = NULL;
+    std::vector<DXGI_FORMAT> m_inputFormatsScratch;
+ };
+ 
+@@ -162,6 +168,8 @@ int d3d12_video_processor_fence_wait(struct pipe_video_codec *codec,
+ 
+ // We need enough to so next item in pipeline doesn't ask for a fence value we lost
+ const uint64_t D3D12_VIDEO_PROC_ASYNC_DEPTH = 36;
++// Ring size for typed copies of TYPELESS inputs; each slot holds one full-size texture per input.
++const uint64_t D3D12_VIDEO_PROC_TYPED_COPY_DEPTH = 4;
+ 
+ ///
+ /// d3d12_video_processor functions ends

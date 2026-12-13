@@ -52,9 +52,28 @@ The probes are `dmabuf_probe.c` and `share_probe.c` in the Windows test folder. 
 - VA-API accepts the same fd through `vaCreateSurfaces` with `DRM_PRIME_2`, which is the call Punktfunk uses.
 - `vaExportSurfaceHandle` fails. Punktfunk does not need VA export.
 - The d3d12 VA driver offers CBR and packed sequence, picture and slice headers for H.264 High and HEVC Main, so Punktfunk's encoder requirements are met.
-- VPP, which Punktfunk uses to convert RGB to NV12, works on native VA surfaces, and `ffmpeg` with `scale_vaapi` converts and encodes. But VPP from the **imported** GBM buffer segfaults inside `vaEndPicture`, in WSL's D3D12 runtime `/usr/lib/wsl/lib/libd3d12core.so` (dated October 2023, shipped with WSL 2.4.13). Whether our import parameters, Mesa, or that runtime is at fault is not yet known.
+- VPP, which Punktfunk uses to convert RGB to NV12, works on native VA surfaces, and `ffmpeg` with `scale_vaapi` converts and encodes. But VPP from the **imported** GBM buffer segfaults inside `vaEndPicture`, in WSL's D3D12 runtime `/usr/lib/wsl/lib/libd3d12core.so` (dated October 2023, shipped with WSL 2.4.13). The cause is in Mesa and is explained below.
 
-The crash also happens when GL never touches the buffer, and with both XRGB and ARGB formats [tested]. GBM refuses linear buffers [tested]. The leading cause, from reading Mesa [source]: Mesa's d3d12 driver gives ordinary render-target textures the unordered-access flag and a TYPELESS format (`d3d12_resource.cpp`, around line 307). Its own comment there says TYPELESS formats are not valid video-processor input. The VA frontend avoids this only for its own surfaces, by passing `PIPE_BIND_CUSTOM`. The import check accepts the TYPELESS format, so the video processor is asked to read B8G8R8A8_TYPELESS. Processor creation then fails behind an `assert` that release builds compile out, and `ProcessFrames1` runs with no processor. A debug build of Mesa 26.3.2 confirmed this [tested]. The imported input arrives as DXGI format 90 (`B8G8R8A8_TYPELESS`), the driver reports no video-processing support for it, `CreateVideoProcessor` returns `E_INVALIDARG`, and the debug build stops at the `assert` in `d3d12_video_proc.cpp:169`. Mesa only makes the format TYPELESS when the device lacks `RelaxedFormatCastingSupported`, so this AMD driver with WSL 2.4.13's D3D12 runtime lacks relaxed casting. The fix is a small guest Mesa patch that keeps shared (exported) textures typed.
+The crash also happens when GL never touches the buffer, and with both XRGB and ARGB formats [tested]. GBM refuses linear buffers [tested]. The leading cause, from reading Mesa [source]: Mesa's d3d12 driver gives ordinary render-target textures the unordered-access flag and a TYPELESS format (`d3d12_resource.cpp`, around line 307). Its own comment there says TYPELESS formats are not valid video-processor input. The VA frontend avoids this only for its own surfaces, by passing `PIPE_BIND_CUSTOM`. The import check accepts the TYPELESS format, so the video processor is asked to read B8G8R8A8_TYPELESS. Processor creation then fails behind an `assert` that release builds compile out, and `ProcessFrames1` runs with no processor. A debug build of Mesa 26.3.2 confirmed this [tested]. The imported input arrives as DXGI format 90 (`B8G8R8A8_TYPELESS`), the driver reports no video-processing support for it, `CreateVideoProcessor` returns `E_INVALIDARG`, and the debug build stops at the `assert` in `d3d12_video_proc.cpp:169`. Mesa only makes the format TYPELESS when the device lacks `RelaxedFormatCastingSupported`, so this AMD driver with WSL 2.4.13's D3D12 runtime lacks relaxed casting.
+
+### Fix for the VPP crash [tested]
+
+The fix is guest Mesa patch [0003-d3d12-video-proc-typed-copy-of-typeless-input.patch](patches/mesa/0003-d3d12-video-proc-typed-copy-of-typeless-input.patch). It belongs to the one patch series that every guest builds ([patches/mesa/README.md](patches/mesa/README.md)). When the video processor's input has a TYPELESS format, the patch copies the input on the GPU into a typed texture of the same size and feeds that texture to the processor. The copy is GPU to GPU, so it adds no CPU frame copy. The typed textures sit in a ring of four slots, and a slot is reused only after the frame that last read it has finished. The patch also makes a failed processor creation fail the frame, instead of recording work that crashes the D3D12 runtime.
+
+Changing the allocation instead, so that shared textures stay typed, was rejected. Mesa's compositor and GL paths may rely on the current TYPELESS allocation, so that change could break them.
+
+The first version of the copy relied on the context flush that `d3d12_video_processor_flush` already performs. Rounds then intermittently read back black, so the video queue sometimes read the copy before it had landed. An explicit fence after the copy, which the video queue waits on, fixed this. Why the existing flush did not order the copy is not understood.
+
+Results with the final patch on a debug build of Mesa 26.3.2: five runs of `share_probe` with 4 frames each, and two runs with 40 frames each, all read back the expected BT.709 values (for example Y=118 U=162 V=97 for RGB 0.25/0.5/0.75), with no crash. The probe waits for each frame before drawing the next. Frames therefore never overlap, and the ring's wait on an earlier frame has not been tested under load. A release build has not been tested.
+
+### Forced differences from the Mac guest
+
+The user's rule is to keep the Windows and Mac guests as close as possible. Two differences remain, and both are forced:
+
+- **Guest distribution.** The Mac guest is Arch (Omarchy). WSL 2.4.13 cannot start current Arch images, so the Windows test guest is Ubuntu 24.04. Matching the distribution needs a newer WSL, which is a change to the host and is the user's decision.
+- **GPU transport.** The Mac guest reaches the GPU through virtio-gpu (virgl for GL and video, Venus for Vulkan). The WSL guest reaches it through dxgkrnl (the d3d12 driver for GL and video, Dozen for Vulkan). Both drivers are built from the same Mesa with the same patch series, so only the driver loaded at run time differs.
+
+Punktfunk, vkSlang, Dolphin and the session scripts are the same on both. Builds differ only by CPU architecture.
 
 Building Mesa for WSL tests: VA reaches d3d12 on the vgem node only through `vl_vgem_drm_screen_create`, which needs `HAVE_DRISW_KMS`. That flag requires the DRI frontend and a software driver, so the build needs `-Dgallium-drivers=d3d12,softpipe -Dopengl=true -Dgbm=enabled -Degl=enabled`. Build script: `build-mesa.sh` in the Windows test folder; it takes a few minutes.
 
@@ -62,9 +81,10 @@ Building Mesa for WSL tests: VA reaches d3d12 on the vgem node only through `vl_
 
 ## 4. Next gates
 
-1. **Zero-copy capture to encode.** Read how Punktfunk captures and imports frames, then test whether a headless compositor runs on the d3d12 driver with shareable GPU buffers that the d3d12 VA driver can import.
+1. **Zero-copy capture to encode, end to end.** The probe-level path now works with patch 0003. Next, run a headless compositor (gamescope or sway) on the d3d12 driver with unmodified Punktfunk and `LIBVA_DRIVER_NAME=d3d12`, and check that Punktfunk's log reports `dmabuf-passthrough`.
 2. **Dolphin with vkSlang on Dozen.** Check the Vulkan features Dolphin and vkSlang actually need, then run Colosseum.
-3. **WINQ-EMU probe.** Check Venus device enumeration on the AMD driver, and Dolphin with vkSlang.
-4. **Input.** The stock WSL kernel lacks `CONFIG_UHID`.
+3. **HEVC encode.** It fails on the first frame.
+4. **WINQ-EMU probe.** Check Venus device enumeration on the AMD driver, and Dolphin with vkSlang. Installing WINQ-EMU changes the host, so it needs the user's approval.
+5. **Input.** The stock WSL kernel lacks `CONFIG_UHID`.
 
-Test scripts are in `C:\Users\neil\gamer-shader-test\wsl` on the Windows machine. Inline bash passed through PowerShell breaks quoting, so tests are written as script files and run with `wsl -d gamer-test -u root --exec /bin/bash -c "tr -d '\r' < /mnt/c/Users/neil/gamer-shader-test/wsl/<name>.sh > /tmp/x.sh; bash /tmp/x.sh"`.
+Test scripts are in `C:\Users\neil\gamer-shader-test\wsl` on the Windows machine. Inline bash passed through PowerShell breaks quoting, so tests are written as script files and run with `wsl -d gamer-test -u root --exec /bin/bash -c "tr -d '\r' < /mnt/c/Users/neil/gamer-shader-test/wsl/<name>.sh > /root/x.sh; bash /root/x.sh"`. WSL stops between calls and clears `/tmp`, so test artifacts live in `/root`. `share_probe` takes `PROBE_ROUNDS` to set the number of frames.
