@@ -102,7 +102,14 @@ Capture runs (2026-12-13, `run-probe.ps1` with a ttyS0 heartbeat, the QEMU monit
 
 - Memory type 2, 4 KiB, fresh process: the guest froze. QEMU's monitor stopped answering, so QEMU's main loop was blocked, not just the guest. This is the same signature as TryOmarchy issue #407, where the main loop waited on the Venus render server while holding QEMU's global lock. #407 was a deadlock at Vulkan context teardown, fixed by patch 0009, which r31 already carries, so this hang is probably a different bug. The last line received was `vkCreateDevice 0`. Output written just before a freeze can be lost with the guest's network, so the hang may be in the type 2 allocation or map rather than in device creation.
 - Same test with QEMU limited to the AMD Vulkan driver (`VK_DRIVER_FILES`) and no implicit layers (the host has Steam's overlay and Fossilize layers registered): identical freeze. The Dozen devices and the Steam layers are therefore not the cause.
-- Minidumps of the stalled QEMU are in `winq\qemu-r31-t2-4k.dmp` and `winq\qemu-r31-amdonly.dmp`. They have not been analysed yet.
+- Minidumps of the stalled QEMU are in `winq\qemu-r31-t2-4k.dmp` and `winq\qemu-r31-amdonly.dmp`. `winq\dumpstacks.py` lists their stacks with export and COFF symbols, without a debugger.
+
+Root cause of the freeze (stacks plus source, 2026-12-13): a QEMU thread is in `virgl_renderer_resource_create_blob` → `proxy_context_get_blob` → `proxy_socket_receive_reply_with_fds`, blocked in `recv`. The context's render worker is idle in `server_worker_transfer`, waiting for the next command. The cause is a protocol mismatch in the Windows in-process render server (`src/proxy/proxy_server.c`, case `RENDER_CONTEXT_OP_CREATE_RESOURCE`). When `vkr_renderer_create_resource` fails, the worker replies with `server_send_reply`, which sends only the reply struct. The proxy's `proxy_socket_receive_reply_with_fds` then waits for a 4-byte fd count that never comes. The waiting thread holds QEMU's global lock, so the whole VM stops. r31's patch 0009 keeps the same failure path, so TryOmarchy has this bug too.
+
+There are therefore two bugs:
+
+1. The hang: the failure reply must also send an fd count of 0 (`server_send_reply_with_fds(..., NULL, 0)` in alpha10, the equivalent helper in r31). The guest would then get an error instead of a frozen VM.
+2. The trigger: `vkr_renderer_create_resource` fails to export a blob for device-local host-visible (BAR) memory on this AMD Windows host. Fixing bug 1 alone would turn Dolphin's freeze into an allocation failure, so bug 2 is the one that matters for Dolphin.
 
 ### Gate A on WSL (paused)
 
