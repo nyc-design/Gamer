@@ -55,7 +55,7 @@ CommandKind = Literal[
 # Where a command is in the queue.
 # "queued": a command it depends on has not succeeded yet. "released": the Runtime Agent can claim it. "claimed": the agent has it and is running its script.
 # "succeeded": the script exited with code 0 after printing a result marker. "failed": the script exited any other way. "cancelled": the agent killed the script because the server asked, or the server withdrew the command before the agent claimed it.
-# "lost": the agent restarted and found the command claimed but not running. The agent does not run it again, because a script such as launch is not safe to repeat.
+# "lost": the agent holds the command as claimed, but its script is gone and left no exit status, because the agent restarted during a boot or shutdown script or the Gamer environment restarted. The agent does not run it again, because a script such as launch is not safe to repeat.
 CommandStatus = Literal[
     "queued", "released", "claimed", "succeeded", "failed", "cancelled", "lost"
 ]
@@ -80,10 +80,10 @@ class RuntimeSummary(BaseModel):
     arch: HostArch
     # The machine's own OS, which is what Runtime Selection shows, e.g. "macos" for a Mac that plays in the Gamer image.
     host_os: HostOS
-    # Both are None until the host side of the agent has asked for work once.
+    # Both are None until the agent has asked for work once.
     agent_version: str | None = None
     last_seen_at: datetime | None = None
-    # The host side of the agent, which starts the Gamer environment, asked for work within the last two minutes.
+    # The agent asked for work within the last two minutes.
     is_online: bool
 
 

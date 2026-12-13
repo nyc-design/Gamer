@@ -24,22 +24,22 @@ router = APIRouter(prefix="/api/runtimes", tags=["runtime-route"])
 async def claim_commands(
     runtime_id: str, body: ClaimCommandsRequest
 ) -> ClaimCommandsResult:
-    """Gives the Runtime Agent every command that its side of the runtime holds, and records that the runtime is online. Returns the claimed commands, each signed, and the IDs of the commands the agent must cancel.
+    """Gives the Runtime Agent every command its runtime holds, and records that the runtime is online. Returns the claimed commands, each signed and each saying where its script runs, and the IDs of the commands the agent must cancel.
 
-    `runtime_id` is the runtime the agent runs on. `body` carries the agent's version, which is stored on the runtime, and the sides the agent takes commands for, which decide the command kinds it is given.
+    `runtime_id` is the runtime the agent runs on. `body` carries the agent's version, which is stored on the runtime.
     """
 
     # Find the runtime by `runtime_id`, and answer 404 if there is none, so an agent whose runtime the user deleted stops asking
 
-    # If the request names the "host" side, store the current time as the runtime's `last_seen_at` and the agent's version from the request; a claim from the "environment" side alone stores neither, because the runtime counts as online only while the side that can start the Gamer environment is asking for work
+    # Store the current time as the runtime's `last_seen_at` and the agent's version from the request, because this call is the only regular sign that the runtime is online
 
-    # Work out the command kinds this agent takes from the sides it names: `HOST_SIDE_KINDS` for "host", every other kind for "environment", and all kinds when it names both
+    # Move every command of this runtime that is "released" to "claimed" in one database update, so two calls that overlap can never both take the same command as new
 
-    # Move every command of this runtime that is "released" and of one of those kinds to "claimed" in one database update, so two calls that overlap can never both take the same command as new
+    # Read every command of this runtime that is "claimed", which includes the ones claimed by earlier calls, so an agent that lost a response or restarted gets them again
 
-    # Read every command of this runtime that is "claimed" and of one of those kinds, which includes the ones claimed by earlier calls, so an agent that lost a response or restarted gets them again; the kinds of the other side are left out, because an agent that was given a command it is not running would report it as lost
+    # Give each claimed command its `runs_on` from its kind: "host" for the kinds in `HOST_KINDS`, which start and stop the Gamer environment, and "environment" for every other kind
 
-    # Sign each claimed command with the Ed25519 command signing key over the command ID, the runtime ID, the SHA-256 of the script and an expiry time `command_expiry_seconds` from now
+    # Sign each claimed command with the Ed25519 command signing key over the command ID, the runtime ID, `runs_on`, the SHA-256 of the script and an expiry time `command_expiry_seconds` from now
 
     # Return the signed commands, together with the IDs of the claimed commands whose `cancel_requested` is set, which the agent kills and reports as cancelled
 
