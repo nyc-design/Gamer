@@ -90,6 +90,8 @@ The D1 freeze may be caused by our setup rather than by virtio-gpu on Windows. W
 
 Next experiment (advisor): run the same guest, arguments and vkmap probe on the r31 runtime, unpacked into its own folder and not installed. Use cold boots, a heartbeat over serial and SSH, and the order alpha10, r31, alpha10. If r31 passes, the runtime bundle is implicated, not necessarily one patch. If r31 fails, compare with TryOmarchy's own guest image and launch before blaming WHPX or changing host security settings. Record the last Vulkan call that succeeds.
 
+First swap runs (2026-12-13, `winq\run-probe.ps1`, 4 GB RAM, `-snapshot`, `-no-reboot`): r31's QEMU and virglrenderer DLLs differ from alpha10's, while SDL2 and libepoxy are identical. On both r31 and alpha10, vkmap allocated, mapped, wrote and unmapped memory type 1 (host-visible and coherent) at 1, 16, 64 and 128 MiB, then produced no more output within 90 seconds. The earlier alpha10 freeze before the first line did not reproduce. The SSH heartbeat run beside the probe failed in both runs (connection refused), so it is not yet known whether the guest or only the probe stalled. Venus in the guest also lists two Dozen devices ("Microsoft Direct3D12 (AMD…)" and "Basic Render Driver") besides the AMD device, because the host Vulkan loader sees the Dozen ICD that WSL installed. An application could pick the wrong device.
+
 ### Gate A on WSL (paused)
 
 Script `gateA-run.sh` in the Windows test folder (runs as `gamer`, output in `/home/gamer/gateA/out`). Findings (2026-12-13):
