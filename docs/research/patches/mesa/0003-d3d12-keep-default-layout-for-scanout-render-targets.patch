@@ -1,0 +1,17 @@
+diff --git a/src/gallium/drivers/d3d12/d3d12_resource.cpp b/src/gallium/drivers/d3d12/d3d12_resource.cpp
+index 458f5cf..775dc04 100644
+--- a/src/gallium/drivers/d3d12/d3d12_resource.cpp
++++ b/src/gallium/drivers/d3d12/d3d12_resource.cpp
+@@ -319,7 +319,11 @@ init_texture(struct d3d12_screen *screen,
+       }
+    }
+ 
+-   if (templ->bind & (PIPE_BIND_SCANOUT | PIPE_BIND_LINEAR))
++   /* D3D12 rejects ROW_MAJOR render targets outside cross-adapter heaps, and on WSL nothing scans out,
++    * so a scanout buffer that is also a render target (what headless wlroots asks GBM for) keeps the
++    * default layout. Explicitly linear buffers keep ROW_MAJOR. */
++   if ((templ->bind & PIPE_BIND_LINEAR) ||
++       ((templ->bind & PIPE_BIND_SCANOUT) && !(templ->bind & PIPE_BIND_RENDER_TARGET)))
+       desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+ 
+    HRESULT hres = E_FAIL;
