@@ -56,13 +56,24 @@ Open questions for gate D: whether WINQ-EMU runs headless; whether a Wayland com
 
 | Sub-gate | Question | Status |
 |---|---|---|
-| D1 | Does a pinned, unmodified WINQ-EMU alpha10 boot an Arch guest under WHPX (TCG fallback disabled) with Venus on the AMD driver, virgl GL working, Hyprland running, and Dolphin with vkSlang rendering? Does it also run without a window? | Not run |
+| D1 | Does a pinned, unmodified WINQ-EMU alpha10 boot an Arch guest under WHPX (TCG fallback disabled) with Venus on the AMD driver, virgl GL working, Hyprland running, and Dolphin with vkSlang rendering? Does it also run without a window? | Mostly passing (2026-12-13, see below) |
 | D2 | Can a compositor-produced frame reach a virgl video resource on the host GPU without CPU copies? Check guest VA encode entrypoints, dma-buf import into VA, RGB-to-NV12 conversion on the GPU, and synchronization. Test with a diagnostic sink, separately from the encoder. | Not run |
 | D3 | Can a standalone Windows program on this machine hardware-encode a D3D11 NV12 texture? Try AMD AMF first; Media Foundation is the vendor-neutral option. | Not run |
 | D4 | Can ANGLE's D3D11 device hand vrend's plane textures to the encoder with a GPU copy? | Not run |
 | D5 | Does the result meet the same guest-visible contract as the Mac: stock guest Mesa VA-API, hardware only, correct Annex B, IDR, feedback, colour, and sustained capture? | Not run |
 
 Decision rule: write Gamer's Windows encode patch only after D1 shows rendering works and D2 shows a credible GPU-resident capture path. If D2 fails, fix resource sharing first, because changing the encoder API cannot help.
+
+### D1 results (2026-12-13)
+
+Setup: the WINQ-EMU alpha10 installer was unpacked with 7-Zip into `C:\Users\neil\gamer-shader-test\winq\dist`, not installed. The guest is the official `Arch-Linux-x86_64-basic.qcow2` (sha256 2313138f…, login arch/arch) resized to 40 GB, at `winq\vm\disk.qcow2`. QEMU ran with the release's `launch-vm.bat` options (`accel=whpx`, `-cpu host`, `virtio-vga-gl,blob=on,hostmem=4G,venus=on`, `-display sdl,gl=on`), 6 GB of RAM, 8 vCPUs and SSH on port 2223. Key login uses `winq\vmkey`. Scripts: `winq\d1-setup.sh`, `d1-desktop.sh` and `d1-dolphin.sh`, piped over SSH.
+
+- WHPX started on this machine. The guest kernel is Arch `linux` 7.3.8 with stock Arch Mesa 26.3.1 and `vulkan-virtio`, and no Gamer patches.
+- virtio-gpu features: `+virgl +edid +resource_blob +host_visible +context_init`, with 3 capsets. The guest has a KMS card (`/dev/dri/card1`) and a render node.
+- Vulkan: `Virtio-GPU Venus (AMD Radeon(TM) Graphics)`, conformance 1.4.0.0. GL: `virgl (AMD Radeon(TM) Graphics)`, OpenGL 4.3 core.
+- Hyprland 0.57.2 starts from tty1 autologin on `/dev/dri/card1` with DRM syncobj timelines. This is the compositor that cannot start on WSL. Hyprland 0.57 `hyprctl dispatch` takes Lua syntax.
+- Dolphin 2609 (Arch package) runs as an XWayland client with the vkSlang layer inserted and its control socket started. Dolphin showed a window titled "Warning"; what it says has not been checked yet.
+- Not yet tested: running without a window, and sustained gameplay.
 
 ### Gate A on WSL (paused)
 
