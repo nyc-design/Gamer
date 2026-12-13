@@ -56,8 +56,16 @@ CommandKind = Literal[
 # "queued": a command it depends on has not succeeded yet. "released": the Arcade Agent can claim it. "claimed": the agent has it and is running its script.
 # "succeeded": the script exited with code 0 after printing a result marker. "failed": the script exited any other way. "cancelled": the agent killed the script because the server asked, or the server withdrew the command before the agent claimed it.
 # "lost": the agent holds the command as claimed, but its script is gone and left no exit status, because the agent restarted during a boot or shutdown script or the Gamer environment restarted. The agent does not run it again, because a script such as launch is not safe to repeat.
+# "expired": the command was released, and the agent did not claim it before the command's claim deadline, because the arcade was not reachable. The agent can no longer claim it.
 CommandStatus = Literal[
-    "queued", "released", "claimed", "succeeded", "failed", "cancelled", "lost"
+    "queued",
+    "released",
+    "claimed",
+    "succeeded",
+    "failed",
+    "cancelled",
+    "lost",
+    "expired",
 ]
 
 # "starting": the start commands are running. "running": the launch script reported that the emulator is up. "stopping": the end commands are running.
@@ -80,10 +88,10 @@ class ArcadeSummary(BaseModel):
     arch: HostArch
     # The machine's own OS, which is what Arcade Selection shows, e.g. "macos" for a Mac that plays in the Gamer image.
     host_os: HostOS
-    # Both are None until the agent has asked for work once.
+    # Both are None until the agent has asked for work once. `last_seen_at` is the last time the agent asked for work, which can be long ago for an arcade that is online and has had nothing to do.
     agent_version: str | None = None
     last_seen_at: datetime | None = None
-    # The agent asked for work within the last two minutes.
+    # The agent is subscribed to the arcade's Redis channel right now, so a nudge would reach it.
     is_online: bool
 
 

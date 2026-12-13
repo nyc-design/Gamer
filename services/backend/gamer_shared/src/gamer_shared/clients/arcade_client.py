@@ -21,7 +21,7 @@ class ArcadeClient:
 
 
     async def list_arcades(self, *, on_behalf_of: str | None = None) -> list[ArcadeSummary]:
-        """``GET /api/sessions/arcades``: Returns the user's arcades for Arcade Selection, ordered by name, each with whether its agent is online.
+        """``GET /api/sessions/arcades``: Returns the user's arcades for Arcade Selection, ordered by name, each with whether its agent is online, which is the confirmation the Session Builder needs before it starts a session there.
 
 `user_id` is the acting user, whose arcades are listed.
         """

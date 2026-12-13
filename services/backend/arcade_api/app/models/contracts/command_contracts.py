@@ -26,7 +26,7 @@ HOST_KINDS: frozenset[CommandKind] = frozenset({"boot", "shutdown"})
 
 
 class ClaimCommandsRequest(BaseModel):
-    """What the Arcade Agent says about itself each time it asks for work. The agent asks on a Redis nudge, on startup, after a reconnect and every 60 seconds, so this call is also how the server knows the arcade is online."""
+    """What the Arcade Agent says about itself each time it asks for work. The agent asks when it starts, each time its Redis subscription is established again, and on a Redis nudge. It does not ask on a timer, and this call is not how the server knows the arcade is online: the agent's Redis subscription is."""
 
     agent_version: str
 

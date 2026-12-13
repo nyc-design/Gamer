@@ -32,7 +32,7 @@ model {
     external RedisPubSub {
         title 'Redis Pub/Sub'
         technology 'Upstash Redis'
-        description 'Tells an Arcade Agent that commands are waiting. Carries no command data: a missed nudge only delays work until the agent\'s next check, because the Command Queue is the source of truth.'
+        description 'Tells an Arcade Agent that commands are waiting. Carries no command data, because the Command Queue is the source of truth. An agent that missed a nudge asks for its commands when it next connects. The agent\'s subscription to its arcade\'s channel is also how the Arcade API knows the arcade is online: it asks Redis how many subscribers the channel has.'
         icon tech:redis
     }
 

@@ -28,7 +28,8 @@ The Emulator, Tools, Configurations and WebDAV Routes are not declared yet.
 | `app/services/sessions/session_progress.py` | `advance_session`, which decides what a session does when one of its commands finishes, and `queue_shutdown_if_idle`, which stops an arcade's shared Gamer environment once no session needs it. |
 | `app/services/sessions/session_commands.py` | `store_new_session` and `queue_start_commands`, which store a new session and queue its six start commands. |
 | `app/services/sessions/session_details.py` | `build_session_details`, which builds the `SessionDetails` that the Session Route returns. |
-| `app/services/arcades/` | `is_arcade_online` (`arcade_status.py`) and `publish_nudge` (`arcade_nudge.py`). |
+| `app/services/arcades/` | `find_online_arcades` (`arcade_status.py`), which asks Redis which arcades have an agent subscribed, and `publish_nudge` (`arcade_nudge.py`). |
+| `app/services/sessions/command_deadlines.py` | `claim_deadline_for`, which gives a released command its claim deadline, and `expire_unclaimed_commands`, which expires the commands an arcade did not claim in time. |
 | `app/services/clients/library_client.py` | Temporary stand-in for the calls to the Library API: `get_games`. It is deleted when the generated `gamer_shared.clients.library_client` exists. |
 | `app/services/clients/saves_client.py` | Temporary stand-in for the calls to the Saves API: `get_save_slot`, `check_out_save_slot` and `release_save_checkout`. It is deleted when the generated `gamer_shared.clients.saves_client` exists. |
 | `app/services/shared/release_lookup.py` | `find_release` and `find_package`, for the releases that emulators and tools both have. |
@@ -36,9 +37,17 @@ The Emulator, Tools, Configurations and WebDAV Routes are not declared yet.
 | `app/services/tools/tool_selection.py` | `check_tool_selection`. |
 | `app/services/configurations/session_configurations.py` | `fill_configuration_defaults` and `check_session_configuration`. |
 | `tests/test_routes.py` | Checks that the OpenAPI schema holds exactly the designed routes. |
-| `tests/test_services.py` | Checks that every function the `start_session` outline names exists and has a docstring. |
+| `tests/test_services.py` | Checks that every function the `start_session` outline names exists and has a docstring, and that every endpoint that sets or enforces a claim deadline names the function it uses. |
 
 The Session Route's contracts are in the shared package, `services/backend/gamer_shared/src/gamer_shared/contracts/arcade_contracts.py`, so that the Client API can import them. The Arcade Route's contracts are in `app/models/contracts/command_contracts.py`, because its only caller is the Arcade Agent, which is written in Rust. Each Arcade Route endpoint passes `openapi_extra=NO_GENERATED_CLIENT`, so the generated `gamer_shared.clients.arcade_client.ArcadeClient` holds the Session Route only.
+
+## Online arcades and claim deadlines
+
+The Arcade API is stateless, and nothing calls it on a timer. The design is in `docs/arcade-architecture.md` under "When an arcade is online" and "Claim deadline". In short:
+
+- An arcade is online when its agent is subscribed to the arcade's Redis channel. `find_online_arcades` asks Redis, in `list_arcades` and at the top of `start_session`.
+- A released start, apply or action command has a `claim_deadline_at`, `command_claim_timeout_seconds` after its release. End commands and shutdown have none. Which kinds have a deadline, and the 30-second default, are proposals.
+- `expire_unclaimed_commands` sets overdue commands to "expired". It is called from `claim_commands`, `get_session`, `list_arcades` and `list_actions`, so a deadline is enforced when the commands are next read.
 
 ## Commands
 

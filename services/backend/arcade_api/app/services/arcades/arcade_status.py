@@ -1,15 +1,15 @@
 # arcade_api/app/services/arcades/arcade_status.py
 
-"""Whether an arcade is online. Nothing stores this. It is worked out from the time of the Arcade Agent's last claim call."""
-
-from app.models.database.session_models import Arcade
+"""Whether an arcade is online. Nothing stores this, and the Arcade Agent does not report it. The agent keeps one Redis connection subscribed to its arcade's channel, and Redis is asked how many subscribers that channel has (docs/arcade-architecture.md, When an arcade is online)."""
 
 
-# STUB: is_arcade_online
-def is_arcade_online(arcade: Arcade) -> bool:
-    """Returns True when the arcade's agent asked for work within the last two minutes. The agent asks at least every 60 seconds, so two minutes allow it to miss one of those checks.
+# STUB: find_online_arcades
+async def find_online_arcades(arcade_ids: list[str]) -> set[str]:
+    """Returns the IDs of the arcades whose agent is subscribed to its Redis channel right now, which are the arcades a nudge would reach. It asks Redis once for all of them, with `PUBSUB NUMSUB` and one channel per arcade.
 
-    `arcade` is the arcade record, whose `last_seen_at` is compared with the current time. A `last_seen_at` of None means the agent has never asked for work, so the arcade is offline.
+    `arcade_ids` are the arcades to ask about. An arcade that is missing from the result has no subscriber. That is also true for a short time after its machine lost power or its network, until Redis notices the dead connection, which is why a released command has a claim deadline as well.
+
+    Raises the Redis error when Redis cannot be asked, so a caller never reads a Redis outage as every arcade being offline.
     """
 
     raise NotImplementedError

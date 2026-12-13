@@ -2,7 +2,7 @@
 
 """Arcade Route: the endpoints an Arcade Agent calls to get its commands and report on them.
 
-The MongoDB command queue is the source of truth, and Redis carries only a nudge (docs/arcade-architecture.md, Command loop). A report for a command that the arcade does not have answers 404, which the agent treats as already handled.
+The MongoDB command queue is the source of truth, and Redis carries only a nudge (docs/arcade-architecture.md, Command loop). The agent calls the claim endpoint when it starts, each time its Redis subscription is established again, and on a nudge. It makes no call on a timer, so an arcade with nothing to do never keeps the Arcade API running. A report for a command that the arcade does not have answers 404, which the agent treats as already handled.
 
 How an agent proves which arcade it is has not been designed, so these endpoints have no guard yet.
 
@@ -27,16 +27,18 @@ router = APIRouter(prefix="/api/arcades", tags=["arcade-route"])
 async def claim_commands(
     arcade_id: str, body: ClaimCommandsRequest
 ) -> ClaimCommandsResult:
-    """Gives the Arcade Agent every command its arcade holds, and records that the arcade is online. Returns the claimed commands, each signed and each saying where its script runs, and the IDs of the commands the agent must cancel.
+    """Gives the Arcade Agent every command its arcade holds. Returns the claimed commands, each signed and each saying where its script runs, and the IDs of the commands the agent must cancel.
 
     `arcade_id` is the arcade the agent runs on. `body` carries the agent's version, which is stored on the arcade.
     """
 
     # Find the arcade by `arcade_id`, and answer 404 if there is none, so an agent whose arcade the user deleted stops asking
 
-    # Store the current time as the arcade's `last_seen_at` and the agent's version from the request, because this call is the only regular sign that the arcade is online
+    # Store the current time as the arcade's `last_seen_at` and the agent's version from the request
 
-    # Move every command of this arcade that is "released" to "claimed" in one database update, so two calls that overlap can never both take the same command as new
+    # Call `expire_unclaimed_commands` for the arcade first, so an agent that comes back late does not start a session the user was already told had failed; a clean-up command that this queues is claimed by the next step, so no nudge is needed
+
+    # Move to "claimed", in one database update, every command of this arcade that is "released" and whose `claim_deadline_at` is None or still ahead, so two calls that overlap can never both take the same command as new, and a command that passed its deadline in this very moment is not claimed
 
     # Read every command of this arcade that is "claimed", which includes the ones claimed by earlier calls, so an agent that lost a response or restarted gets them again
 
@@ -94,12 +96,12 @@ async def report_finished(
 
     # Store the final status, the exit code, the log tail and the time on the command
 
-    # If the command succeeded, set to "released" every "queued" command of the same arcade whose dependencies have now all succeeded
+    # If the command succeeded, set to "released" every "queued" command of the same arcade whose dependencies have now all succeeded, each with the `claim_deadline_at` that `claim_deadline_for` gives for its kind, counted from now
 
-    # If the command is a "shutdown" command, set to "released" every "queued" boot command that waited for it, whatever the shutdown's final status is, because a shutdown that failed must not keep the arcade from starting sessions
+    # If the command is a "shutdown" command, set to "released" every "queued" boot command that waited for it, with its claim deadline counted from now, whatever the shutdown's final status is, because a shutdown that failed must not keep the arcade from starting sessions
 
     # If the command belongs to a session, call `advance_session` with it, which decides what the session does next, such as failing the session or finalizing the save
 
-    # If any command was released by the steps above, publish a nudge on the arcade's Redis channel so the agent claims it without waiting for its 60-second check
+    # If any command was released by the steps above, publish a nudge on the arcade's Redis channel so the agent claims it now
 
     raise HTTPException(status_code=501, detail="Not implemented")
