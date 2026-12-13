@@ -12,10 +12,10 @@
 |---|---|---|
 | Deployment | One self-hosted container next to the user's files, plus an optional streaming container on the same Docker host | Several cloud APIs, with games played on the user's own machines or on cloud GPU VMs |
 | Database | SQL (MariaDB, MySQL or PostgreSQL) through SQLAlchemy and Alembic | MongoDB, one database per API |
-| Files | A local library directory, served by nginx `X-Accel-Redirect` | Object storage and cloud providers, reached through presigned URLs and a per-session WebDAV (see [runtime-architecture.md](runtime-architecture.md)) |
-| Playing | EmulatorJS in the browser, or streaming from a "webstation" container that RomM's broker drives | A Runtime Agent on a Windows, macOS or Linux host runs native emulators, and Punktfunk streams them |
+| Files | A local library directory, served by nginx `X-Accel-Redirect` | Object storage and cloud providers, reached through presigned URLs and a per-session WebDAV (see [arcade-architecture.md](arcade-architecture.md)) |
+| Playing | EmulatorJS in the browser, or streaming from a "webstation" container that RomM's broker drives | An Arcade Agent on a Windows, macOS or Linux host runs native emulators, and Punktfunk streams them |
 | Only in RomM | Metadata from 10+ providers, netplay, save sync for handhelds and RetroArch, feeds, collections, RetroAchievements | |
-| Only in Gamer | | Runtimes on the user's own hardware, PC and Steam games, session tools such as clock spoofing, storage spread across cloud providers |
+| Only in Gamer | | Arcades on the user's own hardware, PC and Steam games, session tools such as clock spoofing, storage spread across cloud providers |
 
 ## Where to look in RomM
 
@@ -32,25 +32,25 @@ Paths are relative to the RomM repository root. They were checked against commit
 | Sigil (save identity and native/neutral conversion) | `backend/adapters/services/sigil*.py`; the library is [rommapp/argosy-sigil](https://github.com/rommapp/argosy-sigil) |
 | Emulators, their capabilities and settings | `backend/handler/streaming/config.py`, `backend/handler/streaming/capabilities.py`, the `emulatorjs` section of `backend/config/config_manager.py` |
 | Streaming sessions and launch | `backend/handler/streaming/` (`launch.py`, `lifecycle.py`, `session_store.py`, `saves.py`) |
-| Runtimes and their command queue | `backend/models/device.py`, and the device install queue in section 9 of `docs/BACKEND_ARCHITECTURE.md` |
+| Arcades and their command queue | `backend/models/device.py`, and the device install queue in section 9 of `docs/BACKEND_ARCHITECTURE.md` |
 | Play time | `backend/models/play_session.py` |
 | WebDAV for emulators | `/api/sync/retroarch`, in section 7.7 of `docs/BACKEND_ARCHITECTURE.md` |
 
 ## What Gamer has taken from RomM
 
-Recorded on 2026-12-11, for the route-level LikeC4 model and the Saves and Runtime API database models.
+Recorded on 2026-12-11, for the route-level LikeC4 model and the Saves and Arcade API database models.
 
-- **Command claim.** RomM's device install queue moves pending requests to "taken" in one transaction and returns every request a device holds on each claim. Gamer's Runtime Route uses the same claim, so an agent that lost a response or restarted gets its commands back. A retried report that answers `404` counts as handled.
+- **Command claim.** RomM's device install queue moves pending requests to "taken" in one transaction and returns every request a device holds on each claim. Gamer's Arcade Route uses the same claim, so an agent that lost a response or restarted gets its commands back. A retried report that answers `404` counts as handled.
 - **Save slots and versions.** A Gamer save slot is a RomM channel: a playthrough that points at its current version. A save version is a RomM snapshot: immutable, with a parent, one Sigil save unit (neutral where Sigil defines a neutral form, native otherwise), a content digest and Sigil's clock-free identity hash. A session that made no progress creates no version, and a pinned version is never pruned. Gamer drops RomM's branches, because a checkout lock means only one session writes a slot at a time.
 - **Shared memory cards.** RomM keeps a PS2 or GameCube card per user and emulator rather than per game. Gamer models such a card as a save slot with scope `emulator`.
 - **Slot not pinned to a game file.** A RomM channel records its target file's hash, because a save may not load in another region or revision. Gamer does not, because every revision of a game loads the same save. A slot is keyed by `game_key`, an opaque key such as `igdb:1234` that the Saves API never interprets, together with the platform.
-- **Leases.** RomM bounds how long a step can hold a streaming container (`HOLD_CEILING_SECONDS`). Gamer's save checkout has a lease that the Runtime API renews, so a dead runtime cannot hold a slot.
+- **Leases.** RomM bounds how long a step can hold a streaming container (`HOLD_CEILING_SECONDS`). Gamer's save checkout has a lease that the Arcade API renews, so a dead arcade cannot hold a slot.
 - **Emulator capabilities.** RomM describes what each emulator can do per platform: save slots, autosave, memory card and disc swap. It also names the libretro core per platform and verifies firmware by hash. Gamer's `emulators` collection keeps the same per-platform facts, and adds packages for each OS and CPU.
 - **Platform slugs.** Gamer uses RomM's universal platform slugs (`nds`, `ngc`, `switch`) as the platform key across APIs.
 
 These RomM designs are not applied yet, and their Gamer design steps should start from them:
 
-- **Presence.** RomM keeps device presence in Redis with a 90-second expiry, refreshed every 30 seconds, instead of writing to the database. This belongs to the runtimes model.
+- **Presence.** RomM keeps device presence in Redis with a 90-second expiry, refreshed every 30 seconds, instead of writing to the database. This belongs to the arcades model.
 - **Launch phases and termination.** RomM reports launch phases over a socket and records who ended a streaming session and why. This belongs to the sessions model.
 - **Retention.** RomM keeps each channel's newest N snapshots and prunes old ones in a task. Gamer's save versions need the same policy.
 - **Play sessions.** RomM records play time per game and device, and aggregates it into stats.

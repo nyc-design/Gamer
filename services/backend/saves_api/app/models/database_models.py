@@ -3,13 +3,13 @@
 The design follows RomM's save channels and snapshots (docs/romm-reference.md).
 A save slot is one playthrough that points at its current version, and a version
 is an immutable checkpoint with a parent. Gamer differs from RomM in one way that
-removes most of RomM's conflict handling. A runtime writes to a slot only while
+removes most of RomM's conflict handling. An arcade writes to a slot only while
 its session holds the slot's checkout, so two writers never race and versions
 never branch.
 
-Saves reach this API through the Runtime API's session WebDAV. The WebDAV tree
+Saves reach this API through the Arcade API's session WebDAV. The WebDAV tree
 serves a checked-out slot at the path where the session's emulator reads its
-saves, so nothing on the runtime host moves a save. During play each file that
+saves, so nothing on the arcade moves a save. During play each file that
 rclone uploads is recorded as a working file of the checkout. At session end,
 after the flush command confirms that rclone uploaded everything it had queued,
 finalizing runs Sigil over the working files and turns them into one version.
@@ -129,9 +129,9 @@ class FakeTime(BaseModel):
 class SaveCheckout(BaseModel):
     """The lock a session holds on a slot while it plays.
 
-    `expires_at` is a lease that the Runtime API renews while the session is
+    `expires_at` is a lease that the Arcade API renews while the session is
     alive. RomM bounds container claims the same way (HOLD_CEILING_SECONDS), so a
-    crashed runtime cannot hold a slot forever. When a lease expires, the working
+    crashed arcade cannot hold a slot forever. When a lease expires, the working
     files are finalized as they are and the lock is released.
 
     The version the session started from is the slot's current_version_id. A
@@ -142,7 +142,7 @@ class SaveCheckout(BaseModel):
     """
 
     session_id: str
-    runtime_id: str
+    arcade_id: str
     checked_out_at: datetime
     expires_at: datetime
 
@@ -256,7 +256,7 @@ CaptureKind = Literal["screenshot", "video"]
 class Capture(MongoDocument):
     """A screenshot or video clip of play, made by a tool during a session.
 
-    Captures belong to the Saves API because they are of one playthrough, which is a save slot, and not only of a game. The game is the slot's game_key. A tool writes the file into /outputs/captures/ on the session mount, rclone uploads it, and the Runtime API's WebDAV Route hands it here. A capture is kept when its session's save is finalized, and when the slot is later played again.
+    Captures belong to the Saves API because they are of one playthrough, which is a save slot, and not only of a game. The game is the slot's game_key. A tool writes the file into /outputs/captures/ on the session mount, rclone uploads it, and the Arcade API's WebDAV Route hands it here. A capture is kept when its session's save is finalized, and when the slot is later played again.
 
     Index: (user_id, slot_id, created_at).
     """

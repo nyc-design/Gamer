@@ -1,5 +1,5 @@
 // Top-level systems. Children live in models/<system>/, one API per folder under models/backend/.
-// Flows these elements follow: docs/user-flows.md. Runtime design: docs/runtime-architecture.md.
+// Flows these elements follow: docs/user-flows.md. Arcade design: docs/arcade-architecture.md.
 
 model {
     actor user {
@@ -19,8 +19,8 @@ model {
     }
 
     system Host {
-        title 'Runtime Host'
-        description 'A machine that plays games: a Mac, a Windows PC, a Linux PC, or a cloud GPU VM. Each runs one Gamer environment, which is the same Linux image everywhere and holds rclone, the emulator and Punktfunk. One Runtime Agent on the machine itself starts and stops that environment and has its systemd run every other command inside it.'
+        title 'Arcade'
+        description 'A machine that plays games: a Mac, a Windows PC, a Linux PC, or a cloud GPU VM. Each runs one Gamer environment, which is the same Linux image everywhere and holds rclone, the emulator and Punktfunk. One Arcade Agent on the machine itself starts and stops that environment and has its systemd run every other command inside it.'
     }
 
     system Database {
@@ -32,12 +32,12 @@ model {
     external RedisPubSub {
         title 'Redis Pub/Sub'
         technology 'Upstash Redis'
-        description 'Tells a Runtime Agent that commands are waiting. Carries no command data: a missed nudge only delays work until the agent\'s next check, because the Command Queue is the source of truth.'
+        description 'Tells an Arcade Agent that commands are waiting. Carries no command data: a missed nudge only delays work until the agent\'s next check, because the Command Queue is the source of truth.'
         icon tech:redis
     }
 
     external ObjectStorage {
         title 'Object Storage / Providers'
-        description 'R2, GCS, Google Drive and the other providers that hold emulators, games, firmware and saves. Runtime hosts reach them only through presigned URLs, so file bytes never pass through the backend.'
+        description 'R2, GCS, Google Drive and the other providers that hold emulators, games, firmware and saves. Arcades reach them only through presigned URLs, so file bytes never pass through the backend.'
     }
 }

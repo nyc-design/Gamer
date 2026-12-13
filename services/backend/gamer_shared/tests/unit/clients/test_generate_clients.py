@@ -1,4 +1,4 @@
-"""The client generator on route shapes runtime-api does not have yet."""
+"""The client generator on route shapes arcade-api does not have yet."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import importlib.util
 from pathlib import Path
 
 from fastapi import FastAPI
-from gamer_shared.contracts.runtime_contracts import SessionAction
+from gamer_shared.contracts.arcade_contracts import SessionAction
 from gamer_shared.pagination import Page, PageQuery
 
 SCRIPT = Path(__file__).resolve().parents[4] / "scripts/generate_clients.py"
@@ -17,9 +17,9 @@ def render(app: FastAPI) -> str:
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    source = module.render("runtime", app.openapi())
+    source = module.render("arcade", app.openapi())
 
-    compile(source, "runtime_client.py", "exec")
+    compile(source, "arcade_client.py", "exec")
 
     return source
 
@@ -54,7 +54,7 @@ def test_methods_follow_the_route_signature() -> None:
         in source
     )
     assert (
-        'self.transport.get_all_pages(Service.RUNTIME_API, "/nodes", params={key: value for key, value in {"kind": kind}.items() if value is not None}, on_behalf_of=on_behalf_of)'
+        'self.transport.get_all_pages(Service.ARCADE_API, "/nodes", params={key: value for key, value in {"kind": kind}.items() if value is not None}, on_behalf_of=on_behalf_of)'
         in source
     )
 
@@ -64,7 +64,7 @@ def test_methods_follow_the_route_signature() -> None:
         in source
     )
     assert (
-        'self.transport.patch(Service.RUNTIME_API, f"/nodes/{id}", json=TypeAdapter(SessionAction).dump_python(body, mode="json", exclude_unset=True), on_behalf_of=on_behalf_of, idempotency_key=idempotency_key)'
+        'self.transport.patch(Service.ARCADE_API, f"/nodes/{id}", json=TypeAdapter(SessionAction).dump_python(body, mode="json", exclude_unset=True), on_behalf_of=on_behalf_of, idempotency_key=idempotency_key)'
         in source
     )
 

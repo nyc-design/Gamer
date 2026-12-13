@@ -1,0 +1,56 @@
+// Arcade flows from docs/arcade-architecture.md: the command loop, save writes, and session end.
+views {
+
+    dynamic view flowCommandLoop {
+        variant sequence
+        title 'Flow: Command loop'
+        description 'How any command reaches an arcade and how its result comes back. The script produces the result; the agent only forwards its marker lines and never knows what the script does. The example is a command that runs inside the Gamer environment, where systemd owns the script, so a dropped connection or an agent restart does not end it. A boot or shutdown command runs on the machine itself as a plain process instead.'
+
+        Backend.ArcadeAPI.SessionRoute -> Database.ArcadeDatabase.CommandQueue 'queue a signed command with dependencies'
+        Backend.ArcadeAPI.SessionRoute -> RedisPubSub 'publish nudge'
+        Host.ArcadeAgent <- RedisPubSub 'nudge (the agent also checks on start, on reconnect and every 60 s)'
+        Host.ArcadeAgent -> Backend.ArcadeAPI.ArcadeRoute 'POST claim'
+        Backend.ArcadeAPI.ArcadeRoute -> Database.ArcadeDatabase.CommandQueue 'move released commands to claimed'
+        Host.ArcadeAgent <- Backend.ArcadeAPI.ArcadeRoute 'every command this arcade holds claimed, each saying where it runs, and cancellations'
+        Host.ArcadeAgent -> Host.Environment.Systemd 'verify Ed25519 signature, expiry and arcade ID, then start the script as a unit named after the command'
+        Host.Environment.Systemd -> Host.Environment.Rclone 'uv run --script (example: a cache script)'
+        loop 'while the script runs' {
+            Host.ArcadeAgent <- Host.Environment.Systemd 'marker lines from the unit log, read on from the last position after a reconnect'
+            Host.ArcadeAgent -> Backend.ArcadeAPI.ArcadeRoute 'POST ::progress:: markers'
+        }
+        Host.ArcadeAgent <- Host.Environment.Systemd 'exit status of the unit'
+        Host.ArcadeAgent -> Backend.ArcadeAPI.ArcadeRoute 'POST finished: ::result:: marker, exit code, log tail'
+        Backend.ArcadeAPI.ArcadeRoute -> Database.ArcadeDatabase.CommandQueue 'record result, release dependent commands'
+    }
+
+    dynamic view flowSaveWrites {
+        variant sequence
+        title 'Flow: Save writes during play'
+        description 'Saves go through the session WebDAV at the paths the emulator expects, so Sigil runs on the server. Files outside the synced folders stay in the local scratch folder and never reach the server.'
+
+        Host.Environment.Emulator -> Host.Environment.Rclone 'write save file into the local cache'
+        Host.Environment.Rclone -> Backend.ArcadeAPI.WebDAVRoute 'PUT or MOVE in the save folder, once the file is untouched for the emulator upload delay (--vfs-write-back)'
+        Backend.ArcadeAPI.WebDAVRoute -> Backend.SavesAPI.SavesRoute 'record working file of the checkout'
+    }
+
+    dynamic view flowSessionEnd {
+        variant sequence
+        title 'Flow: Session end'
+        description 'Each agent step is a signed command delivered through Flow: Command loop. The save is finalized only after the flush script reports that rclone has uploaded everything it had queued.'
+
+        Backend.ClientAPI.ArcadeRoute -> Backend.ArcadeAPI.SessionRoute 'stop session (or the launch script reported emulator exit)'
+        Backend.ArcadeAPI.SessionRoute -> Database.ArcadeDatabase.CommandQueue 'cancel launch; queue stop, flush, unmount' {
+            navigateTo flowCommandLoop
+        }
+        Host.ArcadeAgent -> Host.Environment.Emulator 'stop'
+        Host.ArcadeAgent -> Host.Environment.Rclone 'flush: make pending uploads due, then poll rclone rc vfs/stats until uploadsInProgress and uploadsQueued are 0'
+        Host.Environment.Rclone -> Backend.ArcadeAPI.WebDAVRoute 'last pending save uploads'
+        Backend.ArcadeAPI.WebDAVRoute -> Backend.SavesAPI.SavesRoute 'record working files'
+        Host.ArcadeAgent -> Backend.ArcadeAPI.ArcadeRoute 'flush result'
+        Host.ArcadeAgent -> Host.Environment.Rclone 'unmount, delete the local scratch folder'
+        Backend.ArcadeAPI.SessionRoute -> Backend.SavesAPI.SavesRoute 'finalize working files with Sigil into one save version, release lock'
+        Backend.ArcadeAPI.ArcadeRoute -> Database.ArcadeDatabase.CommandQueue 'after the unmount result: queue shutdown if no other session of the arcade needs the shared Gamer environment'
+        Host.ArcadeAgent -> Host.Environment.Systemd 'shutdown, run on the machine itself: stop the Gamer environment and everything in it'
+    }
+
+}

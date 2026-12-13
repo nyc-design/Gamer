@@ -49,16 +49,16 @@
       ]
     },
     {
-      "id": "scope-runtime-api",
-      "name": "Runtime API",
+      "id": "scope-arcade-api",
+      "name": "Arcade API",
       "patterns": [
-        "Gamer/.likec4/models/backend/runtime-api/**",
-        "Gamer/.likec4/models/database/runtime-database.c4",
-        "Gamer/.likec4/views/backend/runtime-api.c4",
-        "Gamer/.likec4/views/flows/runtime.c4",
+        "Gamer/.likec4/models/backend/arcade-api/**",
+        "Gamer/.likec4/models/database/arcade-database.c4",
+        "Gamer/.likec4/views/backend/arcade-api.c4",
+        "Gamer/.likec4/views/flows/arcade.c4",
         "Gamer/.likec4/views/flows/session-start.c4",
-        "Gamer/services/backend/runtime_api/**",
-        "Gamer/docs/runtime-architecture.md",
+        "Gamer/services/backend/arcade_api/**",
+        "Gamer/docs/arcade-architecture.md",
         "Gamer/services/backend/gamer_shared/**"
       ]
     },
@@ -92,12 +92,12 @@
       ]
     },
     {
-      "id": "scope-runtime-agent",
-      "name": "Runtime Agent",
+      "id": "scope-arcade-agent",
+      "name": "Arcade Agent",
       "patterns": [
         "Gamer/.likec4/models/host/**",
-        "Gamer/services/runtime/**",
-        "Gamer/docs/runtime-architecture.md"
+        "Gamer/services/arcade/**",
+        "Gamer/docs/arcade-architecture.md"
       ]
     },
     {

@@ -56,7 +56,7 @@ specification {
         }
     }
 
-    // Long-running program on a runtime machine.
+    // Long-running program on an arcade.
     element agent {
         style {
             shape queue
@@ -65,7 +65,7 @@ specification {
         }
     }
 
-    // Other programs on a runtime machine: rclone, the emulator, Punktfunk.
+    // Other programs on an arcade: rclone, the emulator, Punktfunk.
     element process {
         style {
             shape rectangle
@@ -73,7 +73,7 @@ specification {
         }
     }
 
-    // The Gamer environment on a runtime machine: a virtual machine, a container, or the machine itself.
+    // The Gamer environment on an arcade: a virtual machine, a container, or the machine itself.
     element environment {
         style {
             shape rectangle
