@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['runtime/guest-image']
-    paths: ['docs/research/patches/mesa/*.patch', '.github/workflows/gamer-mesa.yml']
+    paths: ['docs/research/patches/mesa/*.patch']
 
 permissions:
   contents: write
@@ -37,8 +37,8 @@ jobs:
           target: mesa-packages
           build-args: MESA_SOURCE=build
           outputs: type=local,dest=mesa-out
-          cache-from: type=gha,scope=gamer-image-${{ matrix.arch }}
-          cache-to: type=gha,scope=gamer-image-${{ matrix.arch }},mode=max
+          cache-from: type=gha,scope=gamer-mesa-${{ matrix.arch }}
+          cache-to: type=gha,scope=gamer-mesa-${{ matrix.arch }},mode=max
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
