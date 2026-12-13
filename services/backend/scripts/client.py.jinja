@@ -1,0 +1,46 @@
+# gamer_shared/clients/{{ name }}_client.py
+
+"""Calls to {{ name }}-api, one method per endpoint, named after its route function.
+
+Generated from {{ name }}-api's OpenAPI schema by
+services/backend/scripts/generate_clients.py. Do not edit: change the route or
+its contract in ``{{ name }}_contracts``, then regenerate.
+"""
+
+from __future__ import annotations
+
+{imports}
+
+
+class {{ name.title().replace("_", "") }}Client:
+    def __init__(self, transport: InternalTransport) -> None:
+        self.transport = transport
+{% for method in methods %}
+{% set params %}{% raw %}{{% endraw %}{% for key in method.query %}"{{ key }}": {{ key }}{{ ", " if not loop.last }}{% endfor %}{% raw %}}{% endraw %}{% endset %}
+{% set call %}
+Service.{{ name.upper() }}_API, {{ 'f' if '{' in method.path }}"{{ method.path }}"
+{%- if method.page_key is defined and method.page_key %}, page_key="{{ method.page_key }}"{% endif %}
+{%- if method.query and method.drop_unset %}, params={key: value for key, value in {{ params }}.items() if value is not None}
+{%- elif method.query %}, params={{ params }}{% endif %}
+{%- if method.body %}, json=TypeAdapter({{ method.body }}).dump_python(body, mode="json", exclude_unset=True){% endif %}
+, on_behalf_of=on_behalf_of
+{%- if method.idempotent %}, idempotency_key=idempotency_key{% endif %}
+{% endset %}
+
+
+    async def {{ method.name }}(self, {{ method.arguments | join(", ") }}) -> {{ method.returns }}:
+        """``{{ method.route }}``{{ ", every page" if method.page_key is defined }}{{ ": " ~ method.doc if method.doc }}
+{{- '"""' if '\n' not in method.doc else '\n        """' }}
+
+    {% if method.page_key is defined %}
+        items = await self.transport.get_all_pages({{ call | trim }})
+
+        return TypeAdapter({{ method.returns }}).validate_python(items)
+    {% elif method.returns == "None" %}
+        await self.transport.{{ method.verb }}({{ call | trim }})
+    {% else %}
+        response = await self.transport.{{ method.verb }}({{ call | trim }})
+
+        return {{ method.returns ~ ".model_validate" if method.is_model else "TypeAdapter(" ~ method.returns ~ ").validate_python" }}(response.json())
+    {% endif %}
+{% endfor %}
