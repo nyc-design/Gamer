@@ -24,7 +24,7 @@ The Punktfunk end-to-end test delivers 0 frames. Sway rejects Punktfunk's GBM bu
 
 | Gate | Question | Mac | WSL | Windows virtio-gpu |
 |---|---|---|---|---|
-| A | Does Dolphin with vkSlang render on the guest's Vulkan driver? | Pass | Not run | Not studied |
+| A | Does Dolphin with vkSlang render on the guest's Vulkan driver? | Pass | In progress: layer builds and loads on Dozen; game not yet seen rendering | Not studied |
 | B | Can one process allocate a GBM buffer the way Punktfunk does, another render into it through EGL, and the first hardware-encode it via VAAPI? | Pass (implied by e2e) | Not run | Not studied |
 | C | Does the encoder take the frame without a CPU copy of raw pixels? | Pass | Not run | Not studied |
 | D | Could OmacVM's virtio-gpu host layer run with a Windows (D3D12) backend, and at what cost? | n/a | n/a | Not studied |
@@ -39,4 +39,9 @@ The Punktfunk end-to-end test delivers 0 frames. Sway rejects Punktfunk's GBM bu
 
 ## Current experiment
 
-None running. Next: gate A, then gate B.
+Gate A, script `gateA-run.sh` in the Windows test folder (runs as `gamer`, output in `/home/gamer/gateA/out`). Findings so far (2026-12-13):
+
+- vkSlang (commit 061ebe2) builds in the guest, and `vulkaninfo` lists its layer on Dozen.
+- The Arch `dolphin-emu` 2609 package has no Wayland Qt plugin installed, so Dolphin runs through XWayland. Removing WSLg's read-only `/tmp/.X11-unix` mount lets sway start its own XWayland.
+- XWayland presents through `zwp_linux_dmabuf`, so it hits the same wlroots PRIME check as Punktfunk. The earlier wlroots patch test was invalid: `/usr/bin/sway` has the file capability `cap_sys_nice`, so the dynamic loader ignores `LD_LIBRARY_PATH`. Starting sway through `/usr/lib64/ld-linux-x86-64.so.2 --library-path /opt/gamer-wlroots/lib` loads the patched wlroots. With `WLR_DMABUF_ALLOW_NON_PRIME=1`, sway logs "not a PRIME buffer; renderer import decides", EGL import does not fail, and XWayland no longer crashes.
+- In 30 seconds Dolphin inserted the vkSlang layer only once and then unloaded it. That suggests the game's own Vulkan instance was never created, so the game may not have booted. Not yet confirmed.
