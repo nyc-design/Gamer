@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['runtime/guest-image']
-    paths: ['runtime/image/**', 'docs/research/patches/mesa/**', '.github/workflows/gamer-image.yml']
+    paths: ['runtime/image/**', '!runtime/image/README.md', '.github/workflows/gamer-image.yml']
 
 permissions:
   contents: write
