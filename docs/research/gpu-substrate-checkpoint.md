@@ -215,7 +215,7 @@ The measurements below were taken during the user's live tablet session (HEVC, 2
 
 OmacVM recorded the same problem on the Mac, with the main loop 93% busy and the display at 12 fps, and fixed it with `virgl-videotoolbox-encode-async.patch`. The advisor agreed that this justifies porting that design to Windows before running the 60 Hz versus 165 Hz and capture-only tests. Renderer patch `0015` (see [the patch README](patches/winq-virglrenderer/README.md)) is that port, and it keeps the Mac and Windows renderers structurally alike.
 
-The next step is to build `0015` (fork `Runtime` workflow, `renderer_only=true`), place its `libvirglrenderer-1.dll` in a copy of `winq\r31g4\rt\bin` (for example `r31g5`), and restart QEMU with `gamer-launch.ps1`. Then repeat the tablet session and check these against the figures above:
+The next step is to build `0015` (fork `Runtime` workflow, `renderer_only=true`), place its `libvirglrenderer-1.dll` in a copy of `winq\r31g4\rt\bin` (for example `r31g5`), and restart QEMU with `gamer-launch.ps1 -Runtime r31g5`. Then repeat the tablet session and check these against the figures above:
 
 - the main thread's CPU use,
 - the renderer log's 300-frame timing line,

@@ -2,9 +2,11 @@
 # virtio-gpu/Venus, renderer g4), serves unmodified Punktfunk from it, and prints the pairing PIN.
 # Connect a Punktfunk client to <BindIp>:9777 by hand (discovery does not cross QEMU's user network).
 # Stop: close the client, then run  gamer-launch.ps1 -Stop  (or close the QEMU window).
-param([string]$BindIp = '', [int]$Seconds = 3600, [string]$Extra = '', [string]$Tag = 'launch', [switch]$Stop)
+param([string]$BindIp = '', [int]$Seconds = 3600, [string]$Extra = '', [string]$Tag = 'launch', [switch]$Stop,
+  [string]$Runtime = 'r31g4')
 $root = $PSScriptRoot
-$bin = "$root\r31g4\rt\bin"
+# $Runtime is the folder holding the runtime, e.g. r31g5 for the build with renderer patch 0015.
+$bin = "$root\$Runtime\rt\bin"
 $env:PATH = "$bin;$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\OpenSSH"
 $ssh = @('-p','2223','-i',"$root\vmkey",'-o','StrictHostKeyChecking=no','-o','UserKnownHostsFile=NUL','-o','ConnectTimeout=5','-o','BatchMode=yes','-o','LogLevel=ERROR','arch@127.0.0.1')
 if ($Stop) { & ssh @ssh 'touch ~/gateE/stop'; 'stop requested'; exit 0 }
