@@ -266,6 +266,24 @@ One frame of this size takes about 8 ms in AMD's encoder, so no backend reaches 
 
 The native target for the guest's encode stage on this desktop is therefore 165 fps at about 8 ms per frame (p99 about 10 ms), using AMF with two frames in flight. The guest currently reaches 66–68 fps with Punktfunk's encode stage at 15 ms. Two gaps add up to that. First, Media Foundation is slower than AMF and cannot overlap frames in low-latency mode. Second, the guest path adds about 5–6 ms per frame on top of Media Foundation's native 9.4 ms; the renderer itself logged a mean MFT time of about 9 ms during the stream.
 
+#### Encoder backend policy and order of work (2026-12-13)
+
+The user pointed out that an AMF backend would be specific to AMD, which conflicts with one runtime that works on every host. The policy that follows from that concern is below.
+
+- The guest contract is VA-API through `virtio-gpu` on every host. The guest image never knows which host encoder serves it.
+- The host side already differs per OS: VideoToolbox on the Mac, VA-API on Linux, Media Foundation on Windows. Media Foundation stays the Windows baseline because Windows ships it for AMD, NVIDIA and Intel GPUs.
+- AMF is not required and is not being built now. The table above shows that AMF is faster on this desktop, but it does not show that Media Foundation cannot reach native. A vendor backend would only ever be an optional host-side choice, selected by probing what the host offers, with Media Foundation as the fallback.
+- If Media Foundation proves insufficient, Direct3D 12 Video Encode is evaluated before AMF, because Direct3D 12 Video Encode also covers all three GPU vendors.
+
+The comparison above has known weaknesses. Subtracting the renderer's mean Media Foundation time from Punktfunk's median encode time is not a valid per-frame measurement. Media Foundation's bitrate overshoot means the two encoders did different amounts of work. The content was synthetic, each run lasted about 10 seconds, and the desktop is not the Legion Go.
+
+The order of work after the first draft of the production guest image (`runtime/image/` on branch `runtime/guest-image`) is:
+
+1. Trace single frames by ID through the whole path from the guest's VA-API call to the host's bitstream, to find where the guest path adds time and whether the guest submits only one frame at a time.
+2. Run a bounded sweep of Media Foundation settings: the two low-latency flags, rate control mode, quality versus speed, and B-frames.
+3. Compare with native Apollo streaming only after per-frame latency, throughput and resource use match the native encoder.
+4. Evaluate Direct3D 12 Video Encode, then AMF, only if Media Foundation is still short.
+
 ### Prior art check (2026-12-13)
 
 The user asked whether an open-source project already runs a Linux guest on Windows and Mac hosts with full GPU acceleration and host hardware encode. A search in December 2026 found none, so each project below supplies one layer and Gamer adds the missing Windows encode path.
