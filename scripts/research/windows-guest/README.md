@@ -1,0 +1,42 @@
+# Windows guest test scripts (experimental)
+
+These scripts run the Gamer Linux guest on Windows and serve unmodified Punktfunk from it. They are the tested path behind gate E in [`docs/research/gpu-substrate-checkpoint.md`](../../../docs/research/gpu-substrate-checkpoint.md). They are research tooling, not the production Windows host bootstrap.
+
+## Folder layout on Windows
+
+Copy the four scripts into one folder. That folder must also hold the following files, which are not in the repository:
+
+- `r31g4\rt\` is TryOmarchy's WINQ runtime r31 with Gamer's renderer DLL from the fork release `gamer-renderer-r31-g4` (patches in `docs/research/patches/winq-virglrenderer/`).
+- `vm\disk.qcow2` is the Arch guest with Hyprland, Dolphin, vkSlang in `~/vkSlang`, the gate A files in `~/gateA`, and Punktfunk `348fb290` built in `~/punktfunk/target/release`.
+- `vmkey` is the SSH private key for the guest user `arch`.
+- `pfprobe\punktfunk-probe.exe` is Punktfunk's unmodified headless reference client, built by the fork's `gamer-pf-probe` workflow. Only the test scripts need it.
+
+The guest needs one sudoers rule so the scripts can power it off without a password. Run this once inside the guest:
+
+```sh
+echo 'arch ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff' | sudo tee /etc/sudoers.d/gamer-poweroff
+sudo chmod 440 /etc/sudoers.d/gamer-poweroff
+```
+
+## Scripts
+
+| Script | Runs on | Purpose |
+|---|---|---|
+| `gamer-launch.ps1` | Windows | Boots the guest, starts `guest-pfserve.sh` over SSH, and prints the address and pairing PIN. `-Stop` ends the session and powers the guest off. |
+| `guest-pfserve.sh` | Guest | Serves Punktfunk, arms pairing for 10 minutes, and starts Dolphin with vkSlang for each client session. |
+| `soak.ps1` | Windows | Gate E soak: one long 720p60 stream and two reconnects with `punktfunk-probe.exe`. |
+| `stoptest.ps1` | Windows | Checks that `gamer-launch.ps1 -Stop` ends an active stream and QEMU exits. |
+
+## Use
+
+1. Run `powershell -File gamer-launch.ps1` on the Windows PC. A QEMU window opens. Windows may ask once to allow QEMU through the firewall.
+2. The launcher prints a line such as `add host 192.168.7.248:9777 and pair with PIN 8688`. The address is the PC's wired IPv4 address, and the PIN is valid for 10 minutes.
+3. In a Punktfunk client on another machine, add that host by address and pair with the PIN. Discovery does not cross QEMU's user-mode network, so the host must be added by hand.
+4. Dolphin with the vkSlang scanline shader starts on the streamed screen when the client connects. The first connection after boot takes about 10 seconds to show a picture, and later connections take about 2 seconds.
+5. When finished, close the client and run `powershell -File gamer-launch.ps1 -Stop`.
+
+## Known limitations
+
+- Only UDP port 9777 is forwarded, so only the Punktfunk native client works. Moonlight and the web player need more ports.
+- The stream runs at about 52–56 fps at 720p60, because the encode is synchronous with one frame in flight.
+- Dolphin does not exit on SIGTERM within 5 seconds, so `guest-pfserve.sh` kills it with SIGKILL at the end of each session.
