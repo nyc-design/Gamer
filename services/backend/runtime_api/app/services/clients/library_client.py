@@ -1,8 +1,10 @@
 # runtime_api/app/services/clients/library_client.py
 
-"""The Runtime API's calls to the Library API, which owns the games in a user's library.
+"""Temporary: the Runtime API's calls to the Library API, which owns the games in a user's library.
 
-The Library API has no contracts yet. `LibraryGame` is a provisional type that holds only what the Runtime API reads. It moves to `gamer_shared/contracts/library_contracts.py` when the Library Route is designed.
+This file is a stand-in and will be deleted. Clients for Gamer's own APIs are generated into `gamer_shared/clients/<api>_client.py` from each API's OpenAPI schema (`services/backend/scripts/generate_clients.py`), with one method per route, named after the route function. The Library API has no routes or contracts yet, so nothing can be generated for it. Once it has them, callers use the generated `LibraryClient`, and `LibraryGame` is replaced by the model in `gamer_shared/contracts/library_contracts.py`.
+
+`LibraryGame` is a provisional type that holds only what the Runtime API reads.
 """
 
 from pydantic import BaseModel

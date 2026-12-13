@@ -1,8 +1,10 @@
 # runtime_api/app/services/clients/saves_client.py
 
-"""The Runtime API's calls to the Saves API, which owns save slots and the checkout that locks a slot while a session plays it.
+"""Temporary: the Runtime API's calls to the Saves API, which owns save slots and the checkout that locks a slot while a session plays it.
 
-The Saves API has no contracts yet. `SaveSlotSummary` is a provisional type that holds only what the Runtime API reads. It moves to `gamer_shared/contracts/saves_contracts.py` when the Saves Route is designed.
+This file is a stand-in and will be deleted. Clients for Gamer's own APIs are generated into `gamer_shared/clients/<api>_client.py` from each API's OpenAPI schema (`services/backend/scripts/generate_clients.py`), with one method per route, named after the route function. The Saves API has no routes or contracts yet, so nothing can be generated for it. Once it has them, callers use the generated `SavesClient`, and `SaveSlotSummary` is replaced by the model in `gamer_shared/contracts/saves_contracts.py`.
+
+`SaveSlotSummary` is a provisional type that holds only what the Runtime API reads.
 """
 
 from typing import Literal
