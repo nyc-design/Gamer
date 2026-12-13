@@ -84,6 +84,8 @@ FROM builder AS build-punktfunk
 ARG PUNKTFUNK_COMMIT=348fb29017f312eb9dea330c4b3e162aae141318
 RUN git clone https://github.com/punktfunk/punktfunk.git && git -C punktfunk checkout "$PUNKTFUNK_COMMIT"
 WORKDIR /home/builder/punktfunk
+# Pass --build-arg CARGO_BUILD_JOBS=4 on a machine whose Docker VM has little memory.
+ARG CARGO_BUILD_JOBS
 RUN cargo build --release --locked -p punktfunk-host -p punktfunk-encode-worker \
  && mkdir -p /home/builder/out/bin /home/builder/out/udev /home/builder/out/modules-load /home/builder/out/sysctl \
  && cp target/release/punktfunk-host target/release/punktfunk-encode-worker /home/builder/out/bin/ \
