@@ -39,7 +39,15 @@ The Punktfunk end-to-end test delivers 0 frames. Sway rejects Punktfunk's GBM bu
 
 ## Current experiment
 
-Gate A, script `gateA-run.sh` in the Windows test folder (runs as `gamer`, output in `/home/gamer/gateA/out`). Findings so far (2026-12-13):
+Gate D (started 2026-12-13, after the user pointed out that the advisor's step-back advice had not been followed). WSL work is paused.
+
+The Mac runtime is OmacVM's patched QEMU plus virglrenderer (Venus for Vulkan; a VA-API-to-VideoToolbox video backend, `virgl_video_vt.c`) plus KosmicKrisp (Vulkan on Metal). The Windows equivalent of that stack already exists as a public project: **WINQ-EMU** (github.com/cmspam/winq-emu, QEMU fork cmspam/winq-emu-qemu, virglrenderer fork winq-emu-virglrenderer). It is QEMU 11.0.0 on Windows using the Windows Hypervisor Platform (WHPX) as the accelerator, with virglrenderer 1.3.0 ported to Windows and Venus Vulkan forwarding to the host GPU's own Vulkan driver (`-device virtio-vga-gl,blob=on,hostmem=4G,venus=on`). It also has experimental VA-API *decode* through D3D11. It has no hardware *encode* backend. The guest would then run the same Mesa virtio-gpu and Venus drivers as the Mac guest.
+
+Open questions for gate D: whether WINQ-EMU runs headless; whether a Wayland compositor (Hyprland) gets KMS from its virtio-gpu; what a Windows encode backend for virglrenderer's video protocol would take (D3D11/D3D12 video encode or Media Foundation, the counterpart of `virgl_video_vt.c`); and whether it needs the WHPX Windows feature enabled on the host.
+
+### Gate A on WSL (paused)
+
+Script `gateA-run.sh` in the Windows test folder (runs as `gamer`, output in `/home/gamer/gateA/out`). Findings (2026-12-13):
 
 - vkSlang (commit 061ebe2) builds in the guest, and `vulkaninfo` lists its layer on Dozen.
 - The Arch `dolphin-emu` 2609 package has no Wayland Qt plugin installed, so Dolphin runs through XWayland. Removing WSLg's read-only `/tmp/.X11-unix` mount lets sway start its own XWayland.
