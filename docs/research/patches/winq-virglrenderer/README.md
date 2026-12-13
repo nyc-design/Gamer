@@ -1,0 +1,11 @@
+# Gamer patches for TryOmarchy's Windows runtime (virglrenderer)
+
+These patches apply on top of TryOmarchy's `runtime-v1-r31` virglrenderer series (patches 0001-0009 in `omacom/try-omarchy-windows/runtime-build/patches/virglrenderer/`). Gamer builds them itself until Gamer is settled; then they go upstream to TryOmarchy so Gamer can consume their runtime again (user decision, 2026-12-13).
+
+- `0010` fixes a whole-VM freeze. When creating a Venus blob resource failed, the in-process render server replied without the fd count that the proxy always reads, so QEMU waited forever while holding its global lock.
+- `0011` probes which host-visible memory types accept an imported Windows file mapping (`VK_EXT_external_memory_host`) and logs them. With `GAMER_VKR_HIDE_UNIMPORTABLE=1` it advertises the other types (on AMD, the device-local BAR heap) without host visibility, keeping type indices. Without this, the guest's asynchronous `vkAllocateMemory` succeeds, the host allocation fails, and the later map fails.
+- `0012` writes Venus log messages to `GAMER_VKR_LOG_FILE` (the in-process server dropped them) and logs the resource-creation and host-memory-import failure paths.
+
+Build: the fork `nyc-design/try-omarchy-windows`, branch `gamer/venus-map-fix`, adds these files and their hashes to `runtime-build/sources.lock.json`. Run its `Runtime` workflow with `renderer_only=true`; the artifact's `renderer-bin.zip` holds `libvirglrenderer-1.dll`, which replaces the one in the r31 portable runtime. Test builds are published as prereleases on the fork (`gamer-renderer-r31-g2` is the current one).
+
+Results are in `../../gpu-substrate-checkpoint.md`.

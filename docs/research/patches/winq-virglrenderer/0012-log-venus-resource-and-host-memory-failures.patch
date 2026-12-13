@@ -1,0 +1,94 @@
+From cde28ec61a59cc69b15b6fa74814205dc0f8c951 Mon Sep 17 00:00:00 2001
+From: nyc-design <neil@tapiavala.com>
+Date: Sun, 13 Dec 2026 06:23:26 +0000
+Subject: [PATCH 12/12] venus: log why creating a resource or importing host
+ memory fails
+
+The in-process render server dropped every Venus log message. Write them
+to GAMER_VKR_LOG_FILE when it is set, and log the failure paths of
+resource creation and host memory import.
+---
+ src/proxy/proxy_server.c      | 19 ++++++++++++++++++-
+ src/venus/vkr_context.c       |  6 ++++++
+ src/venus/vkr_device_memory.c |  5 ++++-
+ 3 files changed, 28 insertions(+), 2 deletions(-)
+
+diff --git a/src/proxy/proxy_server.c b/src/proxy/proxy_server.c
+index 2c09ede..a16c5e0 100644
+--- a/src/proxy/proxy_server.c
++++ b/src/proxy/proxy_server.c
+@@ -9,6 +9,9 @@
+ #include <winsock2.h>
+ #include <windows.h>
+ #include <errno.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
+ #include <io.h>
+ #include "mman_win32.h"
+ #else
+@@ -299,7 +302,21 @@ server_cb_debug_logger(UNUSED enum virgl_log_level_flags log_level,
+                        const char *message,
+                        UNUSED void *user_data)
+ {
+-   (void)message;
++   /* The in-process server used to drop every Venus message. Write them to
++    * GAMER_VKR_LOG_FILE when it is set, so export and probe failures show. */
++   static FILE *log_file;
++   static bool log_file_opened;
++   if (!log_file_opened) {
++      const char *path = getenv("GAMER_VKR_LOG_FILE");
++      log_file = path && *path ? fopen(path, "a") : NULL;
++      log_file_opened = true;
++   }
++   if (log_file) {
++      fputs(message, log_file);
++      if (!*message || message[strlen(message) - 1] != '\n')
++         fputc('\n', log_file);
++      fflush(log_file);
++   }
+ }
+ 
+ static const struct vkr_renderer_callbacks server_vkr_cbs = {
+diff --git a/src/venus/vkr_context.c b/src/venus/vkr_context.c
+index 1593065..f9cd62b 100644
+--- a/src/venus/vkr_context.c
++++ b/src/venus/vkr_context.c
+@@ -330,11 +330,17 @@ vkr_context_create_resource_from_device_memory(struct vkr_context *ctx,
+    struct vkr_device_memory *mem = likely(mem_entry) ? mem_entry->data : NULL;
+    mtx_unlock(&ctx->object_mutex);
+    if (!mem || mem->base.type != VK_OBJECT_TYPE_DEVICE_MEMORY) {
++      vkr_log("create resource %u: no device memory for blob id %llu", res_id,
++              (unsigned long long)blob_id);
+       return false;
+    }
+ 
+    struct virgl_context_blob blob;
+    if (!vkr_device_memory_export_blob(mem, blob_size, blob_flags, &blob)) {
++      vkr_log("create resource %u: export failed (type %u flags 0x%x size %llu "
++              "blob flags 0x%x valid fd types 0x%x)",
++              res_id, mem->memory_type_index, mem->property_flags,
++              (unsigned long long)blob_size, blob_flags, mem->valid_fd_types);
+       return false;
+    }
+ 
+diff --git a/src/venus/vkr_device_memory.c b/src/venus/vkr_device_memory.c
+index 4be15d3..789ce5b 100644
+--- a/src/venus/vkr_device_memory.c
++++ b/src/venus/vkr_device_memory.c
+@@ -462,8 +462,11 @@ vkr_dispatch_vkAllocateMemory(struct vn_dispatch_context *dispatch,
+    if (physical_dev->host_external_memory_host && !might_export && !res_info &&
+        (property_flags & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT)) {
+       args->ret = vkr_host_memory_create(dev, alloc_info, &host_memory, &local_host_import);
+-      if (args->ret != VK_SUCCESS)
++      if (args->ret != VK_SUCCESS) {
++         vkr_log("vkAllocateMemory: host memory import failed for type %u (%d)",
++                 mem_type_index, args->ret);
+          return;
++      }
+    } else
+ #endif
+    if ((property_flags & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) && !res_info) {
+-- 
+2.56.1
+
