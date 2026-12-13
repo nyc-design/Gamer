@@ -214,7 +214,7 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 
 - **Who serves the WebDAV.** This document proposes the Runtime API. A separate WebDAV service is the alternative, if WebDAV handling turns out to be large.
 - **Per-emulator save behaviour.** Each emulator must be checked to see whether it closes its save files promptly.
-- **The Windows guest.** Whether a Linux VM on Windows has usable Vulkan for Dolphin and vkSlang, hardware VA-API encode and virtual gamepads. This is the next test.
+- **The Windows guest.** Testing in progress ([research/windows-linux-guest-2026-12.md](research/windows-linux-guest-2026-12.md)). WSL with Mesa d3d12 gives H.264 hardware encode on AMD after a driver update; HEVC encode, zero-copy capture for Punktfunk, and Dolphin with vkSlang on Dozen are still open.
 - **Headless VM on the Mac.** OmacVM's QEMU has been run only from the OmacVM app. Running it headless from the agent, how to sign it with the Hypervisor.framework entitlement, and which OmacVM guest pieces the image needs are untested.
 - **Guest networking.** No root service may be installed on the host, which rules out OmacVM's bridged Fast Network. QEMU's user-mode network was tried first, and its UDP port forwards lock onto the first sender and reply from the wrong source port, so it needs a fix or a replacement. On Wi-Fi, Punktfunk's DSCP-marked packets were dropped until `PUNKTFUNK_DSCP=0` was set.
 - **Carried patches.** Mesa's colour-matrix fix and the encode feedback workaround live in the guest image. The real feedback fix belongs in OmacVM's virglrenderer, as Gamer's own patch on top of the runtime.
