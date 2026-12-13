@@ -33,8 +33,11 @@ class Runtime(MongoDocument):
 
     user_id: str
     name: str
+    # The OS and CPU that this runtime's sessions run on. A release's packages are matched against these two. A runtime that plays in the Gamer image has "linux" here whatever its machine runs, because the image is a Linux guest.
     os: HostOS
     arch: HostArch
+    # The OS of the machine itself, where the Runtime Agent runs. A Mac that plays in the Gamer image has `os` "linux" and `host_os` "macos". It decides what starts the Gamer image on that machine, and it is what the user is shown. It equals `os` on a machine that plays without a guest. The machine's CPU needs no field of its own, because a guest runs on the machine's own CPU, which is `arch`.
+    host_os: HostOS
     # Both are None until the agent has asked for work once.
     agent_version: str | None = None
     last_seen_at: datetime | None = None
