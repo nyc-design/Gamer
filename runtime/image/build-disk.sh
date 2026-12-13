@@ -23,6 +23,9 @@ docker export "$container" | docker run --rm -i -v "$output_dir":/out alpine:3.2
   # docker export leaves these two as empty files, because Docker mounts over them.
   echo gamer > /rootfs/etc/hostname
   ln -sf ../run/systemd/resolve/stub-resolv.conf /rootfs/etc/resolv.conf
+  # An empty machine-id makes systemd create one at boot without treating the boot as a first
+  # boot, which would reapply unit presets and ask setup questions on the console.
+  : > /rootfs/etc/machine-id
   # x86-64 Arch names the kernel vmlinuz-linux; Arch Linux ARM ships an uncompressed Image.
   if [ -f /rootfs/boot/vmlinuz-linux ]; then cp /rootfs/boot/vmlinuz-linux /out/vmlinuz; else cp /rootfs/boot/Image /out/vmlinuz; fi
   cp /rootfs/boot/initramfs-gamer.img /out/initramfs.img
