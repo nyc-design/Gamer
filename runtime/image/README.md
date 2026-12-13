@@ -82,6 +82,8 @@ The Punktfunk release, the vkSlang commit and the x86-64 Mesa package tag (`1-26
 
 Those figures are close to the hand-built test guest on the same runtime (66–68 frames per second, 15.1 ms encode, 35.4 ms host), which also ran Dolphin. The image therefore reproduces the test guest; it is not at native performance, and nobody has looked at its picture yet.
 
+**Windows, 2026-12-13, x86-64, `gamer-image-draft-10`.** This draft installs upstream's Punktfunk package and uses upstream's service. It booted with QEMU's window hidden and with the SSH key on the kernel command line. `punktfunk-host.service` was active at boot without any help from Hyprland's config, and the same 30-second probe stream ran with no mismatched frames at 52–61 frames per second and a 16.4 ms encode stage, which is the same as draft 5. The runtime's QEMU has no working windowless display (`-display egl-headless` exits at start), so `image-boot.ps1` hides the SDL window.
+
 **Mac, 2026-12-13, arm64, `gamer-image-draft-5`.** Booted with `scripts/research/mac-guest/image-boot.sh` on OmacVM 3.7.0's runtime (its QEMU run directly, without the OmacVM app, with `OMACVM_COCOA_HIDDEN=1`), unchanged from the published files. This was a smoke test only.
 
 - The guest reached SSH about 6 seconds after QEMU started. The runtime loaded KosmicKrisp.
