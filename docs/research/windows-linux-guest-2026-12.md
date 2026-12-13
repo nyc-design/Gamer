@@ -29,6 +29,20 @@ The advisor's main point: hardware encode alone is not enough. The decisive gate
 - **Encode with the 2023 driver.** VA-API listed decode only. The Mesa build contains the D3D12 encoder, and native AMF encode on Windows worked, so the driver was the cause [tested].
 - **Encode with Adrenalin 26.12.1.** H.264 and HEVC encode entry points appear. H.264 passes: 600 frames at 1080p60 encoded at about 170 fps and decode cleanly, and 6,000 frames at 720p ran with no crash and no growth in open file handles [tested]. HEVC fails on the first frame, even without B-frames and with one reference frame (`Failed to end picture encode`) [tested]. This matches the HEVC reference-list bug above, so it should be fixable with our own Mesa patch carried in the guest image [estimate].
 
+### What unmodified Punktfunk needs from the guest [source]
+
+Read in Punktfunk at commit 348fb29. Punktfunk opens VA-API with `vaGetDisplayDRM` on a render node. It takes the node from its GPU pick, then `PUNKTFUNK_RENDER_NODE`, then `/dev/dri/renderD128`. It never sets `LIBVA_DRIVER_NAME`, so the guest environment must set `LIBVA_DRIVER_NAME=d3d12`. The VA-API encoder runs inside the Punktfunk process, so that variable reaches it even though the separate encode worker filters its environment.
+
+The encoder needs an EncSlice entry point for H.264 High or HEVC, the CBR rate-control mode, packed sequence and slice headers, and VideoProc. Punktfunk converts RGB to NV12 in VA's video processing. It imports captured frames with `vaCreateSurfaces` and `DRM_PRIME_2`, which means as dmabufs (Linux shareable GPU buffers).
+
+Capture goes through PipeWire and the desktop portal, or directly through `ext-image-copy-capture`. Supported compositors are KWin, wlroots-based ones, Mutter, gamescope, Hyprland, niri, Umbriel and mango. Gamescope is the only one Punktfunk launches itself (`gamescope --backend headless`). WSLg's Weston is not supported.
+
+If the compositor does not accept the dmabuf-only offer, Punktfunk falls back to copying frames through the CPU, which Gamer does not allow. If a dmabuf import fails, Punktfunk resets the encoder and ends the session after five resets. The log line `capture pipeline resolved: dmabuf-passthrough → amd-intel` shows the zero-copy path, and `cpu → amd-intel` or `never accepted the dmabuf-only offer` shows the copy path. On AMD, Punktfunk tries Vulkan Video first for HEVC and AV1, which needs `VK_EXT_physical_device_drm`; Dozen probably lacks it, so Punktfunk should fall through to VA-API [estimate].
+
+### Shareable buffers on the d3d12 driver [docs]
+
+freestream's root-cause notes report that Mesa's d3d12 driver on a WSL or GPU-partitioned render node cannot export or import dmabufs. `gbm_bo_get_fd` returns -1, `vaExportSurfaceHandle` fails, and EGL offers no dmabuf import. freestream fixed this with a Mesa patch that keeps D3D12 shared heaps and exports the D3D12 shared handle as a file descriptor, after which VA export, EGL import, GL drawing and VA encode worked together. That patch removed a shared-heap flag in an earlier patch of its own, so whether stock Mesa 26.3.2 fails the same way is not yet tested here. If it does, zero-copy in WSL needs our own Mesa patch, plus a compositor that renders on the d3d12 driver and hands Punktfunk those buffers [estimate].
+
 ## 4. Next gates
 
 1. **Zero-copy capture to encode.** Read how Punktfunk captures and imports frames, then test whether a headless compositor runs on the d3d12 driver with shareable GPU buffers that the d3d12 VA driver can import.
