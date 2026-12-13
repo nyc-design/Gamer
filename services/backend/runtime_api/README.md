@@ -4,7 +4,7 @@ Runtimes, sessions, emulators, tools, configurations, the command queue, and eac
 
 ## State
 
-Two of the six routes are declared, with their request and result contracts. Every endpoint is a stub that answers 501. Its body holds the planned steps as comments under a `# STUB:` marker (the implementation-outline stages are STUB, OUTLINED, IMPLEMENTED and REVIEWED).
+Two of the six routes are declared, with their request and result contracts. Every endpoint is a stub that answers 501. Its body holds the planned steps as comments under a `# STUB:` marker (the implementation-outline stages are STUB, OUTLINED, IMPLEMENTED and REVIEWED). The functions that `start_session` calls are stubbed under `app/services/` with a signature and a docstring only, and each step of `start_session` names the one it uses.
 
 | Route | File | Endpoints |
 |---|---|---|
@@ -26,7 +26,17 @@ The Emulator, Tools, Configurations and WebDAV Routes are not declared yet.
 | `app/models/database/session_models.py` | `Runtime`, `Session` and `Command`. |
 | `app/models/database/configuration_models.py` | The four kinds of configuration (`EmulatorConfiguration`, `HotkeysConfiguration`, `ControllerConfiguration`, `AppearanceConfiguration`) and `ConfigurationDefaults`. |
 | `app/services/sessions/session_progress.py` | `advance_session`, which decides what a session does when one of its commands finishes, and `queue_shutdown_if_idle`, which stops a runtime's shared Gamer environment once no session needs it. |
+| `app/services/sessions/session_commands.py` | `store_new_session` and `queue_start_commands`, which store a new session and queue its six start commands. |
+| `app/services/sessions/session_details.py` | `build_session_details`, which builds the `SessionDetails` that the Session Route returns. |
+| `app/services/runtimes/` | `is_runtime_online` (`runtime_status.py`) and `publish_nudge` (`runtime_nudge.py`). |
+| `app/services/library/library_client.py` | The calls to the Library API: `get_games`. Its return type is provisional until the Library Route has contracts. |
+| `app/services/saves/saves_client.py` | The calls to the Saves API: `get_save_slot`, `check_out_save_slot` and `release_save_checkout`. Its return type is provisional until the Saves Route has contracts. |
+| `app/services/shared/release_lookup.py` | `find_release` and `find_package`, for the releases that emulators and tools both have. |
+| `app/services/emulators/emulator_support.py` | `find_platform_support` and `find_missing_firmware`. |
+| `app/services/tools/tool_selection.py` | `check_tool_selection`. |
+| `app/services/configurations/session_configurations.py` | `fill_configuration_defaults` and `check_session_configuration`. |
 | `tests/test_routes.py` | Checks that the OpenAPI schema holds exactly the designed routes. |
+| `tests/test_services.py` | Checks that every function the `start_session` outline names exists and has a docstring. |
 
 The Session Route's contracts are in the shared package, `services/backend/gamer_shared/src/gamer_shared/contracts/runtime_contracts.py`, so that the Client API can import them. The Runtime Route's contracts are in `app/models/contracts/command_contracts.py`, because its only caller is the Runtime Agent, which is written in Rust.
 
