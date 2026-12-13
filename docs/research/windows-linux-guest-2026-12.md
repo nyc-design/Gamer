@@ -79,6 +79,16 @@ The user's rule is to keep the Windows and Mac guests as close as possible. Afte
 
 Punktfunk, vkSlang, Dolphin and the session scripts are the same on both. Builds differ only by CPU architecture.
 
+### Headless compositor on the d3d12 driver [tested]
+
+Hyprland 0.57 cannot start in the WSL guest. Its backend library, aquamarine, creates its buffer allocator only from a DRM display backend. WSL's DRM devices are vgem nodes with no display, so that backend fails and Hyprland aborts with `CBackend::create() failed!`. The Mac guest runs Hyprland, so this is a compositor difference between the guests.
+
+Headless sway 1.12, set up as in Punktfunk's own `scripts/headless/env.sh`, renders on the d3d12 driver (`GL renderer: D3D12 (AMD Radeon(TM) Graphics)`). It offers `zwp_linux_dmabuf_v1`, `ext_image_copy_capture_manager_v1` and `zwlr_screencopy_manager_v1`. Its first run failed to allocate output buffers. wlroots asks GBM for `SCANOUT | RENDERING` buffers, and Mesa's d3d12 driver turns any scanout buffer into a ROW_MAJOR texture, which D3D12 refuses as a render target. A probe (`gbm_usage_probe.c`) confirmed that `RENDERING` alone allocates while `SCANOUT`, `SCANOUT | RENDERING` and `LINEAR | RENDERING` fail. Upstream Mesa still has the same code.
+
+Patch [0003-d3d12-keep-default-layout-for-scanout-render-targets.patch](patches/mesa/0003-d3d12-keep-default-layout-for-scanout-render-targets.patch) keeps the default layout for a scanout buffer that is also a render target, and keeps ROW_MAJOR for explicitly linear buffers. Nothing scans out on WSL. With the patch, scanout allocations succeed, linear ones still fail, and sway allocates its 1280x720 output buffers.
+
+The Gamer guest Mesa is installed as the system Mesa (`/usr`) in `gamer-arch`. A copy in `/opt` was not enough, because GBM loads `libgallium` through its own search path.
+
 Building Mesa for WSL tests: VA reaches d3d12 on the vgem node only through `vl_vgem_drm_screen_create`, which needs `HAVE_DRISW_KMS`. That flag requires the DRI frontend and a software driver, so the build needs `-Dgallium-drivers=d3d12,softpipe -Dopengl=true -Dgbm=enabled -Degl=enabled`. Build script: `build-mesa.sh` in the Windows test folder; it takes a few minutes.
 
 `vainfo` on WSL tries WSLg's Wayland display first and can segfault in `libva-wayland`. Use `vainfo --display drm --device /dev/dri/renderD128`, which matches what Punktfunk opens.
