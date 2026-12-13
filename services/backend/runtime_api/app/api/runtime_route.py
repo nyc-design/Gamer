@@ -83,6 +83,8 @@ async def report_finished(
 
     # If the command succeeded, set to "released" every "queued" command of the same runtime whose dependencies have now all succeeded
 
+    # If the command is a "shutdown" command, set to "released" every "queued" boot command that waited for it, whatever the shutdown's final status is, because a shutdown that failed must not keep the runtime from starting sessions
+
     # If the command belongs to a session, call `advance_session` with it, which decides what the session does next, such as failing the session or finalizing the save
 
     # If any command was released by the steps above, publish a nudge on the runtime's Redis channel so the agent claims it without waiting for its 60-second check

@@ -65,11 +65,11 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
 
     # Check out the save slot for this session through the Saves API, which locks the slot, and answer 409 if another session already holds it
 
-    # Store the Session record with the choices above and the status "starting"; if this or any later step fails, release the save checkout through the Saves API before answering with the error, so the slot is not left locked
+    # Store the Session record with the choices above and the status "starting", in one database transaction that also writes the runtime record and looks for an unfinished "shutdown" command of the runtime, so `queue_shutdown_if_idle` cannot queue a shutdown in between; if this or any later step fails, release the save checkout through the Saves API before answering with the error, so the slot is not left locked
 
-    # Queue the five start commands for the runtime, each with its script and the session's values written into it: mount is "released", cache and configure wait for mount, stream waits for mount, and launch waits for cache, configure and stream; configure writes the emulator configuration and Gamer's fixed controls, action keys and screenshot folder into the emulator's config, and stream sets up the controller mapping, the hotkeys and the appearance shader pass on the host
+    # Queue the six start commands for the runtime, each with its script and the session's values written into it: boot is "released", unless a "shutdown" command of this runtime has not reached a final status yet, in which case boot waits for that shutdown to end; mount waits for boot, cache and configure wait for mount, stream waits for mount, and launch waits for cache, configure and stream; boot starts the Gamer environment that the runtime's sessions share only if it is not already running, so a second session on the runtime passes it at once; configure writes the emulator configuration and Gamer's fixed controls, action keys and screenshot folder into the emulator's config, and stream sets up the controller mapping, the hotkeys and the appearance shader pass on the host
 
-    # Publish a nudge on the runtime's Redis channel so the agent claims the mount command now
+    # Publish a nudge on the runtime's Redis channel so the agent claims the boot command now
 
     # Return the session with one stage per queued command
 
@@ -124,7 +124,7 @@ async def stop_session(session_id: str, user_id: UserId) -> SessionDetails:
 
     # Set to "cancelled" every start, "apply" and "action" command that is still "queued" or "released", and set `cancel_requested` on every such command that is claimed, except launch, because the stop command has to end the emulator before its launch script is killed
 
-    # Queue the end commands for the runtime: stop is "released" only if the launch command was claimed, flush waits for stop when stop was queued, and unmount waits for flush; if the mount command never succeeded there is nothing to end, so set the session to "ended" and release the save checkout instead
+    # Queue the end commands for the runtime: stop is "released" only if the launch command was claimed, flush waits for stop when stop was queued, and unmount waits for flush; if the mount command never succeeded there is nothing to end, so set the session to "ended", release the save checkout and call `queue_shutdown_if_idle` instead, because the boot command may already have started the environment
 
     # Publish a nudge on the runtime's Redis channel so the agent claims the new commands and sees the cancellations
 

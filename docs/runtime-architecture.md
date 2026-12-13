@@ -262,11 +262,12 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 
 1. The user presses Play. The Client API asks the Runtime API to start a session.
 2. The Runtime API checks out the save slot through the Save API, builds the session's WebDAV tree, and queues the session's commands with their dependencies:
-   1. **mount**: create the local scratch folder with the tree's folders, then start the rclone mount of the session WebDAV (on Linux, start the session container first).
-   2. **cache**: pre-cache the emulator package and the game; for archives, extract and forget.
-   3. **configure**: copy the session's config files from `/configs` into the emulator's config folder, where they are local. The files hold the session's emulator configuration and what Gamer fixes for the emulator, which the user cannot change: its controls, the keys of its actions, and its screenshot folder, which points at `/outputs/captures/`.
-   4. **stream**: prepare the Punktfunk session, and set up the session's controller mapping and hotkeys on the host's input path and its appearance as a shader pass over the picture.
-   5. **launch**: start the emulator and wait for it to exit.
+   1. **boot**: start the Gamer environment that all of the runtime's sessions share, if it is not already running, and wait until it answers. A second session on the runtime passes this step at once. On a machine that is itself the environment, the step only checks that it is ready.
+   2. **mount**: create the local scratch folder with the tree's folders, then start the rclone mount of the session WebDAV.
+   3. **cache**: pre-cache the emulator package and the game; for archives, extract and forget.
+   4. **configure**: copy the session's config files from `/configs` into the emulator's config folder, where they are local. The files hold the session's emulator configuration and what Gamer fixes for the emulator, which the user cannot change: its controls, the keys of its actions, and its screenshot folder, which points at `/outputs/captures/`.
+   5. **stream**: prepare the Punktfunk session, and set up the session's controller mapping and hotkeys on the host's input path and its appearance as a shader pass over the picture.
+   6. **launch**: start the emulator and wait for it to exit.
 3. The Runtime API publishes a nudge to the runtime's Redis channel.
 4. The agent runs each command as the queue releases it, forwarding progress markers that the frontend shows as loading stages.
 
@@ -285,8 +286,9 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 2. The Runtime API queues:
    1. **stop**: end the emulator with its release's stop method (a signal, or closing its window) so it writes unsaved data, then cancel the launch script if it is still running.
    2. **flush**: make every queued upload due and wait for rclone's upload queue to drain.
-   3. **unmount**: unmount the session WebDAV and delete the local scratch folder (on Linux, stop the session container).
+   3. **unmount**: unmount the session WebDAV and delete the local scratch folder.
 3. After the flush command's result arrives, the Runtime API asks the Save API to finalize the save. Sigil turns the working files into one save version on the server, and the checkout lock is released.
+4. After the unmount command's result arrives, the Runtime API queues **shutdown** if no other session of the runtime is starting, running or stopping. The shutdown command stops the Gamer environment, and it belongs to the runtime and not to a session. A session that starts while a shutdown is still running waits for it: its boot command is released when the shutdown has ended, whether or not the shutdown succeeded. A session whose flush failed keeps the environment up, because its rclone still holds save uploads that have not reached the server.
 
 ## Open questions
 

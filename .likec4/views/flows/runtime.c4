@@ -46,6 +46,7 @@ views {
         Host.RuntimeAgent -> Backend.RuntimeAPI.RuntimeRoute 'flush result'
         Host.RuntimeAgent -> Host.Rclone 'unmount, delete the local scratch folder'
         Backend.RuntimeAPI.SessionRoute -> Backend.SavesAPI.SavesRoute 'finalize working files with Sigil into one save version, release lock'
+        Backend.RuntimeAPI.RuntimeRoute -> Database.RuntimeDatabase.CommandQueue 'after the unmount result: queue shutdown if no other session of the runtime needs the shared Gamer environment'
     }
 
 }

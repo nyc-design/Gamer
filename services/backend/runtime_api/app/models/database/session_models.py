@@ -88,7 +88,7 @@ class Command(MongoDocument):
     """
 
     runtime_id: str
-    # None for a command that belongs to no session.
+    # None for a command that belongs to no session, such as "shutdown", which stops the environment that all of a runtime's sessions share.
     session_id: str | None = None
     kind: CommandKind
     # Set only when kind is "action".
