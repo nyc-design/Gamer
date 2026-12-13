@@ -60,7 +60,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel
 
 # --- shared types ---
 
@@ -94,11 +94,9 @@ SaveKind = Literal["save", "state"]
 
 
 class MongoDocument(BaseModel):
-    """A stored document whose `id` is MongoDB's `_id`."""
+    """A stored document. `id` is a field of the document under a unique index, as in `gamer_shared.database.MongoCollection`, which stores a model's `model_dump()` and never reads MongoDB's own `_id` back."""
 
-    model_config = ConfigDict(populate_by_name=True)
-
-    id: str = Field(alias="_id")
+    id: str
     created_at: datetime
     updated_at: datetime
 

@@ -38,7 +38,7 @@ The Emulator, Tools, Configurations and WebDAV Routes are not declared yet.
 | `tests/test_routes.py` | Checks that the OpenAPI schema holds exactly the designed routes. |
 | `tests/test_services.py` | Checks that every function the `start_session` outline names exists and has a docstring. |
 
-The Session Route's contracts are in the shared package, `services/backend/gamer_shared/src/gamer_shared/contracts/arcade_contracts.py`, so that the Client API can import them. The Arcade Route's contracts are in `app/models/contracts/command_contracts.py`, because its only caller is the Arcade Agent, which is written in Rust.
+The Session Route's contracts are in the shared package, `services/backend/gamer_shared/src/gamer_shared/contracts/arcade_contracts.py`, so that the Client API can import them. The Arcade Route's contracts are in `app/models/contracts/command_contracts.py`, because its only caller is the Arcade Agent, which is written in Rust. Each Arcade Route endpoint passes `openapi_extra=NO_GENERATED_CLIENT`, so the generated `gamer_shared.clients.arcade_client.ArcadeClient` holds the Session Route only.
 
 ## Commands
 
@@ -48,4 +48,5 @@ Run from the repository root, which is the uv workspace:
 uv sync --all-packages
 cd services/backend/arcade_api && uv run pytest
 cd services/backend && uvx ruff check . && uvx ruff format --check .
+uv run python services/backend/scripts/generate_clients.py --check   # from the repository root; run without --check after changing a Session Route endpoint
 ```

@@ -15,8 +15,8 @@ Not ported, because they describe WatchParty's own APIs: its contracts modules, 
 No Gamer service uses the ported code yet. Three differences from the Arcade API were decided on 2026-12-13:
 
 - A service's shared infrastructure object keeps the name `runtime` (`ServiceRuntime`). A machine that plays games is called an arcade everywhere in Gamer, so the word runtime has one meaning.
-- `MongoCollection` writes a model's `model_dump()` and never reads MongoDB's `_id` back, so a model carries its own ID under a unique index. Gamer follows this. The Arcade API's `MongoDocument` still maps `id` to `_id` and is to be changed.
-- `scripts/generate_clients.py` requires every response model of a service to be in that service's contracts module. The Arcade Route's contracts stay in the Arcade API, because the route's only caller is the Arcade Agent, which is written in Rust and cannot use a Python client. The script is to skip those routes, and until then it fails on the Arcade API.
+- `MongoCollection` writes a model's `model_dump()` and never reads MongoDB's `_id` back, so a model carries its own ID under a unique index. Gamer follows this: `MongoDocument` in the Arcade API and the Saves API has a plain `id` field.
+- `scripts/generate_clients.py` requires every response model of a service to be in that service's contracts module. The Arcade Route's contracts stay in the Arcade API, because the route's only caller is the Arcade Agent, which is written in Rust and cannot use a Python client. Each of those routes passes `openapi_extra=NO_GENERATED_CLIENT` (from `gamer_shared.clients`), and the script gives such a route no client method.
 
 ## Contracts
 
@@ -404,7 +404,7 @@ docker run --rm -d -p 127.0.0.1:27017:27017 mongo:8
 Service-to-service calls have two halves, one module per service each, named for the service that owns the endpoints:
 
 - `gamer_shared.contracts.arcade_contracts` holds the request and response models. The Arcade API types its routes with them. No network code, no database models.
-- `gamer_shared.clients.arcade_client` will hold `ArcadeClient`, which makes the calls through `InternalTransport` and returns those models. No client has been generated yet.
+- `gamer_shared.clients.arcade_client` holds `ArcadeClient`, which makes the calls through `InternalTransport` and returns those models. It was generated from the Session Route while that route is still a stub, so it changes whenever the route does.
 
 A service builds only the clients it uses, on its own runtime:
 
@@ -428,7 +428,7 @@ Clients are generated, never edited. A service declares a route with models from
 uv run python services/backend/scripts/generate_clients.py
 ```
 
-The same script with `--check` fails when a client no longer matches its service. The contracts stay hand-written: a route answering with a model that is not in its contracts module fails generation. The generated files are excluded from `ruff format`, because the script compares each file with what it would write.
+The same script with `--check` fails when a client no longer matches its service. The contracts stay hand-written: a route answering with a model that is not in its contracts module fails generation. The exception is a route that no Gamer service calls: it passes `openapi_extra=NO_GENERATED_CLIENT`, gets no method, and keeps its models in its own API. The generated files are excluded from `ruff format`, because the script compares each file with what it would write.
 
 Until the Library API and the Saves API have routes and contracts, the Arcade API calls them through hand-written stubs in `arcade_api/app/services/clients/`. Those stubs are deleted when the generated clients exist.
 

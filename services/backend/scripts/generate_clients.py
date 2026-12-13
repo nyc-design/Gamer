@@ -23,6 +23,11 @@ client gets one method:
 
 A route taking ``limit`` and ``offset`` and answering with a ``Page`` (itself,
 or in one field of its model) also gets ``<name>_all_pages``.
+
+A route declared with ``openapi_extra=NO_GENERATED_CLIENT`` (from
+``gamer_shared.clients``) gets no method, and its models need not be in the
+contracts module. That is for a route no Gamer service calls, such as the
+Arcade Route, which only the Rust Arcade Agent calls.
 """
 
 from __future__ import annotations
@@ -38,6 +43,7 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
+from gamer_shared.clients import NO_GENERATED_CLIENT
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -53,6 +59,8 @@ PRIMITIVES = {
     "null": "None",
 }
 PAGE_PARAMS = {"limit", "offset"}
+# The key a route sets to False in its OpenAPI operation to be left out.
+(CLIENT_FLAG,) = NO_GENERATED_CLIENT
 ZITADEL_SETTINGS = (
     "ZITADEL_ISSUER",
     "ZITADEL_PROJECT_ID",
@@ -104,7 +112,9 @@ class Schema:
 
         for path, operations in self.document.get("paths", {}).items():
             for verb in METHODS:
-                if operation := operations.get(verb):
+                operation = operations.get(verb)
+
+                if operation and operation.get(CLIENT_FLAG, True):
                     methods += self.methods_of(verb, path, operation)
 
         return methods
