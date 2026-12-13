@@ -56,7 +56,7 @@ Open questions for gate D: whether WINQ-EMU runs headless; whether a Wayland com
 
 | Sub-gate | Question | Status |
 |---|---|---|
-| D1 | Does a pinned, unmodified WINQ-EMU alpha10 boot an Arch guest under WHPX (TCG fallback disabled) with Venus on the AMD driver, virgl GL working, Hyprland running, and Dolphin with vkSlang rendering? Does it also run without a window? | Mostly passing (2026-12-13, see below) |
+| D1 | Does a pinned, unmodified WINQ-EMU alpha10 boot an Arch guest under WHPX (TCG fallback disabled) with Venus on the AMD driver, virgl GL working, Hyprland running, and Dolphin with vkSlang rendering? Does it also run without a window? | Blocked (2026-12-13): boots and starts Hyprland, but Vulkan work freezes the VM; see below |
 | D2 | Can a compositor-produced frame reach a virgl video resource on the host GPU without CPU copies? Check guest VA encode entrypoints, dma-buf import into VA, RGB-to-NV12 conversion on the GPU, and synchronization. Test with a diagnostic sink, separately from the encoder. | Not run |
 | D3 | Can a standalone Windows program on this machine hardware-encode a D3D11 NV12 texture? Try AMD AMF first; Media Foundation is the vendor-neutral option. | Not run |
 | D4 | Can ANGLE's D3D11 device hand vrend's plane textures to the encoder with a GPU copy? | Not run |
@@ -72,7 +72,10 @@ Setup: the WINQ-EMU alpha10 installer was unpacked with 7-Zip into `C:\Users\nei
 - virtio-gpu features: `+virgl +edid +resource_blob +host_visible +context_init`, with 3 capsets. The guest has a KMS card (`/dev/dri/card1`) and a render node.
 - Vulkan: `Virtio-GPU Venus (AMD Radeon(TM) Graphics)`, conformance 1.4.0.0. GL: `virgl (AMD Radeon(TM) Graphics)`, OpenGL 4.3 core.
 - Hyprland 0.57.2 starts from tty1 autologin on `/dev/dri/card1` with DRM syncobj timelines. This is the compositor that cannot start on WSL. Hyprland 0.57 `hyprctl dispatch` takes Lua syntax.
-- Dolphin 2609 (Arch package) runs as an XWayland client with the vkSlang layer inserted and its control socket started. Dolphin showed a window titled "Warning"; what it says has not been checked yet.
+- Dolphin 2609 (Arch package) runs as an XWayland client with the vkSlang layer inserted and its control socket started. Its warning, read by the user once fonts were installed (the basic image has none), is "Failed to create texture upload buffer". It appears with and without vkSlang, so the layer is not the cause.
+- A standalone probe (`winq\vkmap.c`: create a Vulkan device, then allocate, map and write host-visible memory step by step, printing before each step) froze the whole VM twice. In the second run, with 4 GB guest RAM, `WINQ_DIAG=1` and nothing else running in the guest, not even the first step's line arrived. QEMU's CPU time stopped advancing, the guest stopped answering SSH, and `virglrenderer.log` recorded nothing past start-up. A third run with 3 GB RAM and `hostmem=1G` froze the same way. The freeze therefore happens at or before the first allocation. The host had only about 2.5-3.5 GB free and 15-16 GB committed of a 17.5 GB commit limit, so memory pressure has not been ruled out.
+- WINQ-EMU's open issue #2 reports the same symptom on an RTX 3070 Ti host: running vkcube freezes the guest. The project is alpha, maintained by one developer, last released 2026-04-27.
+- Killing a frozen VM loses guest writes that were not yet flushed, such as a package install, so run `sync` after setup steps.
 - Not yet tested: running without a window, and sustained gameplay.
 
 ### Gate A on WSL (paused)
