@@ -284,6 +284,25 @@ The order of work after the first draft of the production guest image (`runtime/
 3. Compare with native Apollo streaming only after per-frame latency, throughput and resource use match the native encoder.
 4. Evaluate Direct3D 12 Video Encode, then AMF, only if Media Foundation is still short.
 
+#### First stream from the production guest image (2026-12-13)
+
+Draft 5 of the guest image (`runtime/image/` on branch `runtime/guest-image`, pull request #26, prerelease `gamer-image-draft-5`) booted unmodified on the `r31g5` runtime and streamed to the probe. `runtime/image/README.md` has the functional results. The numbers below come from `image-stream.ps1`: HEVC at 2400×1504 and 165 Hz for 40 seconds, with `vkcube` as the only content.
+
+| Run | Frames received | `src_fps` | Encode p50 / p95 (ms) | Queue p50 (ms) | Host p50 (ms) | QEMU CPU | 3D engine | Video engine |
+|---|---|---|---|---|---|---|---|---|
+| `vkcube`, default present mode | 2,104 | 59–60 | 16.4 / 19.9 | 16.4 | 34.8 | 2.9 cores | 71% | 37% |
+| `vkcube --present_mode 0` (no vertical sync) | 1,911 | 58–60 | 16.6 / 19.8 | 16.8 | not kept | 2.9 cores | 73% | 37% |
+
+Three things follow from these runs, and each is weaker than a conclusion.
+
+- The image is in the same range as the hand-built guest (66–68 fps, 15.1 ms encode), but the two are not shown to be equal. The content differed, and each guest had one or two runs. A fair comparison needs the same content and several alternating runs.
+- The rate is not a 60 Hz cap. Punktfunk's `budget_us` moved between 16.6 and 17.2 ms with the measured rate, turning off vertical sync changed nothing, and each frame waited about one encode time in the queue. So frames are encoded one at a time and the rate is one divided by the encode time.
+- QEMU used 71–73% of the GPU's 3D engine during the stream. The native encoder runs used 23–44%. Rendering, composition and colour conversion in the guest may therefore be slowing the encoder on the shared GPU. Frame tracing has to separate that from time spent in the guest-to-host path.
+
+The desktop has one GPU: the integrated Radeon of a Ryzen 7 5800H. QEMU's rendering, the guest's encode and the native encoder baseline therefore all ran on the same adapter. Apollo was running, and it used no GPU when sampled between the two runs.
+
+For the immediate comparison, the matched native control is Media Foundation in low-latency mode (106 fps at 9.4 ms), because the guest uses Media Foundation with one frame at a time. AMF with two frames in flight (165 fps at 8.2 ms) is the product target, not a like-for-like control.
+
 ### Prior art check (2026-12-13)
 
 The user asked whether an open-source project already runs a Linux guest on Windows and Mac hosts with full GPU acceleration and host hardware encode. A search in December 2026 found none, so each project below supplies one layer and Gamer adds the missing Windows encode path.
