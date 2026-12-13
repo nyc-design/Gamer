@@ -95,7 +95,12 @@ RUN cargo build --release --locked -p punktfunk-host -p punktfunk-encode-worker 
  && install -Dm644 -t /home/builder/out/usr/lib/udev/rules.d scripts/60-punktfunk.rules \
  && install -Dm644 scripts/punktfunk-modules.conf /home/builder/out/usr/lib/modules-load.d/punktfunk.conf \
  && install -Dm644 -t /home/builder/out/usr/lib/sysctl.d scripts/99-punktfunk-net.conf \
- && install -Dm644 -t /home/builder/out/usr/lib/systemd/user scripts/punktfunk-host.service
+ && install -Dm644 -t /home/builder/out/usr/lib/systemd/user scripts/punktfunk-host.service \
+ # The unit in the source tree starts a developer build in the home folder. Upstream's packages
+ # repoint ExecStart with this same substitution (packaging/arch/PKGBUILD).
+ && sed -i 's#%h/punktfunk/target/release/punktfunk-host#/usr/bin/punktfunk-host#' \
+      /home/builder/out/usr/lib/systemd/user/punktfunk-host.service \
+ && grep -q '^ExecStart=/usr/bin/punktfunk-host serve' /home/builder/out/usr/lib/systemd/user/punktfunk-host.service
 
 FROM scratch AS punktfunk-files-arm64
 COPY --from=build-punktfunk /home/builder/out/ /
