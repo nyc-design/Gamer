@@ -54,6 +54,8 @@ The probes are `dmabuf_probe.c` and `share_probe.c` in the Windows test folder. 
 - The d3d12 VA driver offers CBR and packed sequence, picture and slice headers for H.264 High and HEVC Main, so Punktfunk's encoder requirements are met.
 - VPP, which Punktfunk uses to convert RGB to NV12, works on native VA surfaces, and `ffmpeg` with `scale_vaapi` converts and encodes. But VPP from the **imported** GBM buffer segfaults inside `vaEndPicture`, in WSL's D3D12 runtime `/usr/lib/wsl/lib/libd3d12core.so` (dated October 2023, shipped with WSL 2.4.13). Whether our import parameters, Mesa, or that runtime is at fault is not yet known.
 
+The crash also happens when GL never touches the buffer, and with both XRGB and ARGB formats [tested]. GBM refuses linear buffers [tested]. The leading cause, from reading Mesa [source]: Mesa's d3d12 driver gives ordinary render-target textures the unordered-access flag and a TYPELESS format (`d3d12_resource.cpp`, around line 307). Its own comment there says TYPELESS formats are not valid video-processor input. The VA frontend avoids this only for its own surfaces, by passing `PIPE_BIND_CUSTOM`. The import check accepts the TYPELESS format, so the video processor is asked to read B8G8R8A8_TYPELESS. Processor creation then fails behind an `assert` that release builds compile out, and `ProcessFrames1` probably runs with no processor [estimate]. If that is confirmed, a small guest Mesa patch can keep shared (exported) textures typed.
+
 `vainfo` on WSL tries WSLg's Wayland display first and can segfault in `libva-wayland`. Use `vainfo --display drm --device /dev/dri/renderD128`, which matches what Punktfunk opens.
 
 ## 4. Next gates
