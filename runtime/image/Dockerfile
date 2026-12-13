@@ -4,6 +4,7 @@
 # See runtime/image/README.md for what is pinned, what is not, and what has been tested.
 
 ARG ALARM_ROOTFS_URL=http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz
+ARG MESA_SOURCE=download
 
 # --- Base: official Arch on x86-64, Arch Linux ARM's own root filesystem on arm64 ---------------
 FROM alpine:3.22 AS alarm-rootfs
@@ -60,6 +61,24 @@ RUN makepkg --noextract --nocheck --skipinteg --ignorearch --noconfirm \
  && mkdir /home/builder/out && mv ./*.pkg.tar.* /home/builder/out/ \
  && rm -f /home/builder/out/*-debug-*
 
+# The Mesa packages come from one of two places. MESA_SOURCE=download (the default) takes the
+# packages that .github/workflows/gamer-mesa.yml published for MESA_BUILD, so an image build does
+# not compile Mesa. MESA_SOURCE=build compiles them here; gamer-mesa.yml uses that.
+FROM scratch AS mesa-packages-build
+COPY --from=build-mesa /home/builder/out/ /
+
+FROM alpine:3.22 AS mesa-packages-fetch
+ARG TARGETARCH
+# Raise MESA_BUILD, then run gamer-mesa.yml, whenever the Mesa version or the patch series changes.
+ARG MESA_BUILD=26.3.2-g1
+RUN apk add --no-cache curl && mkdir /out \
+ && curl -fsSL "https://github.com/nyc-design/Gamer/releases/download/gamer-mesa-$MESA_BUILD/gamer-mesa-$TARGETARCH.tar" | tar -xf - -C /out
+
+FROM scratch AS mesa-packages-download
+COPY --from=mesa-packages-fetch /out/ /
+
+FROM mesa-packages-${MESA_SOURCE} AS mesa-packages
+
 # Punktfunk, unmodified, at the commit the Mac and Windows tests used.
 FROM builder AS build-punktfunk
 ARG PUNKTFUNK_COMMIT=348fb29017f312eb9dea330c4b3e162aae141318
@@ -96,7 +115,7 @@ RUN pacman -S --noconfirm --needed \
  && pacman -Scc --noconfirm
 
 # Gamer's Mesa replaces the stock packages that are installed, and adds the Venus Vulkan driver.
-RUN --mount=type=bind,from=build-mesa,source=/home/builder/out,target=/mesa-out \
+RUN --mount=type=bind,from=mesa-packages,source=/,target=/mesa-out \
     cd /mesa-out && installed="" \
  && for file in *.pkg.tar.*; do \
       name=$(pacman -Qp "$file" | cut -d' ' -f1); \

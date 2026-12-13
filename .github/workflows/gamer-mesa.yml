@@ -1,0 +1,50 @@
+name: Gamer guest Mesa packages
+
+# Builds the patched Mesa packages for the guest image once per MESA_BUILD and publishes them as
+# release gamer-mesa-<MESA_BUILD>. runtime/image/Dockerfile downloads them, so image builds do not
+# compile Mesa. Run this by hand after raising MESA_BUILD in the Dockerfile.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['runtime/guest-image']
+    paths: ['docs/research/patches/mesa/*.patch', '.github/workflows/gamer-mesa.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the Mesa packages
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: runtime/image/Dockerfile
+          platforms: linux/${{ matrix.arch }}
+          target: mesa-packages
+          build-args: MESA_SOURCE=build
+          outputs: type=local,dest=mesa-out
+          cache-from: type=gha,scope=gamer-image-${{ matrix.arch }}
+          cache-to: type=gha,scope=gamer-image-${{ matrix.arch }},mode=max
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mesa_build=$(sed -n 's/^ARG MESA_BUILD=//p' runtime/image/Dockerfile)
+          tag="gamer-mesa-$mesa_build"
+          tar -cf "gamer-mesa-${{ matrix.arch }}.tar" -C mesa-out .
+          gh release view "$tag" > /dev/null 2>&1 || gh release create "$tag" --prerelease --target "${{ github.sha }}" --title "$tag" --notes "Patched Mesa packages for the Gamer guest image (runtime/image)" || true
+          gh release upload "$tag" "gamer-mesa-${{ matrix.arch }}.tar" --clobber
