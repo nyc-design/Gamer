@@ -55,6 +55,8 @@ The host passes its SSH public key as a systemd credential on QEMU's command lin
 -smbios type=11,value=io.systemd.credential:ssh.authorized_keys.root=<public key line>
 ```
 
+That needs firmware, which the Mac's direct kernel boot does not have. There the same credential goes on the kernel command line as `systemd.set_credential_binary=ssh.authorized_keys.root:<base64 of the public key line>`. The kernel command line works on every host, so the Windows launcher should move to it too.
+
 Release assets are limited to 2 GiB, so CI splits the disk. Join the parts with `cat gamer-<arch>-rootfs.qcow2.part* > rootfs.qcow2` (`copy /b` on Windows).
 
 ## Not pinned yet
@@ -66,7 +68,7 @@ The Punktfunk and vkSlang commits and the x86-64 Mesa package tag (`1-26.3.2-1`)
 - **Running as a container on a Linux host.** The image has no container entry point, and a container has no tty1 or display device for Hyprland to own. Punktfunk has never been run in a container. This needs a Linux machine with a GPU to test.
 - **The Runtime agent, the WebDAV mount and session scripts.** None of them exist yet. The research scripts in `scripts/research/` stand in for them.
 - **Moving a game window onto Punktfunk's output.** The research scripts do this by hand; it belongs in a session script.
-- **Host launchers.** `scripts/research/windows-guest/image-boot.ps1` is a test launcher for Windows. The Mac has none yet, and neither is the production host side.
+- **Host launchers.** `scripts/research/windows-guest/image-boot.ps1` and `scripts/research/mac-guest/image-boot.sh` are test launchers. Neither is the production host side.
 - **A stable Punktfunk identity.** The test launcher boots from a throwaway overlay, so Punktfunk creates new certificates on every boot and every client must pair again. Where that identity is kept belongs to the Runtime agent's design.
 
 ## Tested
@@ -80,4 +82,12 @@ The Punktfunk and vkSlang commits and the x86-64 Mesa package tag (`1-26.3.2-1`)
 
 Those figures are close to the hand-built test guest on the same runtime (66–68 frames per second, 15.1 ms encode, 35.4 ms host), which also ran Dolphin. The image therefore reproduces the test guest; it is not at native performance, and nobody has looked at its picture yet.
 
-Nothing is tested on the Mac or on a Linux host.
+**Mac, 2026-12-13, arm64, `gamer-image-draft-5`.** Booted with `scripts/research/mac-guest/image-boot.sh` on OmacVM 3.7.0's runtime (its QEMU run directly, without the OmacVM app, with `OMACVM_COCOA_HIDDEN=1`), unchanged from the published files. This was a smoke test only.
+
+- The guest reached SSH about 6 seconds after QEMU started. The runtime loaded KosmicKrisp.
+- `vainfo` listed H.264 and HEVC encode and decode on the virtual GPU (`virgl (Apple M4)`), `vulkaninfo` listed the Venus device, and OpenGL 4.1 came from virgl.
+- Hyprland started on tty1 and started Punktfunk, which listened on port 9777.
+- No client connected, so nothing was encoded or streamed. None of OmacVM's guest-side pieces are in the image.
+- The SSH key had to go on the kernel command line (`systemd.set_credential_binary=`). A direct kernel boot of the arm64 `virt` machine has no firmware, so the SMBIOS string that works on Windows never reaches the guest.
+
+Nothing is tested on a Linux host.
