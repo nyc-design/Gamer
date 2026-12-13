@@ -4,7 +4,7 @@ A cloud-streamed emulator and PC gaming platform. User picks a game in the web a
 
 **Canonical architecture reference**: `ARCHITECTURE.md` — always defer to it for detailed technical decisions. This CLAUDE.md is a working summary for agents.
 
-**Runtime design (2026-12-10)**: `docs/runtime-architecture.md` supersedes the Gamer Agent, Wolf and VM material below and in `ARCHITECTURE.md`. LikeC4: `.likec4/models/runtime.c4` and `.likec4/views/runtime-views.likec4`.
+**Runtime design (2026-12-10, revised 2026-12-12)**: `docs/runtime-architecture.md` supersedes the Gamer Agent, Wolf and VM material below and in `ARCHITECTURE.md`. Every host runs one Linux guest image (OmacVM's runtime as the VM on macOS, proven in `docs/research/mac-linux-vm-2026-12.md`). LikeC4: `.likec4/models/runtime.c4` and `.likec4/views/runtime-views.likec4`.
 
 **Reference project**: RomM is close to 1:1 with Gamer, with a different deployment architecture. Check how RomM does something before designing it here; see `docs/romm-reference.md`.
 
