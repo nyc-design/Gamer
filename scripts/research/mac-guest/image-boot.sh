@@ -11,7 +11,8 @@ image_dir=$(cd "$1" && pwd)
 tag=${2:-image}
 runtime=${OMACVM_RUNTIME:-$HOME/Applications/OmacVM.app/Contents/Resources/runtime}
 [ -f "$image_dir/vmkey" ] || ssh-keygen -q -t ed25519 -N '' -f "$image_dir/vmkey"
-# systemd reads this SMBIOS string at boot and installs the key for root. Base64 avoids spaces.
+# systemd installs this credential as root's authorized key. It goes on the kernel command line
+# because a direct kernel boot of the arm64 virt machine has no firmware to carry SMBIOS strings.
 key=$(base64 < "$image_dir/vmkey.pub" | tr -d '\n')
 
 # OMACVM_COCOA_HIDDEN keeps OmacVM's QEMU window off the screen; its display still provides the
@@ -20,9 +21,8 @@ OMACVM_COCOA_HIDDEN=1 OMACVM_VULKAN_DRIVER=kosmickrisp OMACVM_LOGS="$image_dir" 
 nohup "$runtime/bin/OmacVM" -name "Gamer image $tag" \
   -machine virt,gic-version=3 -accel hvf -cpu host,pmu=off -smp "${CPUS:-6}" -m "${MEMORY_MB:-6144}M" -nodefaults \
   -kernel "$image_dir/vmlinuz" -initrd "$image_dir/initramfs.img" \
-  -append "root=/dev/vda rw net.ifnames=0 console=ttyAMA0 loglevel=6" \
+  -append "root=/dev/vda rw net.ifnames=0 console=ttyAMA0 loglevel=6 systemd.set_credential_binary=ssh.authorized_keys.root:$key" \
   -drive "if=virtio,file=$image_dir/rootfs.qcow2,format=qcow2" -snapshot \
-  -smbios "type=11,value=io.systemd.credential.binary:ssh.authorized_keys.root=$key" \
   -device virtio-gpu-gl-pci,xres=1920,yres=1080,romfile=,blob=true,venus=true,hostmem=4096M \
   -display cocoa,gl=on \
   -device virtio-keyboard-pci,romfile= -device virtio-tablet-pci,romfile= \
