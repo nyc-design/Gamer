@@ -88,6 +88,8 @@ RUN git clone --depth 1 --branch "v$PUNKTFUNK_VERSION" https://git.unom.io/unom/
 WORKDIR /home/builder/punktfunk
 # Pass --build-arg CARGO_BUILD_JOBS=4 on a machine whose Docker VM has little memory.
 ARG CARGO_BUILD_JOBS
+# cargo's built-in git client stalls fetching the large windows-rs repository that the lock file names.
+ENV CARGO_NET_GIT_FETCH_WITH_CLI=true
 RUN cargo build --release --locked -p punktfunk-host -p punktfunk-encode-worker \
  && install -Dm755 -t /home/builder/out/usr/bin target/release/punktfunk-host target/release/punktfunk-encode-worker \
  && install -Dm644 -t /home/builder/out/usr/lib/udev/rules.d scripts/60-punktfunk.rules \
