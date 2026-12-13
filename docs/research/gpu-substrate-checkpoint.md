@@ -56,7 +56,7 @@ Open questions for gate D: whether WINQ-EMU runs headless; whether a Wayland com
 
 | Sub-gate | Question | Status |
 |---|---|---|
-| D1 | Does a pinned, unmodified WINQ-EMU alpha10 boot an Arch guest under WHPX (TCG fallback disabled) with Venus on the AMD driver, virgl GL working, Hyprland running, and Dolphin with vkSlang rendering? Does it also run without a window? | Blocked (2026-12-13): boots and starts Hyprland, but Vulkan work freezes the VM; see below |
+| D1 | Does a pinned, unmodified WINQ-EMU alpha10 boot an Arch guest under WHPX (TCG fallback disabled) with Venus on the AMD driver, virgl GL working, Hyprland running, and Dolphin with vkSlang rendering? Does it also run without a window? | Passes with the Gamer-built r31 renderer and `GAMER_VKR_HIDE_UNIMPORTABLE=1` (2026-12-13), pending the user's look at screenshots; stock alpha10 and r31 freeze. Window-less run not tested |
 | D2 | Can a compositor-produced frame reach a virgl video resource on the host GPU without CPU copies? Check guest VA encode entrypoints, dma-buf import into VA, RGB-to-NV12 conversion on the GPU, and synchronization. Test with a diagnostic sink, separately from the encoder. | Not run |
 | D3 | Can a standalone Windows program on this machine hardware-encode a D3D11 NV12 texture? Try AMD AMF first; Media Foundation is the vendor-neutral option. | Not run |
 | D4 | Can ANGLE's D3D11 device hand vrend's plane textures to the encoder with a GPU copy? | Not run |
@@ -110,6 +110,21 @@ There are therefore two bugs:
 
 1. The hang: the failure reply must also send an fd count of 0 (`server_send_reply_with_fds(..., NULL, 0)` in alpha10, the equivalent helper in r31). The guest would then get an error instead of a frozen VM.
 2. The trigger: `vkr_renderer_create_resource` fails to export a blob for device-local host-visible (BAR) memory on this AMD Windows host. Fixing bug 1 alone would turn Dolphin's freeze into an allocation failure, so bug 2 is the one that matters for Dolphin.
+
+### Gamer-built runtime fix (2026-12-13)
+
+The user decided that Gamer builds TryOmarchy's runtime with its own fixes until Gamer is settled, and upstreams them afterwards. The patches are in `patches/winq-virglrenderer/` (see its README for the build). They are built by the fork `nyc-design/try-omarchy-windows`, branch `gamer/venus-map-fix`, with the `Runtime` workflow in renderer-only mode. On the test PC, `winq\r31g` is the r31 runtime with the rebuilt `libvirglrenderer-1.dll` (release `gamer-renderer-r31-g2`).
+
+Results on the AMD Windows PC, with the same Arch disk under `-snapshot`:
+
+- Patch 0010 alone (memory type 2, 4 KiB): `vkMapMemory` returns `VK_ERROR_MEMORY_MAP_FAILED` (-5) and the VM keeps running. The freeze is fixed.
+- The Venus log (patch 0012) shows the mechanism. AMD's `vkGetMemoryHostPointerPropertiesEXT` reports types 1, 3, 5, 7, 9, 11, 13 and 15 (system heap) as importable and the BAR types 2, 6, 10 and 14 as not importable. The host's `vkAllocateMemory` for type 2 fails with `VK_ERROR_INVALID_EXTERNAL_HANDLE`, the guest's asynchronous allocation has already returned success, and the later blob creation finds no memory.
+- With `GAMER_VKR_HIDE_UNIMPORTABLE=1` (patch 0011), the guest sees types 2, 6, 10 and 14 as device-local only. vkmap allocates, maps, writes and frees every remaining host-visible type at 1 to 128 MiB.
+- Dolphin 2609 then boots the 240p test suite on Vulkan (window title "Dolphin 2609 | JIT64 SC | Vulkan | HLE"), with and without vkSlang. With vkSlang, its log shows `scanline.slangp` compiled and processing Dolphin's swapchains. Screenshots for the user are in `winq\shots\g2-dolphin-nolayer` and `winq\shots\g2-dolphin-layer`. Not yet checked: the picture itself, frame rate, sustained play.
+- Cost: guest uploads go through system memory instead of the 256 MiB BAR. The BAR is a small share of memory on this APU, but a discrete GPU may lose more.
+- `vulkaninfo` ends with "vkDestroyDevice resulted in CS error" in the Venus log. This was not investigated.
+
+D1 on Windows therefore passes with the Gamer-built runtime and `GAMER_VKR_HIDE_UNIMPORTABLE=1`, pending the user's look at the screenshots.
 
 ### Gate A on WSL (paused)
 
