@@ -205,6 +205,25 @@ Over 60 seconds after that change, 31 vkSlang samples showed a median 59.84 pres
 
 Next, compare 60 Hz with 165 Hz at the same 2400×1504 resolution, then compare native Windows and guest with the same workload and no competing stream. Record per-process engine use throughout. Separate capture cadence from the renderer's blocking wait before changing scheduling. The Mac throughput run used uncapped Dolphin; do not compare that directly with the current test.
 
+### Why the Windows stream stops at about 43 fps (2026-12-13)
+
+The measurements below were taken during the user's live tablet session (HEVC, 2400×1504 at 165 Hz, Punktfunk source about 44 fps, encode chain median about 17 ms against a 22.8 ms frame budget). Apollo was idle.
+
+- **The encoder is not the limit.** `mf_encode_probe` (fork branch `gamer/mf-encode-probe`, release `gamer-probe-9`, now with `GAMER_CODEC=hevc`, `GAMER_FRAMES` and `GAMER_MAX_INFLIGHT`) encoded 300 HEVC frames at 2400×1504 natively at 78–80 fps, with a submit-to-output median of 11.8 ms, while the guest stream was running. Allowing 1, 2, 4 or unlimited frames in flight changed nothing, because AMD's encoder asks for one input at a time.
+- **The GPU is not saturated.** Over 10 s, QEMU used 51% of the 3D engine and 27% of the video engine.
+- **QEMU's main thread is.** The thread that started with the process (the main loop) used about 80% of a core. The renderer's `gamer_encode_async` spun there for each frame's output (12–17 ms), and the same thread runs all of the guest's GL work, including Hyprland's compositing and the capture copies.
+
+OmacVM recorded the same problem on the Mac, with the main loop 93% busy and the display at 12 fps, and fixed it with `virgl-videotoolbox-encode-async.patch`. The advisor agreed that this justifies porting that design to Windows before running the 60 Hz versus 165 Hz and capture-only tests. Renderer patch `0015` (see [the patch README](patches/winq-virglrenderer/README.md)) is that port, and it keeps the Mac and Windows renderers structurally alike.
+
+The next step is to build `0015` (fork `Runtime` workflow, `renderer_only=true`), place its `libvirglrenderer-1.dll` in a copy of `winq\r31g4\rt\bin` (for example `r31g5`), and restart QEMU with `gamer-launch.ps1`. Then repeat the tablet session and check these against the figures above:
+
+- the main thread's CPU use,
+- the renderer log's 300-frame timing line,
+- Punktfunk's `src_fps` and encode-chain time,
+- the picture, which the user checks.
+
+`GAMER_ENCODE_SYNC=1` restores the old behaviour for an A/B comparison. Only after this should the native Windows comparison and the 60 Hz versus 165 Hz test run.
+
 ### What it took to get a working Windows stream (2026-12-13)
 
 This is the short list of changes between "nothing works on Windows" and "the user sees Dolphin with scanlines on the tablet". The details are in the sections above.
