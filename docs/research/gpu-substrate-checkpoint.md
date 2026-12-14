@@ -368,6 +368,33 @@ The property that matters is `CODECAPI_AVLowLatencyMode` set through `ICodecAPI`
 
 **Open items.** One first connection after a boot spent 13 seconds in Punktfunk's encoder capability probe and timed out; it did not repeat on later cold boots. QEMU's fence handler still lets a ring fence retire older ordinary fences. Ring fences retire on QEMU's 1 ms poll. The Mac has no equivalent host change yet.
 
+#### After the ring: the capture is the limit, not the encoder (2026-12-14)
+
+This replaces the unproven guess above that QEMU's main thread holds the stream back. Test machine: Ryzen 7 5800H, integrated Radeon graphics. Renderer builds `gamer-renderer-r31-g9` to `g11` add test statistics behind `GAMER_MAIN_STATS=1` (patches `0018` and `0019`): time on QEMU's main thread per guest context, and how long each context's fences take from request to retire.
+
+**The encoder gets fewer frames than the compositor makes.** During a stream, vkcube commits 164 frames a second, so Hyprland runs at 165 Hz. Punktfunk logs `src_fps` 105–124 and `repeat_fps` 0: it encodes every frame it receives, and it receives about 105. The encoder at depth 2 is no longer the cap.
+
+**Why frames are lost.** Punktfunk captures with `ext-image-copy-capture`, one frame at a time: it asks for a frame, waits for `ready`, then asks for the next. A trace of its capture thread shows `ready` arriving 2.5 to 7.7 ms after `presentation_time`. A frame at 165 Hz lasts 6.06 ms. When `ready` is late, the next request misses the next frame and the period becomes two frames. The mix of one-frame and two-frame periods gives about 105 fps.
+
+**Why `ready` is late.** Hyprland sends `ready` after the fence of its own rendering signals. On the host that fence takes this long from request to retire:
+
+| Case (2400×1504, 165 Hz) | Hyprland fence, mean | QEMU GPU 3D |
+|---|---|---|
+| Stream, vkcube | 4.4 ms (92% take 3 ms or more) | 74–85% |
+| Stream, vkcube, Hyprland effects off | 4.1 ms | – |
+| No stream: capture only (wl-mirror), vkcube | 2.9 ms | 50% |
+| No stream, no capture, vkcube | 2.9–3.0 ms | 52% |
+| No stream, no capture, vkcube, Hyprland effects off | 3.0 ms | 33% |
+| No stream, no capture, es2gears (GL client) | 2.1 ms | 21% |
+
+So rendering alone, with nothing captured or encoded, already costs half of this GPU and 3 ms per compositor fence. Streaming adds about 1.5 ms. No fence was ever found finished but held behind an unfinished one, so the order of retirement is not the cause. QEMU polls fences about 1,400 times a second during a stream and 650 times a second with a light GL client.
+
+**Smaller facts.** Hyprland's default blur, shadows, gaps and animations cost about 20 points of GPU but do not change the stream frame rate. The imported-image pitch copy is off on this host, so it is not the cost of the Vulkan client. In the encode preparation, `wglDXLockObjectsNV` takes 2.0 ms and the unlock 0.7 ms per frame; the copies and draws between them take 0.01 ms each to issue.
+
+**Not yet known.** Why a Vulkan client through Venus costs about 30 points of GPU more than a GL client, and what the host GPU is doing while a fence waits. A GPU scheduler trace (ETW) answers the second question and needs an elevated shell.
+
+**Tools.** `scripts/research/guest-bench/capture-only.sh` (PR #26) makes a 2400×1504 165 Hz headless output and measures content and capture rates without encoding.
+
 ### Prior art check (2026-12-13)
 
 The user asked whether an open-source project already runs a Linux guest on Windows and Mac hosts with full GPU acceleration and host hardware encode. A search in December 2026 found none, so each project below supplies one layer and Gamer adds the missing Windows encode path.
