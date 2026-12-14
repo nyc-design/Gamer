@@ -438,7 +438,7 @@ The Mac was measured with the same workload as the PC: image draft 14, vkcube, 2
 
 Two conclusions follow. First, Mesa patch `0005` is a correctness fix on the Mac, not only a speed-up. Without it the guest reads the encoder's feedback before the frame is finished, which is the bug the test-only feedback retry used to hide. Second, the fence ring is worth about 45 frames a second on the Mac, as it was on Windows. With both, the Mac delivers about 157 of the 165 frames the display mode allows, which is 95%. Rendering alone, without a stream, reached about 158 in the same guest, so the stream now costs almost nothing.
 
-The ring patch for OmacVM's renderer is in [patches/omacvm-virglrenderer/](patches/omacvm-virglrenderer/). The build used for the table was made as follows, in the OmacVM 3.7.0 source:
+The ring patch for OmacVM's renderer is in [patches/omacvm-runtime/](patches/omacvm-runtime/). The build used for the table was made as follows, in the OmacVM 3.7.0 source:
 
 ```sh
 cd app/runtime
@@ -448,7 +448,9 @@ PATH=$PATH:/opt/homebrew/bin CC=cc CXX=c++ OBJC=cc OMACVM_RUNTIME_KEEP_WORK=1 \
 
 `CC=cc` is needed because meson otherwise picks Homebrew's `ccache`, which breaks OmacVM's regression script. Homebrew must stay on `PATH` for `pkg-config`. The result in `.build/qemu-gpu-runtime` lacks KosmicKrisp, so `libvulkan_kosmickrisp.dylib` and `kosmickrisp_mesa_icd.json` were copied from the installed app, and `bin/qemu-system-aarch64` was copied to `bin/OmacVM`. The ring build is that runtime with a new `lib/libvirglrenderer.1.dylib`, built by applying the patch in the kept tree's `source/virglrenderer-1.3.0` and running `ninja` in its `build` directory. The new library needs `install_name_tool -change '@@HOMEBREW_PREFIX@@/opt/libepoxy/lib/libepoxy.0.dylib' '@loader_path/libepoxy.0.dylib'` and `codesign -f -s -`. `scripts/research/mac-guest/image-boot.sh` starts a guest on such a runtime when `OMACVM_RUNTIME` names its directory, and `image-stream.sh` runs the measurement.
 
-**Open on the Mac.** OmacVM's QEMU has the same cross-timeline code in `virtio_gpu_virgl_async_fence_bh` that qemu patch 0035 fixes on Windows, and the fix has not been built there yet. OmacVM's virgl video regression tests have not been rerun with the ring. Both Gamer patches are applied by hand in a kept build tree, not by a reproducible step. A native Punktfunk stream with VideoToolbox, measured with the same probe, does not exist yet, so the 95% figure compares against the display mode's limit and not against a native stream.
+**QEMU fence fix on the Mac.** OmacVM's QEMU has the same cross-timeline code in `virtio_gpu_virgl_async_fence_bh` that qemu patch 0035 fixes on Windows, and the same patch applies. Three streams on the ring runtime with the patched QEMU gave 151–157, 155–158 and 156–158 new frames a second in steady state, capture to received 19.2, 19.4 and 19.4 ms at the median, no stalls and no mismatched frames. The fix costs nothing measurable on the Mac either.
+
+**Open on the Mac.** OmacVM's virgl video regression tests have not been rerun with the ring. Both Gamer patches are applied by hand in a kept build tree, not by a reproducible step. A native Punktfunk stream with VideoToolbox, measured with the same probe, does not exist yet, so the 95% figure compares against the display mode's limit and not against a native stream.
 
 ### Prior art check (2026-12-13)
 
