@@ -18,7 +18,7 @@ $probe = "$root\pfprobe\punktfunk-probe.exe"
 $pairOut = ($pin | & $probe --connect "${HostAddress}:9777" --pair - 2>&1 | Out-String)
 $fingerprint = [regex]::Match($pairOut, '--pin ([0-9a-f]{64})').Groups[1].Value
 if (-not $fingerprint) { 'pairing failed'; $pairOut; exit 1 }
-$stream = Start-Process $probe -PassThru -WindowStyle Hidden -RedirectStandardError "pfprobe\$Tag-probe.log" `
+$stream = Start-Process $probe -PassThru -WindowStyle Hidden -RedirectStandardError "pfprobe\$Tag-probe.err" -RedirectStandardOutput "pfprobe\$Tag-probe.log" `
   -ArgumentList @('--connect', "${HostAddress}:9777", '--pin', $fingerprint, '--mode', $Mode, '--codec', 'hevc', '--seconds', "$Seconds", '--out', "pfprobe\$Tag.hevc")
 Start-Sleep 8
 Invoke-Guest (@'
@@ -43,4 +43,5 @@ journalctl --user -u punktfunk-host -b --no-pager -o cat | sed "s/\x1b\[[0-9;]*m
 grep -a src_fps /tmp/pf.log | tail -4 | grep -o "src_fps=[0-9]*\|chain_us_p50=[0-9]*\|chain_us_p90=[0-9]*\|budget_us=[0-9]*" | paste -sd" "
 grep -aE " (WARN|ERROR) " /tmp/pf.log | grep -avE "sleep_watch|portal.Inhibit|Moonlight compat" | tail -8 | cut -c1-260
 '@
-Get-Content "pfprobe\$Tag-probe.log" | Select-Object -Last 6 | ForEach-Object { $_.Substring(0, [Math]::Min(400, $_.Length)) }
+# The probe writes its report to standard output on Windows.
+Get-Content "pfprobe\$Tag-probe.log", "pfprobe\$Tag-probe.err" | Select-Object -Last 6 | ForEach-Object { $_.Substring(0, [Math]::Min(400, $_.Length)) }
