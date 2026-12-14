@@ -421,9 +421,34 @@ The qualification (`gamer_encoder_overlaps` in `virgl_video_win32_gpu_input.h`) 
 
 Three streams on the cleaned build gave 141–148, 141–146 and 146–157 new frames a second; the previous test build, run between them, gave 151–157. Boots differ by about 5% on this PC, so a comparison needs at least three runs per build.
 
-**QEMU fence fix, patch written (qemu 0035).** `virtio_gpu_virgl_async_fence_bh` answered every waiting command without a ring index whose fence id was not above the signalled id, whichever timeline signalled. The guest numbers both timelines from one counter, so an encode fence on a context's ring could answer a compositor or game fence before its rendering had finished. The patch makes a ring fence answer only commands of its own context and ring. It needs a full runtime build, not the renderer-only one.
+**QEMU fence fix (qemu 0035, tested in `gamer-runtime-r31-g13`).** `virtio_gpu_virgl_async_fence_bh` answered every waiting command without a ring index whose fence id was not above the signalled id, whichever timeline signalled. The guest numbers both timelines from one counter, so an encode fence on a context's ring could answer a compositor or game fence before its rendering had finished. The patch makes a ring fence answer only commands of its own context and ring. Three fresh-boot streams on the full runtime build with this patch gave 141–154, 147–155 and 142–153 new frames a second, capture to received 25, 25 and 30 ms at the median, and no mismatched frames. That is the same range as before, so the fix costs nothing measurable.
 
 **Known limit.** The renderer's encode sequence number is shared by all encoders. With two encoders running, a ring fence can wait for the other encoder's newest frame. That is slower but not wrong, and only one encoder runs today.
+
+#### The Mac with the same two fixes (2026-12-14)
+
+The Mac was measured with the same workload as the PC: image draft 14, vkcube, 2400×1504 at 165 Hz, HEVC, Punktfunk's probe on the Mac itself over the VM's loopback forward. The Mac is an M4 MacBook Pro with 16 GB, with no window open, running OmacVM 3.7.0.
+
+| Guest VA driver | Host runtime | New frames a second | Capture to received, median / 95th | Notes |
+|---|---|---|---|---|
+| Image as built (Mesa 0001–0004) | OmacVM 3.7.0 as installed | about 16 delivered | 19.6 / 50.9 ms | Broken: 209 "encode stall detected" lines in 40 s |
+| plus Mesa `0005` | OmacVM 3.7.0 as installed | 108–120 | 23.9 / 34.6 ms | No stalls, no mismatched frames |
+| plus Mesa `0005` | OmacVM 3.7.0 rebuilt from source, unchanged | 107–120 | 24.1 / 34.7 ms | Shows the rebuild equals the installed runtime |
+| plus Mesa `0005` | rebuilt, plus the fence ring | 155–159 (three runs) | 19.0 / 22.1, 18.6 / 21.9, 19.2 / 22.5 ms | No stalls, no mismatched frames; encode 13.5 ms, queue 4.1 ms; GPU about 70% |
+
+Two conclusions follow. First, Mesa patch `0005` is a correctness fix on the Mac, not only a speed-up. Without it the guest reads the encoder's feedback before the frame is finished, which is the bug the test-only feedback retry used to hide. Second, the fence ring is worth about 45 frames a second on the Mac, as it was on Windows. With both, the Mac delivers about 157 of the 165 frames the display mode allows, which is 95%. Rendering alone, without a stream, reached about 158 in the same guest, so the stream now costs almost nothing.
+
+The ring patch for OmacVM's renderer is in [patches/omacvm-virglrenderer/](patches/omacvm-virglrenderer/). The build used for the table was made as follows, in the OmacVM 3.7.0 source:
+
+```sh
+cd app/runtime
+PATH=$PATH:/opt/homebrew/bin CC=cc CXX=c++ OBJC=cc OMACVM_RUNTIME_KEEP_WORK=1 \
+  OMARCHY_RUNTIME_BUILD_JOBS=6 OMACVM_FIRMWARE=qemu ./build-qemu-gpu-runtime.sh
+```
+
+`CC=cc` is needed because meson otherwise picks Homebrew's `ccache`, which breaks OmacVM's regression script. Homebrew must stay on `PATH` for `pkg-config`. The result in `.build/qemu-gpu-runtime` lacks KosmicKrisp, so `libvulkan_kosmickrisp.dylib` and `kosmickrisp_mesa_icd.json` were copied from the installed app, and `bin/qemu-system-aarch64` was copied to `bin/OmacVM`. The ring build is that runtime with a new `lib/libvirglrenderer.1.dylib`, built by applying the patch in the kept tree's `source/virglrenderer-1.3.0` and running `ninja` in its `build` directory. The new library needs `install_name_tool -change '@@HOMEBREW_PREFIX@@/opt/libepoxy/lib/libepoxy.0.dylib' '@loader_path/libepoxy.0.dylib'` and `codesign -f -s -`. `scripts/research/mac-guest/image-boot.sh` starts a guest on such a runtime when `OMACVM_RUNTIME` names its directory, and `image-stream.sh` runs the measurement.
+
+**Open on the Mac.** OmacVM's QEMU has the same cross-timeline code in `virtio_gpu_virgl_async_fence_bh` that qemu patch 0035 fixes on Windows, and the fix has not been built there yet. OmacVM's virgl video regression tests have not been rerun with the ring. Both Gamer patches are applied by hand in a kept build tree, not by a reproducible step. A native Punktfunk stream with VideoToolbox, measured with the same probe, does not exist yet, so the 95% figure compares against the display mode's limit and not against a native stream.
 
 ### Prior art check (2026-12-13)
 
@@ -448,6 +473,8 @@ This is the short list of changes between "nothing works on Windows" and "the us
 6. **Launcher fixes.** `guest-pfserve.sh` waits for Hyprland's Wayland socket, prints only the current boot's PIN, kills Dolphin when it ignores SIGTERM, and points only `punktfunk-host` at the patched VA driver. `soak.ps1` now fails on an all-zero picture, so a green stream can no longer pass.
 
 ### Mac and Windows parity (2026-12-13)
+
+The table below is the state on 2026-12-13 and is kept as a record. Since then one image (`runtime/image`) builds for both architectures, the Windows encoder runs asynchronously with the fence ring, and the Mac feedback bug is fixed by Mesa `0005`. The current figures are in "Clean baseline and what is parked" and "The Mac with the same two fixes".
 
 The goal is one Linux runtime and one Gamer image on every host, with only a thin virtualization layer per OS. The architecture now matches that goal: both hosts run QEMU with a virtio-gpu device, virgl for GL, Venus for Vulkan, and a host-side video encode backend behind the guest's standard VA-API driver. The guest software is the same: Hyprland, Dolphin 2609 with vkSlang, unmodified Punktfunk at `348fb290`, and the guest Mesa patch series. Nothing in the guest knows which host it runs on.
 
