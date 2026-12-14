@@ -3,7 +3,9 @@
 # into GPU buffers, one frame at a time, as Punktfunk does. Nothing is encoded. Prints the frames
 # vkcube commits and the frames the capture gets each second, and how long Hyprland takes from
 # presenting a frame to handing the copy over. Run as root in the guest.
-# Usage: capture-only.sh [nocapture]   (nocapture runs vkcube alone)
+# Usage: capture-only.sh [nocapture]   (nocapture runs the content alone)
+# CONTENT=<command> replaces vkcube. PLAIN=1 turns off Hyprland's blur, shadows, gaps, border
+# and animations for the run.
 pacman -Q wl-mirror >/dev/null 2>&1 || pacman -S --noconfirm wl-mirror >/dev/null 2>&1
 G="sudo -u gamer env XDG_RUNTIME_DIR=/run/user/1000"
 H="$G hyprctl -i 0"
@@ -17,13 +19,18 @@ start_on() {
   $H eval "hl.dispatch(hl.dsp.focus({ monitor = \"$1\" }))" >/dev/null; sleep 0.3
   $H eval "hl.exec_cmd(\"sh -c 'WAYLAND_DEBUG=1 $2 > $3 2>&1'\")" >/dev/null
 }
-start_on T165 "vkcube --wsi wayland" /tmp/vkc2.log
+plain() {
+  $H eval "hl.config({ decoration = { blur = { enabled = $1 }, shadow = { enabled = $1 } }, animations = { enabled = $1 }, general = { gaps_in = $2, gaps_out = $3, border_size = $4 } })" >/dev/null
+}
+[ -n "$PLAIN" ] && plain false 0 0 0
+start_on T165 "${CONTENT:-vkcube --wsi wayland}" /tmp/vkc2.log
 sleep 3
 # MIRROR_ON picks the output the mirror window sits on: its own frame rate follows that output.
 [ "$1" = nocapture ] || start_on "${MIRROR_ON:-T165}" "wl-mirror --backend extcopy-dmabuf T165" /tmp/mirror.log
 sleep 12
-pkill wl-mirror; pkill vkcube
-echo "vkcube commits/s: $(grep -F '.commit(' /tmp/vkc2.log | cut -c2-9 | uniq -c | awk '{printf "%s ", $1}')"
+pkill wl-mirror; pkill -f "${CONTENT:-vkcube}"
+[ -n "$PLAIN" ] && plain true 5 20 1
+echo "content commits/s: $(grep -F '.commit(' /tmp/vkc2.log | cut -c2-9 | uniq -c | awk '{printf "%s ", $1}')"
 echo "capture ready/s:  $(grep -F '.ready(' /tmp/mirror.log | grep -F image_copy | cut -c2-9 | uniq -c | awk '{printf "%s ", $1}')"
 # Gap from presentation_time to ready, in ms, as a histogram.
 grep -E 'image_copy_capture_frame_v1#[0-9]+\.(presentation_time|ready)\(' /tmp/mirror.log | awk '
