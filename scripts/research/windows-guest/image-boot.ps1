@@ -4,7 +4,8 @@
 # The disk is opened through a throwaway overlay, so every boot starts from the published image.
 # Stop the guest with:  ssh -p 2224 -i vmkey root@127.0.0.1 poweroff
 param([string]$ImageDir = "$PSScriptRoot\img1", [string]$Runtime = 'r31g5', [string]$Tag = 'image',
-  [string]$BindIp = '', [string]$Memory = '6G', [int]$Cpus = 8,
+  # Empty or 0 means: derive the value from this host (see host-settings.ps1).
+  [string]$BindIp = '', [string]$Memory = '', [int]$Cpus = 0,
   # -ShowWindow keeps QEMU's window on screen for debugging.
   [switch]$ShowWindow,
   # -KeepOverlay boots the previous run's disk changes again, to keep test builds made in the guest.
@@ -14,10 +15,19 @@ $root = $PSScriptRoot
 $ImageDir = (Resolve-Path $ImageDir).Path
 $bin = "$root\$Runtime\rt\bin"
 $env:PATH = "$bin;$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\OpenSSH"
-if (-not $BindIp) {
-  $BindIp = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -like 'Ethernet*' -and $_.IPAddress -notlike '169.*' } | Select-Object -First 1).IPAddress
+. "$root\host-settings.ps1"
+$problems = @(Test-GamerHost)
+if ($problems) { $problems; exit 1 }
+if (-not $BindIp) { $BindIp = Get-GamerHostAddress }
+if (-not $BindIp) { 'No network adapter with a default route found; pass -BindIp'; exit 1 }
+if (-not $Memory) {
+  $guestMb = Get-GamerGuestMemoryMb
+  if (-not $guestMb) { 'Too little free memory for the guest (it needs about 5.5 GB available); close other programs'; exit 1 }
+  $Memory = "${guestMb}M"
 }
-if (-not $BindIp) { 'No wired IPv4 address found; pass -BindIp'; exit 1 }
+# One virtual CPU per physical core, at most 8: the guest gains nothing beyond that today.
+if (-not $Cpus) { $Cpus = [Math]::Min(8, [int](Get-CimInstance Win32_Processor | Measure-Object NumberOfCores -Sum).Sum) }
+"guest memory $Memory, $Cpus CPUs, stream address $BindIp"
 # Same host settings as gamer-launch.ps1: advertise encode, and avoid the Venus BAR-memory freeze.
 $env:WINQ_VAAPI = '1'; $env:GAMER_VKR_HIDE_UNIMPORTABLE = '1'; $env:VIRGL_LOG_LEVEL = 'info'
 $env:VIRGL_LOG_FILE = "$root\virgl-$Tag.log"; $env:GAMER_VKR_LOG_FILE = "$root\vkr-$Tag.log"
@@ -42,18 +52,22 @@ $q = Start-Process -FilePath "$bin\qemu-system-x86_64.exe" -ArgumentList $qemuAr
   -RedirectStandardError "$root\qemu-$Tag.err" -RedirectStandardOutput "$root\qemu-$Tag.out"
 # This runtime's QEMU has no working windowless display (egl-headless exits at start), so the
 # SDL window that provides the GL context is hidden as soon as it appears.
-if (-not $ShowWindow) {
-  Add-Type -Namespace Gamer -Name Window -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command);'
-  for ($i = 0; $i -lt 100 -and -not $q.HasExited; $i++) {
-    $q.Refresh()
-    if ($q.MainWindowHandle -ne [IntPtr]::Zero) { [Gamer.Window]::ShowWindow($q.MainWindowHandle, 0) | Out-Null; break }
-    Start-Sleep -Milliseconds 100
-  }
+Add-Type -Namespace Gamer -Name Window -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr window, int command);'
+# Hides QEMU's window once it exists. Returns $true when there is nothing left to hide.
+function Hide-QemuWindow {
+  if ($ShowWindow -or $script:windowHidden) { return $true }
+  $q.Refresh()
+  if ($q.MainWindowHandle -eq [IntPtr]::Zero) { return $false }
+  [Gamer.Window]::ShowWindow($q.MainWindowHandle, 0) | Out-Null
+  $script:windowHidden = $true
+  $true
 }
+# A loaded host can take much longer than usual to create the window, so the wait has no short limit.
+for ($i = 0; $i -lt 1200 -and -not $q.HasExited -and -not (Hide-QemuWindow); $i++) { Start-Sleep -Milliseconds 100 }
 "QEMU started (pid $($q.Id)); waiting for the guest"
 $ssh = @('-p','2224','-i',"$root\vmkey",'-o','StrictHostKeyChecking=no','-o','UserKnownHostsFile=NUL','-o','ConnectTimeout=5','-o','BatchMode=yes','-o','LogLevel=ERROR','root@127.0.0.1')
 for ($i = 0; $i -lt 40 -and -not $q.HasExited; $i++) {
-  Start-Sleep 5
+  Start-Sleep 5; Hide-QemuWindow | Out-Null
   if ((& ssh @ssh 'echo up' 2>$null) -eq 'up') { "guest is up after about $(5 * ($i + 1)) s"; exit 0 }
 }
 "Guest did not come up; see $root\serial-$Tag.log and $root\qemu-$Tag.err"; exit 1
