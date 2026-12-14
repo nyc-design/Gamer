@@ -50,7 +50,9 @@ $(cat <<'INNER'
 pkill vkcube
 journalctl _UID=1000 --since "-$((SECONDS_RUN + 5))s" --no-pager -o cat | sed "s/\x1b\[[0-9;]*m//g" > /tmp/journal-gamer.txt
 echo "src_fps: $(grep -aoE 'src_fps=[0-9]+' /tmp/journal-gamer.txt | cut -d= -f2 | tr '\n' ' ')"
-echo "encoder stalls: $(grep -ac 'encode stall' /tmp/journal-gamer.txt)"
+# Logged every 2 s when punktfunk-host runs with PUNKTFUNK_PERF=1.
+echo "new_fps: $(grep -aoE 'new_fps="?[0-9]+' /tmp/journal-gamer.txt | grep -oE '[0-9]+$' | tr '\n' ' ')"
+echo "encoder stalls: $(grep -ac 'encode stall detected' /tmp/journal-gamer.txt)"
 grep -a src_fps /tmp/journal-gamer.txt | tail -1 | grep -oE "chain_us_p50=[0-9]*|chain_us_p90=[0-9]*|budget_us=[0-9]*|pipelined=[a-z]*" | paste -sd" "
 grep -aE " (WARN|ERROR) " /tmp/journal-gamer.txt | grep -avE "sleep_watch|portal.Inhibit|Moonlight compat" | tail -4 | cut -c1-260
 INNER
