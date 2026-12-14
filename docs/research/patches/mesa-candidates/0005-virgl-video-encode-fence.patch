@@ -1,0 +1,51 @@
+diff --git a/src/gallium/drivers/virgl/virgl_video.c b/src/gallium/drivers/virgl/virgl_video.c
+index 1ff145d..57b5384 100644
+--- a/src/gallium/drivers/virgl/virgl_video.c
++++ b/src/gallium/drivers/virgl/virgl_video.c
+@@ -1067,7 +1067,19 @@ static int virgl_video_end_frame(struct pipe_video_codec *codec,
+     struct virgl_video_buffer *vbuf = virgl_video_buffer(target);
+ 
+     virgl_encode_end_frame(vctx, vcdc, vbuf);
+-    virgl_flush_eq(vctx, vctx, NULL);
++
++    if (codec->entrypoint == PIPE_VIDEO_ENTRYPOINT_ENCODE && picture->out_fence) {
++        /* Hand the fence of this submission to the frontend, so that vaSyncBuffer
++         * can tell whether the host has finished the frame without blocking. */
++        struct virgl_winsys *vws = virgl_screen(vctx->base.screen)->vws;
++        struct pipe_fence_handle *fence = NULL;
++
++        virgl_flush_eq(vctx, vctx, &fence);
++        vws->fence_reference(vws, picture->out_fence, fence);
++        vws->fence_reference(vws, &fence, NULL);
++    } else {
++        virgl_flush_eq(vctx, vctx, NULL);
++    }
+ 
+     switch_buffer(vcdc);
+     return 0;
+@@ -1083,6 +1095,14 @@ static int virgl_video_get_decoder_fence(struct pipe_video_codec *decoder,
+     return vs->vws->fence_wait(vs->vws, fence, timeout);
+ }
+ 
++static void virgl_video_destroy_fence(struct pipe_video_codec *codec,
++                                      struct pipe_fence_handle *fence)
++{
++    struct virgl_winsys *vws = virgl_screen(codec->context->screen)->vws;
++
++    vws->fence_reference(vws, &fence, NULL);
++}
++
+ static void virgl_video_flush(struct pipe_video_codec *codec)
+ {
+     struct pipe_context *ctx = codec->context;
+@@ -1193,6 +1213,10 @@ virgl_video_create_codec(struct pipe_context *ctx,
+     vcdc->base.end_frame = virgl_video_end_frame;
+     vcdc->base.flush = virgl_video_flush;
+     vcdc->base.get_feedback = virgl_video_get_feedback;
++    if (templ->entrypoint == PIPE_VIDEO_ENTRYPOINT_ENCODE) {
++        vcdc->base.fence_wait = virgl_video_get_decoder_fence;
++        vcdc->base.destroy_fence = virgl_video_destroy_fence;
++    }
+ 
+     vcdc->bs_size = 0;
+     vcdc->cur_buffer = 0;
