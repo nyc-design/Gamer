@@ -28,7 +28,9 @@ sleep 3
 # MIRROR_ON picks the output the mirror window sits on: its own frame rate follows that output.
 [ "$1" = nocapture ] || start_on "${MIRROR_ON:-T165}" "wl-mirror --backend extcopy-dmabuf T165" /tmp/mirror.log
 sleep 12
-pkill wl-mirror; pkill -f "${CONTENT:-vkcube}"
+# By program name, not by command line: the command line of this script's own shell can hold CONTENT.
+content_program=${CONTENT:-vkcube}; content_program=${content_program%% *}
+pkill wl-mirror; pkill "${content_program:0:15}"
 [ -n "$PLAIN" ] && plain true 5 20 1
 echo "content commits/s: $(grep -F '.commit(' /tmp/vkc2.log | cut -c2-9 | uniq -c | awk '{printf "%s ", $1}')"
 echo "capture ready/s:  $(grep -F '.ready(' /tmp/mirror.log | grep -F image_copy | cut -c2-9 | uniq -c | awk '{printf "%s ", $1}')"
