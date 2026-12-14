@@ -450,6 +450,8 @@ PATH=$PATH:/opt/homebrew/bin CC=cc CXX=c++ OBJC=cc OMACVM_RUNTIME_KEEP_WORK=1 \
 
 **QEMU fence fix on the Mac.** OmacVM's QEMU has the same cross-timeline code in `virtio_gpu_virgl_async_fence_bh` that qemu patch 0035 fixes on Windows, and the same patch applies. Three streams on the ring runtime with the patched QEMU gave 151–157, 155–158 and 156–158 new frames a second in steady state, capture to received 19.2, 19.4 and 19.4 ms at the median, no stalls and no mismatched frames. The fix costs nothing measurable on the Mac either.
 
+**Image with Mesa `0005` built in.** Image draft 15 was built on the Mac from the image branch with `MESA_SOURCE=build`, so patch `0005` is in the image's own Mesa packages and nothing is injected into the guest. On the ring runtime with the patched QEMU, three streams gave 154–160, 158–160 and 158–159 new frames a second in steady state, capture to received 18.8, 18.8 and 18.9 ms at the median and 22.1–22.2 ms at the 95th percentile, no stalls and no mismatched frames.
+
 **Open on the Mac.** OmacVM's virgl video regression tests have not been rerun with the ring. Both Gamer patches are applied by hand in a kept build tree, not by a reproducible step. A native Punktfunk stream with VideoToolbox, measured with the same probe, does not exist yet, so the 95% figure compares against the display mode's limit and not against a native stream.
 
 ### Prior art check (2026-12-13)
