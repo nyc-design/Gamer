@@ -6,7 +6,9 @@
 param([string]$ImageDir = "$PSScriptRoot\img1", [string]$Runtime = 'r31g5', [string]$Tag = 'image',
   [string]$BindIp = '', [string]$Memory = '6G', [int]$Cpus = 8,
   # -ShowWindow keeps QEMU's window on screen for debugging.
-  [switch]$ShowWindow)
+  [switch]$ShowWindow,
+  # -KeepOverlay boots the previous run's disk changes again, to keep test builds made in the guest.
+  [switch]$KeepOverlay)
 $root = $PSScriptRoot
 $bin = "$root\$Runtime\rt\bin"
 $env:PATH = "$bin;$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\OpenSSH"
@@ -17,8 +19,11 @@ if (-not $BindIp) { 'No wired IPv4 address found; pass -BindIp'; exit 1 }
 # Same host settings as gamer-launch.ps1: advertise encode, and avoid the Venus BAR-memory freeze.
 $env:WINQ_VAAPI = '1'; $env:GAMER_VKR_HIDE_UNIMPORTABLE = '1'; $env:VIRGL_LOG_LEVEL = 'info'
 $env:VIRGL_LOG_FILE = "$root\virgl-$Tag.log"; $env:GAMER_VKR_LOG_FILE = "$root\vkr-$Tag.log"
-Remove-Item "$root\virgl-$Tag.log", "$root\vkr-$Tag.log", "$ImageDir\overlay.qcow2" -ErrorAction SilentlyContinue
-& "$bin\qemu-img.exe" create -q -f qcow2 -b "$ImageDir\rootfs.qcow2" -F qcow2 "$ImageDir\overlay.qcow2" | Out-Null
+Remove-Item "$root\virgl-$Tag.log", "$root\vkr-$Tag.log" -ErrorAction SilentlyContinue
+if (-not ($KeepOverlay -and (Test-Path "$ImageDir\overlay.qcow2"))) {
+  Remove-Item "$ImageDir\overlay.qcow2" -ErrorAction SilentlyContinue
+  & "$bin\qemu-img.exe" create -q -f qcow2 -b "$ImageDir\rootfs.qcow2" -F qcow2 "$ImageDir\overlay.qcow2" | Out-Null
+}
 # systemd installs this credential as root's authorized key. The kernel command line carries it
 # on every host; the Mac's direct kernel boot has no firmware for an SMBIOS string.
 $key = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes((Get-Content "$root\vmkey.pub" -Raw).Trim() + "`n"))
