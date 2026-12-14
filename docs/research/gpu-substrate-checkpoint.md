@@ -395,6 +395,16 @@ So rendering alone, with nothing captured or encoded, already costs half of this
 
 **Tools.** `scripts/research/guest-bench/capture-only.sh` (PR #26) makes a 2400×1504 165 Hz headless output and measures content and capture rates without encoding.
 
+#### Correction: a browser on the test PC took about 40 fps (2026-12-14)
+
+Every stream figure above from 2026-12-13 and 2026-12-14 was measured while a Chrome window (the Coder Agents chat) was open on the test PC. Chrome used about 11% of the GPU's 3D engine while the guest used about 81%, so the integrated GPU was saturated. With no browser open, the same build (`r31-g11`, fence ring, encoder depth 2, low-latency off) streams 2400×1504 at 141–157 new frames a second, against 101–110 with the browser open. Hyprland's fence time drops from 4.4 ms to 3.0 ms.
+
+Comparisons between builds still hold, because the browser was open for all of them. Absolute figures were about 40 fps too low. The capture cadence described above is still the mechanism that loses the remaining frames: at 3.0 ms per fence, some `ready` events still arrive too late for the next 6.06 ms frame.
+
+With the GPU uncontended, Hyprland's blur, shadows, gaps and animations make no measurable difference to the stream (about 152 fps with them on and off, QEMU's 3D engine at about 90% both times).
+
+**Rule for measurements on the PC:** no browser or other GPU user open, and print GPU use per process with each run, so that a contended run shows in its own output.
+
 ### Prior art check (2026-12-13)
 
 The user asked whether an open-source project already runs a Linux guest on Windows and Mac hosts with full GPU acceleration and host hardware encode. A search in December 2026 found none, so each project below supplies one layer and Gamer adds the missing Windows encode path.
