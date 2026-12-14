@@ -11,7 +11,7 @@ function Log($text) { $text | Out-File -Append -Encoding utf8 $out }
 # Keeps the system and display awake for the life of this script. On a Modern Standby device an
 # idle display suspends every desktop program, QEMU included. A product launcher must do the same.
 Add-Type -Namespace Gamer -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint flags);'
-[Gamer.Power]::SetThreadExecutionState(0x80000003) | Out-Null
+[Gamer.Power]::SetThreadExecutionState([uint32]2147483651) | Out-Null
 $s = @('-p','2224','-i','vmkey','-o','StrictHostKeyChecking=no','-o','UserKnownHostsFile=NUL','-o','BatchMode=yes','-o','LogLevel=ERROR','root@127.0.0.1')
 Log (Get-Process | Where-Object { $_.Name -match 'apollo|sunshine|chrome|msedge|LegionSpace|steam' } | ForEach-Object { "running: $($_.Name)" } | Sort-Object -Unique)
 Log (.\image-boot.ps1 -ImageDir "$PSScriptRoot\$ImageDir" -Runtime $Runtime -Memory $Memory -Tag lg 2>&1 | Out-String)
