@@ -1,8 +1,8 @@
 diff --git a/src/gallium/drivers/virgl/virgl_video.c b/src/gallium/drivers/virgl/virgl_video.c
-index 1ff145d..57b5384 100644
+index 1ff145d..ff26901 100644
 --- a/src/gallium/drivers/virgl/virgl_video.c
 +++ b/src/gallium/drivers/virgl/virgl_video.c
-@@ -1067,7 +1067,19 @@ static int virgl_video_end_frame(struct pipe_video_codec *codec,
+@@ -1067,7 +1067,23 @@ static int virgl_video_end_frame(struct pipe_video_codec *codec,
      struct virgl_video_buffer *vbuf = virgl_video_buffer(target);
  
      virgl_encode_end_frame(vctx, vcdc, vbuf);
@@ -10,10 +10,14 @@ index 1ff145d..57b5384 100644
 +
 +    if (codec->entrypoint == PIPE_VIDEO_ENTRYPOINT_ENCODE && picture->out_fence) {
 +        /* Hand the fence of this submission to the frontend, so that vaSyncBuffer
-+         * can tell whether the host has finished the frame without blocking. */
++         * can tell whether the host has finished the frame without blocking.
++         * The submission goes on the context's own fence ring when there is one:
++         * a host that encodes asynchronously signals that fence when the frame
++         * is back, and no rendering fence has to queue behind the encode. */
 +        struct virgl_winsys *vws = virgl_screen(vctx->base.screen)->vws;
 +        struct pipe_fence_handle *fence = NULL;
 +
++        vctx->cbuf->use_fence_ring = true;
 +        virgl_flush_eq(vctx, vctx, &fence);
 +        vws->fence_reference(vws, picture->out_fence, fence);
 +        vws->fence_reference(vws, &fence, NULL);
@@ -23,7 +27,7 @@ index 1ff145d..57b5384 100644
  
      switch_buffer(vcdc);
      return 0;
-@@ -1083,6 +1095,14 @@ static int virgl_video_get_decoder_fence(struct pipe_video_codec *decoder,
+@@ -1083,6 +1099,14 @@ static int virgl_video_get_decoder_fence(struct pipe_video_codec *decoder,
      return vs->vws->fence_wait(vs->vws, fence, timeout);
  }
  
@@ -38,7 +42,7 @@ index 1ff145d..57b5384 100644
  static void virgl_video_flush(struct pipe_video_codec *codec)
  {
      struct pipe_context *ctx = codec->context;
-@@ -1193,6 +1213,10 @@ virgl_video_create_codec(struct pipe_context *ctx,
+@@ -1193,6 +1217,10 @@ virgl_video_create_codec(struct pipe_context *ctx,
      vcdc->base.end_frame = virgl_video_end_frame;
      vcdc->base.flush = virgl_video_flush;
      vcdc->base.get_feedback = virgl_video_get_feedback;
@@ -49,3 +53,103 @@ index 1ff145d..57b5384 100644
  
      vcdc->bs_size = 0;
      vcdc->cur_buffer = 0;
+diff --git a/src/gallium/drivers/virgl/virgl_winsys.h b/src/gallium/drivers/virgl/virgl_winsys.h
+index bc1e51a..5e94e48 100644
+--- a/src/gallium/drivers/virgl/virgl_winsys.h
++++ b/src/gallium/drivers/virgl/virgl_winsys.h
+@@ -43,6 +43,9 @@ struct virgl_drm_caps {
+ struct virgl_cmd_buf {
+    unsigned cdw;
+    uint32_t *buf;
++   /* Submit the next command buffer on the context's own fence ring, so that
++    * its fence is independent of every other fence. Cleared by the submit. */
++   bool use_fence_ring;
+ };
+ 
+ struct virgl_winsys {
+@@ -50,6 +53,7 @@ struct virgl_winsys {
+    int supports_fences; /* In/Out fences are supported */
+    int supports_encoded_transfers; /* Encoded transfers are supported */
+    int supports_coherent;          /* Coherent memory is supported */
++   int supports_fence_ring;        /* The context has a fence ring of its own */
+ 
+    void (*destroy)(struct virgl_winsys *vws);
+ 
+diff --git a/src/gallium/winsys/virgl/drm/virgl_drm_winsys.c b/src/gallium/winsys/virgl/drm/virgl_drm_winsys.c
+index 9258a4d..c02844e 100644
+--- a/src/gallium/winsys/virgl/drm/virgl_drm_winsys.c
++++ b/src/gallium/winsys/virgl/drm/virgl_drm_winsys.c
+@@ -982,6 +982,12 @@ static int virgl_drm_winsys_submit_cmd(struct virgl_winsys *qws,
+       assert(cbuf->in_fence_fd < 0);
+    }
+ 
++   if (cbuf->base.use_fence_ring && qws->supports_fence_ring) {
++      eb.flags |= VIRTGPU_EXECBUF_RING_IDX;
++      eb.ring_idx = 0;
++   }
++   cbuf->base.use_fence_ring = false;
++
+    ret = drmIoctl(qdws->fd, DRM_IOCTL_VIRTGPU_EXECBUFFER, &eb);
+    if (ret == -1)
+       _debug_printf("got error from kernel - expect bad rendering %d\n", errno);
+@@ -1173,11 +1179,11 @@ virgl_drm_resource_cache_entry_release(struct virgl_resource_cache_entry *entry,
+    virgl_hw_res_destroy(qdws, res);
+ }
+ 
+-static int virgl_init_context(int drmFD)
++static int virgl_init_context(int drmFD, bool *has_fence_ring)
+ {
+    int ret;
+    struct drm_virtgpu_context_init init = { 0 };
+-   struct drm_virtgpu_context_set_param ctx_set_param = { 0 };
++   struct drm_virtgpu_context_set_param ctx_set_param[2] = { 0 };
+    uint64_t supports_capset_virgl, supports_capset_virgl2;
+    supports_capset_virgl = supports_capset_virgl2 = 0;
+ 
+@@ -1192,15 +1198,21 @@ static int virgl_init_context(int drmFD)
+       return -EINVAL;
+    }
+ 
+-   ctx_set_param.param = VIRTGPU_CONTEXT_PARAM_CAPSET_ID;
+-   ctx_set_param.value = (supports_capset_virgl2) ?
+-                         VIRTGPU_DRM_CAPSET_VIRGL2 :
+-                         VIRTGPU_DRM_CAPSET_VIRGL;
++   ctx_set_param[0].param = VIRTGPU_CONTEXT_PARAM_CAPSET_ID;
++   ctx_set_param[0].value = (supports_capset_virgl2) ?
++                            VIRTGPU_DRM_CAPSET_VIRGL2 :
++                            VIRTGPU_DRM_CAPSET_VIRGL;
++
++   /* One fence ring of the context's own. Fences on it are independent of the
++    * fence timeline that all contexts share, which video encode relies on. */
++   ctx_set_param[1].param = VIRTGPU_CONTEXT_PARAM_NUM_RINGS;
++   ctx_set_param[1].value = 1;
+ 
+-   init.ctx_set_params = (unsigned long)(void *)&ctx_set_param;
+-   init.num_params = 1;
++   init.ctx_set_params = (unsigned long)(void *)ctx_set_param;
++   init.num_params = 2;
+ 
+    ret = drmIoctl(drmFD, DRM_IOCTL_VIRTGPU_CONTEXT_INIT, &init);
++   *has_fence_ring = ret == 0;
+    /*
+     * EEXIST happens when a compositor does DUMB_CREATE before initializing
+     * virgl.
+@@ -1246,8 +1258,9 @@ virgl_drm_winsys_create(int drmFD)
+    if (drm_version < 0)
+       return NULL;
+ 
++   bool has_fence_ring = false;
+    if (params[param_context_init].value) {
+-      ret = virgl_init_context(drmFD);
++      ret = virgl_init_context(drmFD, &has_fence_ring);
+       if (ret)
+          return NULL;
+    }
+@@ -1257,6 +1270,7 @@ virgl_drm_winsys_create(int drmFD)
+       return NULL;
+ 
+    qdws->fd = drmFD;
++   qdws->base.supports_fence_ring = has_fence_ring;
+    virgl_resource_cache_init(&qdws->cache, CACHE_TIMEOUT_USEC,
+                              virgl_drm_resource_cache_entry_is_busy,
+                              virgl_drm_resource_cache_entry_release,
