@@ -5,9 +5,8 @@ param([string]$Tag = 'img165', [string]$Mode = '2400x1504x165', [int]$Seconds = 
   [string]$Content = 'vkcube --wsi wayland')
 $root = $PSScriptRoot; Set-Location $root
 $env:PATH += ";$env:SystemRoot\System32\OpenSSH"; $env:NO_COLOR = '1'
-if (-not $HostAddress) {
-  $HostAddress = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -like 'Ethernet*' -and $_.IPAddress -notlike '169.*' } | Select-Object -First 1).IPAddress
-}
+. "$root\host-settings.ps1"
+if (-not $HostAddress) { $HostAddress = Get-GamerHostAddress }
 # Guest scripts go over ssh as base64 so PowerShell does not alter their quoting.
 function Invoke-Guest([string]$script) {
   [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($script -replace "`r", ''))) |
