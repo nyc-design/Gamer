@@ -405,6 +405,16 @@ With the GPU uncontended, Hyprland's blur, shadows, gaps and animations make no 
 
 **Rule for measurements on the PC:** no browser or other GPU user open, and print GPU use per process with each run, so that a contended run shows in its own output.
 
+#### Clean baseline and what is parked (2026-12-14)
+
+With no other GPU user on the PC, build `r31-g11` gives 144–153 new frames a second in steady state at 2400×1504 (the encoder alone reaches 165 natively). Capture to received is 25 ms at the median and 33 ms at the 95th percentile. Punktfunk's split of the host part: queue 4.3 ms, encode 16.7 ms, pace 2.3 ms; the network adds 1.8 ms. QEMU uses about 90% of the 3D engine and 92% of the video engine, so this integrated GPU is close to full.
+
+165 fps is an encoder-only reference. A native streaming baseline measured with the same probe does not exist yet, so no percent-of-native figure for latency can be stated.
+
+**Parked: Hyprland on Zink.** With `MESA_LOADER_DRIVER_OVERRIDE=zink`, Hyprland does not start: Mesa reports "DRI2: failed to create screen" on the virtio-gpu node and `eglinfo` falls back to llvmpipe, although Venus offers the DRM modifier, physical-device DRM and dma-buf extensions. This is a device-selection problem, not a performance result. Reopen only if another host shows a compositor bottleneck with GPU headroom to spare.
+
+**Decision.** Frame rate on this PC is close enough to stop tuning it here. Next are the Mac and the Legion Go, after the Windows renderer branch is cleaned of its test patches.
+
 ### Prior art check (2026-12-13)
 
 The user asked whether an open-source project already runs a Linux guest on Windows and Mac hosts with full GPU acceleration and host hardware encode. A search in December 2026 found none, so each project below supplies one layer and Gamer adds the missing Windows encode path.
