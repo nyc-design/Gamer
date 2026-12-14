@@ -358,15 +358,15 @@ All runs below are 2400×1504 HEVC at 20 Mbit/s with vkcube as load, measured in
 | Low-latency off | 3 | 165 fps | 18.1 ms |
 | AMF, for reference only | 2 | 201 fps | 9.9 ms |
 
-The property that matters is `CODECAPI_AVLowLatencyMode` set through `ICodecAPI`. Setting only the `MF_LOW_LATENCY` attribute on the transform changes nothing on this driver. Renderer patch `0017` adds the test switch `GAMER_MF_LOW_LATENCY=0` (default unchanged), published as `gamer-renderer-r31-g8`.
+The property that matters is `CODECAPI_AVLowLatencyMode` set through `ICodecAPI`. Setting only the `MF_LOW_LATENCY` attribute on the transform changes nothing on this driver. These measurements used a test switch, `GAMER_MF_LOW_LATENCY=0`, which the encoder qualification described below has replaced.
 
-**Shipping policy, not built yet.** Low-latency off must not become a blind default: another vendor's encoder might hold a frame back until more input arrives. The plan is to qualify the encoder once per adapter and driver on a throwaway transform (one input must give one output with no further input; two inputs must be accepted and come back in order), keep at most two frames in flight, and fall back to low-latency on if the check fails.
+**Shipping policy (built on 2026-12-14, see "Renderer branch cleaned" below).** Low-latency off must not become a blind default: another vendor's encoder might hold a frame back until more input arrives. The plan is to qualify the encoder once per adapter and driver on a throwaway transform (one input must give one output with no further input; two inputs must be accepted and come back in order), keep at most two frames in flight, and fall back to low-latency on if the check fails.
 
 **What limits the stream now (about 118 fps), not yet proven.** QEMU's main thread is at about 52% of a core, so it is not saturated, but it spends 2.4–2.7 ms per frame preparing each encode. Two other QEMU threads run at 83–96% during a stream. The host GPU shows 74–85% 3D load. Render-only vkcube reached about 140 fps on this guest before any encode work, so rendering through Venus has its own gap to 165.
 
 **Latency.** Capture to received is about 31 ms at the median, of which Punktfunk reports about 20 ms as encode. The encoder itself takes 9–12 ms. Punktfunk's VA-API backend has no completion wake, so in pipelined mode it collects a finished frame only at its next tick. Its Vulkan Video and VideoToolbox backends do have that wake. Punktfunk is not to be patched, so this needs a different answer (for example Vulkan Video encode through Venus), and it does not apply to a 60 fps source, where Punktfunk stays in its blocking mode.
 
-**Open items.** One first connection after a boot spent 13 seconds in Punktfunk's encoder capability probe and timed out; it did not repeat on later cold boots. QEMU's fence handler still lets a ring fence retire older ordinary fences. Ring fences retire on QEMU's 1 ms poll. The Mac has no equivalent host change yet.
+**Open items.** One first connection after a boot spent 13 seconds in Punktfunk's encoder capability probe and timed out; it did not repeat on later cold boots. QEMU's fence handler still lets a ring fence retire older ordinary fences (fixed by qemu patch 0035, see below). Ring fences retire on QEMU's 1 ms poll. The Mac has no equivalent host change yet.
 
 #### After the ring: the capture is the limit, not the encoder (2026-12-14)
 
@@ -414,6 +414,16 @@ With no other GPU user on the PC, build `r31-g11` gives 144–153 new frames a s
 **Parked: Hyprland on Zink.** With `MESA_LOADER_DRIVER_OVERRIDE=zink`, Hyprland does not start: Mesa reports "DRI2: failed to create screen" on the virtio-gpu node and `eglinfo` falls back to llvmpipe, although Venus offers the DRM modifier, physical-device DRM and dma-buf extensions. This is a device-selection problem, not a performance result. Reopen only if another host shows a compositor bottleneck with GPU headroom to spare.
 
 **Decision.** Frame rate on this PC is close enough to stop tuning it here. Next are the Mac and the Legion Go, after the Windows renderer branch is cleaned of its test patches.
+
+**Renderer branch cleaned (2026-12-14, build `gamer-renderer-r31-g12`).** The fork branch `gamer/venus-map-fix` now carries two video patches after 0015: the fence ring (0016) and the encoder qualification (0017). The environment switch `GAMER_MF_LOW_LATENCY` and both statistics patches are gone.
+
+The qualification (`gamer_encoder_overlaps` in `virgl_video_win32_gpu_input.h`) runs once per process and output format. It creates a second Media Foundation encoder with low-latency mode off, feeds it four blank frames of the stream's size, and destroys it. The encoder passes when a key frame and the frame after it each come out without further input, and when the encoder asks for and takes a frame while the previous one is still encoding. Only then does the real encoder run with low-latency mode off. Any failure or timeout leaves low-latency mode on, which is the behaviour before this work. On the AMD test PC the log reads "encoder takes a second frame while the first encodes; low-latency mode off", and the timing lines show two frames in flight at 8.9–9.0 ms each.
+
+Three streams on the cleaned build gave 141–148, 141–146 and 146–157 new frames a second; the previous test build, run between them, gave 151–157. Boots differ by about 5% on this PC, so a comparison needs at least three runs per build.
+
+**QEMU fence fix, patch written (qemu 0035).** `virtio_gpu_virgl_async_fence_bh` answered every waiting command without a ring index whose fence id was not above the signalled id, whichever timeline signalled. The guest numbers both timelines from one counter, so an encode fence on a context's ring could answer a compositor or game fence before its rendering had finished. The patch makes a ring fence answer only commands of its own context and ring. It needs a full runtime build, not the renderer-only one.
+
+**Known limit.** The renderer's encode sequence number is shared by all encoders. With two encoders running, a ring fence can wait for the other encoder's newest frame. That is slower but not wrong, and only one encoder runs today.
 
 ### Prior art check (2026-12-13)
 
