@@ -332,6 +332,42 @@ Before that work starts, three things need a small proof on Windows: that a held
 
 **Ruled out.** Hiding QEMU's window does not slow its timers on Windows 11 (58 fps hidden and shown). The Windows QEMU fork already raises the timer resolution and polls fences every millisecond. A 60 Hz cap is not involved.
 
+#### The encode fence ring on Windows (2026-12-14)
+
+The second fence timeline is built and tested on Windows. The guest side is the Mesa candidate patch `0005` (unchanged name, now with the ring). The host side is renderer patch `0016` in the `nyc-design/try-omarchy-windows` fork, branch `gamer/venus-map-fix`, published as `gamer-renderer-r31-g6`.
+
+All runs below are 2400×1504 HEVC at 20 Mbit/s with vkcube as load, measured in steady state. A 30-second session has about 9 seconds without video at the start, while the virtual display comes up, so dividing the client's frame count by 30 understates the rate. Use Punktfunk's `PUNKTFUNK_PERF=1` lines (`new_fps`, `immediate_frames`) for the steady rate.
+
+| Build | Steady stream rate | Colour-conversion wait | Notes |
+|---|---|---|---|
+| No fence (start) | about 58 fps | – | one frame in flight |
+| Patch `0005` without the ring | about 82 fps | about 12 ms | ordinary fences wait for the encode |
+| Ring (`r31g6`) | 101–112 fps | 0.05 ms | 0 mismatched, 0 dropped, 0 lost |
+| Ring, encoder low-latency mode off (`r31g8`) | 109–125 fps | 0.05 ms | encoder overlaps two frames |
+
+**What the ring fixed.** Ordinary fences no longer wait for the encoder. Punktfunk's stream thread spends about 30% of its time in short fence waits (mean 1.07 ms) and the rest working or waiting for the next captured frame.
+
+**The encoder was the next limit.** The renderer's own timing line (in the Venus log file, because Venus replaces the log handler) reports 9.2–9.5 ms per frame inside the Media Foundation encoder with never more than one frame encoding. That is 108 fps, the same as the native probe. AMD's HEVC encoder asks for the next frame only after the previous one is out while its low-latency property is on. Native probe, same GPU, uncapped:
+
+| Media Foundation mode | Frames in flight | Frame rate | Encode time (median) |
+|---|---|---|---|
+| Low-latency on | 1 | 106 fps | 9.3 ms |
+| Low-latency on | 2 | fails: no second input request | – |
+| Low-latency off | 1 | 107 fps | 9.3 ms |
+| Low-latency off | 2 | 165 fps | 12.0 ms |
+| Low-latency off | 3 | 165 fps | 18.1 ms |
+| AMF, for reference only | 2 | 201 fps | 9.9 ms |
+
+The property that matters is `CODECAPI_AVLowLatencyMode` set through `ICodecAPI`. Setting only the `MF_LOW_LATENCY` attribute on the transform changes nothing on this driver. Renderer patch `0017` adds the test switch `GAMER_MF_LOW_LATENCY=0` (default unchanged), published as `gamer-renderer-r31-g8`.
+
+**Shipping policy, not built yet.** Low-latency off must not become a blind default: another vendor's encoder might hold a frame back until more input arrives. The plan is to qualify the encoder once per adapter and driver on a throwaway transform (one input must give one output with no further input; two inputs must be accepted and come back in order), keep at most two frames in flight, and fall back to low-latency on if the check fails.
+
+**What limits the stream now (about 118 fps), not yet proven.** QEMU's main thread is at about 52% of a core, so it is not saturated, but it spends 2.4–2.7 ms per frame preparing each encode. Two other QEMU threads run at 83–96% during a stream. The host GPU shows 74–85% 3D load. Render-only vkcube reached about 140 fps on this guest before any encode work, so rendering through Venus has its own gap to 165.
+
+**Latency.** Capture to received is about 31 ms at the median, of which Punktfunk reports about 20 ms as encode. The encoder itself takes 9–12 ms. Punktfunk's VA-API backend has no completion wake, so in pipelined mode it collects a finished frame only at its next tick. Its Vulkan Video and VideoToolbox backends do have that wake. Punktfunk is not to be patched, so this needs a different answer (for example Vulkan Video encode through Venus), and it does not apply to a 60 fps source, where Punktfunk stays in its blocking mode.
+
+**Open items.** One first connection after a boot spent 13 seconds in Punktfunk's encoder capability probe and timed out; it did not repeat on later cold boots. QEMU's fence handler still lets a ring fence retire older ordinary fences. Ring fences retire on QEMU's 1 ms poll. The Mac has no equivalent host change yet.
+
 ### Prior art check (2026-12-13)
 
 The user asked whether an open-source project already runs a Linux guest on Windows and Mac hosts with full GPU acceleration and host hardware encode. A search in December 2026 found none, so each project below supplies one layer and Gamer adds the missing Windows encode path.
