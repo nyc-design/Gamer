@@ -38,7 +38,9 @@ class Arcade(MongoDocument):
     arch: HostArch
     # The OS of the machine itself, where the Arcade Agent runs. A Mac that plays in the Gamer image has `os` "linux" and `host_os` "macos". It decides what starts the Gamer image on that machine, and it is what the user is shown. It equals `os` on a machine that plays without a guest. The machine's CPU needs no field of its own, because a guest runs on the machine's own CPU, which is `arch`.
     host_os: HostOS
-    # Both are None until the agent has asked for work once. `last_seen_at` is the time of the agent's last claim call. It does not say whether the arcade is online, because an agent with nothing to do does not call.
+    # SHA-256 of the credential that enrolment gave the agent, hex. The credential itself is not stored. Every Arcade Route call after enrolment is checked against it.
+    credential_sha256: str
+    # `agent_version` comes from enrolment and from every claim call. `last_seen_at` is None until the agent has asked for work once. It is the time of the agent's last claim call. It does not say whether the arcade is online, because an agent with nothing to do does not call.
     agent_version: str | None = None
     last_seen_at: datetime | None = None
 
@@ -80,9 +82,9 @@ class CommandAction(BaseModel):
 
 
 class Command(MongoDocument):
-    """One signed script for an Arcade Agent to run, in the command queue.
+    """One procedure for an Arcade Agent to run, with its values, in the command queue.
 
-    The queue is the source of truth, and a Redis nudge only tells the agent to ask. The signature is not stored. It is made at each claim, so that its expiry counts from the claim.
+    The queue is the source of truth, and a Redis nudge only tells the agent to ask. The signed envelope is not stored. It is made at each claim, so that its expiry counts from the claim. `id` follows `UNIT_SAFE_ID_PATTERN`, as does a session's `id`, because the agent uses both in systemd unit names.
 
     A released command can have a claim deadline. A command that the agent has not claimed by then becomes "expired", so a session never waits without end for an arcade that went away (`app/services/sessions/command_deadlines.py`).
 
@@ -95,13 +97,17 @@ class Command(MongoDocument):
     kind: CommandKind
     # Set only when kind is "action".
     action: CommandAction | None = None
-    # The whole Python file. The values this command needs, such as paths and the launch arguments, are written into it, so the signature covers them.
-    script: str
+    # Name and version of the procedure script, such as "mount@1". The script's text is not stored on the command.
+    procedure: str
+    # The values the script gets, as the procedure's parameters model writes them (`app/models/contracts/procedure_contracts.py`). They go into the signed envelope. A secret, such as the session's WebDAV token, is not stored here. It is made at the claim.
+    parameters: dict[str, Any] = {}
     # IDs of the commands that must succeed before this one is released.
     depends_on: list[str] = []
     status: CommandStatus = "queued"
     # The server wants a claimed command's script killed. The agent learns of it from its next claim call.
     cancel_requested: bool = False
+    # The highest marker `sequence` recorded for this command. A marker that arrives with a `sequence` not above it was already recorded and is ignored.
+    last_marker_sequence: int = 0
     # The script's latest progress marker and its last result marker.
     progress: dict[str, Any] | None = None
     result: dict[str, Any] | None = None

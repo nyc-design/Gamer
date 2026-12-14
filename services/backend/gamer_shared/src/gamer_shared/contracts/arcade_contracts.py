@@ -15,7 +15,7 @@ Session Route, called by the Client API for a user::
 
 The Emulator, Tools and Configurations Routes have no contracts yet.
 
-The Arcade Route's contracts are not here. Its only caller is the Arcade Agent, which is written in Rust and cannot import this package, so they live in the Arcade API (``arcade_api/app/models/contracts/command_contracts.py``).
+The Arcade Route's contracts are not here. Its only caller is the Arcade Agent, which is written in Rust and cannot import this package, so they live in the Arcade API (``arcade_api/app/models/contracts/command_contracts.py``), together with what each procedure script takes (``procedure_contracts.py``).
 
 On the Session Route the acting user is not in any request body. The Client API sends it as the ``X-User-Id`` header.
 
@@ -36,9 +36,11 @@ HostArch = Literal["x86_64", "arm64"]
 
 # What a command's script does. The first six start a session and the next three end it (docs/arcade-architecture.md, Flows).
 # "boot": starts the Gamer environment that all of an arcade's sessions share, if it is not already running, and waits until it answers. Every session queues one, so it is the first loading stage. "shutdown": stops that environment once no session of the arcade needs it. It belongs to the arcade and not to a session.
+# "network": joins the Gamer environment to the user's own tailnet with Tailscale and reports the arcade's address there. The user approves an arcade once, and when this command is queued has not been decided.
 # "apply": makes the running session use its changed controller, hotkeys or appearance configuration, on the arcade. "action": something the user asked a tool or the emulator to do during play, such as the recorder tool's "save_replay" or the emulator's "save_state".
 CommandKind = Literal[
     "boot",
+    "network",
     "mount",
     "cache",
     "configure",
@@ -56,6 +58,7 @@ CommandKind = Literal[
 # "queued": a command it depends on has not succeeded yet. "released": the Arcade Agent can claim it. "claimed": the agent has it and is running its script.
 # "succeeded": the script exited with code 0 after printing a result marker. "failed": the script exited any other way. "cancelled": the agent killed the script because the server asked, or the server withdrew the command before the agent claimed it.
 # "lost": the agent holds the command as claimed, but its script is gone and left no exit status, because the agent restarted during a boot or shutdown script or the Gamer environment restarted. The agent does not run it again, because a script such as launch is not safe to repeat.
+# "refused": the agent did not start the script, because the command failed the agent's check of its signed envelope, or it was for the Gamer environment and the environment was not running.
 # "expired": the command was released, and the agent did not claim it before the command's claim deadline, because the arcade was not reachable. The agent can no longer claim it.
 CommandStatus = Literal[
     "queued",
@@ -65,6 +68,7 @@ CommandStatus = Literal[
     "failed",
     "cancelled",
     "lost",
+    "refused",
     "expired",
 ]
 
@@ -88,7 +92,7 @@ class ArcadeSummary(BaseModel):
     arch: HostArch
     # The machine's own OS, which is what Arcade Selection shows, e.g. "macos" for a Mac that plays in the Gamer image.
     host_os: HostOS
-    # Both are None until the agent has asked for work once. `last_seen_at` is the last time the agent asked for work, which can be long ago for an arcade that is online and has had nothing to do.
+    # `agent_version` is what the agent sent at enrolment or at its last claim call. `last_seen_at` is None until the agent has asked for work once. `last_seen_at` is the last time the agent asked for work, which can be long ago for an arcade that is online and has had nothing to do.
     agent_version: str | None = None
     last_seen_at: datetime | None = None
     # The agent is subscribed to the arcade's Redis channel right now, so a nudge would reach it.
