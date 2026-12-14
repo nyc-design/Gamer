@@ -70,7 +70,7 @@ COPY --from=build-mesa /home/builder/out/ /
 FROM alpine:3.22 AS mesa-packages-fetch
 ARG TARGETARCH
 # Raise MESA_BUILD, then run gamer-mesa.yml, whenever the Mesa version or the patch series changes.
-ARG MESA_BUILD=26.3.2-g1
+ARG MESA_BUILD=26.3.2-g2
 RUN apk add --no-cache curl && mkdir /out \
  && curl -fsSL "https://github.com/nyc-design/Gamer/releases/download/gamer-mesa-$MESA_BUILD/gamer-mesa-$TARGETARCH.tar" | tar -xf - -C /out
 

@@ -11,7 +11,7 @@ mkdir -p /var/tmp/mesa-test && cd /var/tmp/mesa-test
 [ -d mesa-$version ] || curl -fsSL https://archive.mesa3d.org/mesa-$version.tar.xz | tar -xJf -
 cd mesa-$version
 if [ ! -f .patched ]; then
-  for name in 0001-vl-compositor-rgb-to-yuv-csc 0004-vl-compositor-upload-constants; do
+  for name in 0001-vl-compositor-rgb-to-yuv-csc 0004-vl-compositor-upload-constants 0005-virgl-video-encode-fence; do
     curl -fsSL "$series/$name.patch" | patch -p1
   done
   for candidate in /tmp/candidate-*.patch; do patch -p1 < "$candidate"; done
