@@ -37,7 +37,9 @@ $qemuArgs = @('-machine','q35,accel=whpx','-cpu','host','-m',$Memory,'-smp',"$Cp
   '-usb','-device','usb-tablet','-device','virtio-net-pci,netdev=net0',
   '-netdev',"user,id=net0,hostfwd=tcp:127.0.0.1:2224-:22,hostfwd=udp:${BindIp}:9777-:9777",'-no-reboot',
   '-serial',"file:$root\serial-$Tag.log",'-D',"$root\qemu-$Tag.log")
-$q = Start-Process -FilePath "$bin\qemu-system-x86_64.exe" -ArgumentList $qemuArgs -WorkingDirectory $bin -PassThru
+# QEMU's own errors and the renderer's log lines after start-up go to standard error.
+$q = Start-Process -FilePath "$bin\qemu-system-x86_64.exe" -ArgumentList $qemuArgs -WorkingDirectory $bin -PassThru `
+  -RedirectStandardError "$root\qemu-$Tag.err" -RedirectStandardOutput "$root\qemu-$Tag.out"
 # This runtime's QEMU has no working windowless display (egl-headless exits at start), so the
 # SDL window that provides the GL context is hidden as soon as it appears.
 if (-not $ShowWindow) {
@@ -54,4 +56,4 @@ for ($i = 0; $i -lt 40 -and -not $q.HasExited; $i++) {
   Start-Sleep 5
   if ((& ssh @ssh 'echo up' 2>$null) -eq 'up') { "guest is up after about $(5 * ($i + 1)) s"; exit 0 }
 }
-"Guest did not come up; see $root\serial-$Tag.log"; exit 1
+"Guest did not come up; see $root\serial-$Tag.log and $root\qemu-$Tag.err"; exit 1
