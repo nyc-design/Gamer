@@ -12,9 +12,15 @@ $H keyword monitor T165,2400x1504@165,auto,1 >/dev/null 2>&1; sleep 1
 $H monitors | grep -A1 '^Monitor T165' | grep -q 2400x1504 || { $H eval 'hl.monitor{ output = "T165", mode = "2400x1504@165", position = "auto", scale = 1 }'; sleep 1.5; }
 $H monitors | grep -A1 '^Monitor' | grep -vE '^--' | tr '\n' ' '; echo
 rm -f /tmp/vkc2.log /tmp/mirror.log; $G touch /tmp/vkc2.log /tmp/mirror.log
-$H dispatch exec "[monitor T165; fullscreen] sh -c 'WAYLAND_DEBUG=1 vkcube --wsi wayland > /tmp/vkc2.log 2>&1'" >/dev/null
+# Hyprland's Lua configuration: focus an output, then start a program there.
+start_on() {
+  $H eval "hl.dsp.focus({ monitor = \"$1\" })" >/dev/null; sleep 0.3
+  $H eval "hl.exec_cmd(\"sh -c 'WAYLAND_DEBUG=1 $2 > $3 2>&1'\")" >/dev/null
+}
+start_on T165 "vkcube --wsi wayland" /tmp/vkc2.log
 sleep 3
-[ "$1" = nocapture ] || $H dispatch exec "[monitor Virtual-1] sh -c 'WAYLAND_DEBUG=1 wl-mirror --backend extcopy-dmabuf T165 > /tmp/mirror.log 2>&1'" >/dev/null
+# MIRROR_ON picks the output the mirror window sits on: its own frame rate follows that output.
+[ "$1" = nocapture ] || start_on "${MIRROR_ON:-T165}" "wl-mirror --backend extcopy-dmabuf T165" /tmp/mirror.log
 sleep 12
 pkill wl-mirror; pkill vkcube
 echo "vkcube commits/s: $(grep -F '.commit(' /tmp/vkc2.log | cut -c2-9 | uniq -c | awk '{printf "%s ", $1}')"
