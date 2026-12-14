@@ -14,7 +14,7 @@ $H monitors | grep -A1 '^Monitor' | grep -vE '^--' | tr '\n' ' '; echo
 rm -f /tmp/vkc2.log /tmp/mirror.log; $G touch /tmp/vkc2.log /tmp/mirror.log
 # Hyprland's Lua configuration: focus an output, then start a program there.
 start_on() {
-  $H eval "hl.dsp.focus({ monitor = \"$1\" })" >/dev/null; sleep 0.3
+  $H eval "hl.dispatch(hl.dsp.focus({ monitor = \"$1\" }))" >/dev/null; sleep 0.3
   $H eval "hl.exec_cmd(\"sh -c 'WAYLAND_DEBUG=1 $2 > $3 2>&1'\")" >/dev/null
 }
 start_on T165 "vkcube --wsi wayland" /tmp/vkc2.log
