@@ -22,7 +22,7 @@ if (-not $BindIp) { $BindIp = Get-GamerHostAddress }
 if (-not $BindIp) { 'No network adapter with a default route found; pass -BindIp'; exit 1 }
 if (-not $Memory) {
   $guestMb = Get-GamerGuestMemoryMb
-  if (-not $guestMb) { 'Too little free memory for the guest (it needs about 5.5 GB available); close other programs'; exit 1 }
+  if (-not $guestMb) { 'Too little free memory for the guest (it needs about 4.5 GB available); close other programs'; exit 1 }
   $Memory = "${guestMb}M"
 }
 # One virtual CPU per physical core, at most 8: the guest gains nothing beyond that today.

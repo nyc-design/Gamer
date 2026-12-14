@@ -15,7 +15,8 @@ Add-Type -Namespace Gamer -Name Power -MemberDefinition '[DllImport("kernel32.dl
 $s = @('-p','2224','-i','vmkey','-o','StrictHostKeyChecking=no','-o','UserKnownHostsFile=NUL','-o','BatchMode=yes','-o','LogLevel=ERROR','root@127.0.0.1')
 Log (Get-Process | Where-Object { $_.Name -match 'apollo|sunshine|chrome|msedge|LegionSpace|steam' } | ForEach-Object { "running: $($_.Name)" } | Sort-Object -Unique)
 Log (.\image-boot.ps1 -ImageDir "$PSScriptRoot\$ImageDir" -Runtime $Runtime -Memory $Memory -Tag lg 2>&1 | Out-String)
-$prep = 'ls /dev/dri 2>&1 | tr "\n" " "; echo; dmesg | grep -ciE "virtio.gpu|virtio_gpu"; D=/home/gamer/.config/systemd/user/punktfunk-host.service.d; mkdir -p $D; printf "[Service]\nEnvironment=PUNKTFUNK_PERF=1\n" > $D/perf.conf; chown -R gamer: /home/gamer/.config/systemd; systemctl --user -M gamer@ daemon-reload; systemctl --user -M gamer@ restart punktfunk-host; sleep 3; systemctl --user -M gamer@ is-active punktfunk-host; pacman -Q mesa; free -m | sed -n 2p'
+if ($LASTEXITCODE -ne 0) { Log 'boot failed; stopping'; exit 1 }
+$prep = 'ls /dev/dri 2>&1 | tr "\n" " "; echo; dmesg | grep -iE "virtio.gpu|virtio_gpu|drm" | tail -5; D=/home/gamer/.config/systemd/user/punktfunk-host.service.d; mkdir -p $D; printf "[Service]\nEnvironment=PUNKTFUNK_PERF=1\n" > $D/perf.conf; chown -R gamer: /home/gamer/.config/systemd; systemctl --user -M gamer@ daemon-reload; systemctl --user -M gamer@ restart punktfunk-host; sleep 3; systemctl --user -M gamer@ is-active punktfunk-host; pacman -Q mesa; free -m | sed -n 2p'
 $query = 'journalctl _UID=1000 --since -60s --no-pager -o cat > /tmp/q.$$; echo "new_fps: $(grep -oE "new_fps=.?[0-9]+" /tmp/q.$$ | grep -oE "[0-9]+" | tr "\n" " ")"; echo "encode stalls: $(grep -c "encode stall detected" /tmp/q.$$)"'
 function Guest($script) { [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($script)) | & ssh @s 'base64 -di | bash' 2>&1 | Out-String }
 Log (Guest $prep)
