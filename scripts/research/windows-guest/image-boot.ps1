@@ -10,6 +10,8 @@ param([string]$ImageDir = "$PSScriptRoot\img1", [string]$Runtime = 'r31g5', [str
   # -KeepOverlay boots the previous run's disk changes again, to keep test builds made in the guest.
   [switch]$KeepOverlay)
 $root = $PSScriptRoot
+# QEMU starts in the runtime's bin folder, so a relative $ImageDir would not be found from there.
+$ImageDir = (Resolve-Path $ImageDir).Path
 $bin = "$root\$Runtime\rt\bin"
 $env:PATH = "$bin;$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\OpenSSH"
 if (-not $BindIp) {
