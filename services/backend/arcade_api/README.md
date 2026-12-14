@@ -8,7 +8,7 @@ Two of the six routes are declared, with their request and result contracts. Eve
 
 | Route | File | Endpoints |
 |---|---|---|
-| Arcade Route, called by the Arcade Agent | `app/api/arcade_route.py` | `POST /api/arcades/{arcade_id}/commands/claim`, `POST .../commands/{command_id}/markers`, `POST .../commands/{command_id}/finished` |
+| Arcade Route, called by the Arcade Agent | `app/api/arcade_route.py` | `POST /api/arcades/enrol`, `POST /api/arcades/{arcade_id}/commands/claim`, `POST .../commands/{command_id}/markers`, `POST .../commands/{command_id}/finished` |
 | Session Route, called by the Client API | `app/api/session_route.py` | `GET /api/sessions/arcades`, `POST /api/sessions`, `GET /api/sessions`, `GET /api/sessions/{session_id}`, `POST /api/sessions/{session_id}/stop`, `PATCH /api/sessions/{session_id}/configurations`, `POST /api/sessions/{session_id}/actions`, `GET /api/sessions/{session_id}/actions` |
 
 The Emulator, Tools, Configurations and WebDAV Routes are not declared yet.
@@ -39,7 +39,7 @@ The Emulator, Tools, Configurations and WebDAV Routes are not declared yet.
 | `tests/test_routes.py` | Checks that the OpenAPI schema holds exactly the designed routes. |
 | `tests/test_services.py` | Checks that every function the `start_session` outline names exists and has a docstring, and that every endpoint that sets or enforces a claim deadline names the function it uses. |
 
-The Session Route's contracts are in the shared package, `services/backend/gamer_shared/src/gamer_shared/contracts/arcade_contracts.py`, so that the Client API can import them. The Arcade Route's contracts are in `app/models/contracts/command_contracts.py`, because its only caller is the Arcade Agent, which is written in Rust. Each Arcade Route endpoint passes `openapi_extra=NO_GENERATED_CLIENT`, so the generated `gamer_shared.clients.arcade_client.ArcadeClient` holds the Session Route only.
+The Session Route's contracts are in the shared package, `services/backend/gamer_shared/src/gamer_shared/contracts/arcade_contracts.py`, so that the Client API can import them. The Arcade Route's contracts are in `app/models/contracts/command_contracts.py`, because its only caller is the Arcade Agent, which is written in Rust. They follow version 1 of the arcade contract in the Gamer-Arcade repository (`nyc-design/Gamer-Arcade`, `contract/README.md`), which the agent implements, so change one only with the other. `app/models/contracts/procedure_contracts.py` holds the parameters of each procedure script in that repository's `procedures/`, as of its pull request 17. Each Arcade Route endpoint passes `openapi_extra=NO_GENERATED_CLIENT`, so the generated `gamer_shared.clients.arcade_client.ArcadeClient` holds the Session Route only.
 
 ## Online arcades and claim deadlines
 

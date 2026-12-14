@@ -118,7 +118,7 @@ Emulators often save by writing a temporary file and renaming it over the old on
 
 ### Authentication
 
-Each session gets a short-lived bearer token scoped to that session's tree. rclone's WebDAV backend fetches it through `bearer_token_command`, which runs a small agent subcommand that returns a fresh token. The agent never holds credentials for R2, GCS, Google Drive or any other storage provider; only presigned URLs reach the machine.
+Each session gets a bearer token scoped to that session's tree. The token reaches the arcade as a secret of the session's mount command (`secrets.webdav_token`), outside the signed envelope, and the mount procedure gives it to rclone. The agent never writes a secret to its journal or a log. The agent never holds credentials for R2, GCS, Google Drive or any other storage provider; only presigned URLs reach the machine. How long the token lasts is not decided (see "Not decided or not tested").
 
 ### Mount settings
 
@@ -168,7 +168,7 @@ Agreed on 2026-12-13. Every arcade runs one **Gamer environment**: the same Linu
 
 There is one Arcade Agent per arcade, and it runs on the machine itself. It is the only program that subscribes to Redis and the only caller of the Arcade Route. No Gamer program runs inside the Gamer environment.
 
-The agent never knows what a script does. Each claimed command says where its script runs (`runs_on` in `SignedCommand`, covered by the signature), and the agent runs it there and forwards its marker lines:
+The agent never knows what a script does. Each claimed command says where its script runs (`runs_on` in the command's signed envelope), and the agent runs it there and forwards its marker lines:
 
 | `runs_on` | Command kinds | How the agent runs the script |
 |---|---|---|
@@ -198,31 +198,42 @@ A session is not a container or a virtual machine of its own. It is a set of thi
 - one systemd slice that holds the units of the session's commands, so that ending the session stops everything it started and nothing else;
 - one Punktfunk display.
 
-The session WebDAV is mounted once per session, inside the environment. The machine itself mounts nothing. A command for a session is not sent into anything smaller than the environment: its unit gets that session's values in the environment variables of the script contract below (`GAMER_SESSION_ID`, `GAMER_MOUNT`, `GAMER_RCLONE_RC` and `GAMER_WORK_DIR`).
+The session WebDAV is mounted once per session, inside the environment. The machine itself mounts nothing. A command for a session is not sent into anything smaller than the environment: its unit runs in the session's slice and gets the session's ID as `GAMER_SESSION_ID`. The agent passes no mount path. Every procedure works out the session's mount, rclone address and work folder from `GAMER_SESSION_ID` and `GAMER_STATE_DIR` with one shared helper, so the agent knows nothing about sessions.
 
 Folders and slices keep sessions apart, and they are not a security boundary. That is accepted, because every session on an arcade belongs to the same user.
 
 ### Not decided or not tested
 
 - **How the agent gets the virtual machine's runtime folder and the image.** No mount exists before the environment runs. A WebDAV `GET` is plain HTTPS with a redirect, so the boot script could download both and check their hashes. Not tested.
-- **The session WebDAV token.** The Authentication section above has rclone fetch a fresh token from an agent subcommand, and the agent is no longer beside rclone. One answer is a token that stays valid for the whole session, with the server checking the session's status on every request. Not decided.
+- **The session WebDAV token.** It reaches rclone as a secret of the mount command. rclone cannot fetch a fresh one, so one answer is a token that stays valid for the whole session, with the server checking the session's status on every request. Not decided.
 - **A Linux PC that should not become the environment itself.** It needs the image run next to the user's own system, and how is not chosen. It must not need Docker inside Docker.
 - **rclone's cache with two sessions at once.** Two rclone processes should not share one VFS cache for the same remote, so each session's rclone needs its own cache, and an emulator package would then download again for every session. A package store that outlives sessions, keyed by the package's SHA-256 and filled by the cache command, is one answer. Not decided.
 - **Storage that outlives the environment.** rclone's pending save uploads, cached packages and Punktfunk's pairing must survive a shutdown, so they need a disk or folder outside the image.
 - **Two sessions at once.** Virtual controllers and audio belong to the whole environment, so two emulators would probably each see both players' controllers. A light sandbox around each session's launch command could narrow that. Whether one environment has the memory and GPU for two games is also untested.
-- **How the agent proves which arcade it is.**
+- **Several environments on one arcade.** The user agreed on 2026-12-14 to one environment per session, which replaces the one shared environment described in this section. Version 1 of the arcade contract cannot name several environments yet: `runs_on` has only `host` and `environment`. This section and the boot and shutdown commands therefore still describe one shared environment.
+- **Procedure scripts in the Arcade API.** The procedures live in the Gamer-Arcade repository. Where the Arcade API keeps the script text it sends, and how a new version of a procedure reaches it, is not designed.
 
 ## Commands
+
+The wire format between the agent and the Arcade API is version 1 of the arcade contract, written in the Gamer-Arcade repository (`nyc-design/Gamer-Arcade`, `contract/README.md`), where the Rust agent and the procedure scripts live. The Arcade API's models follow it: `services/backend/arcade_api/app/models/contracts/command_contracts.py` for the endpoints, and `procedure_contracts.py` beside it for the parameters of each procedure.
+
+### Enrolment
+
+A machine becomes an arcade with a one-time code. The user gets the code from the web app and gives it to the agent, and the agent calls `POST /api/arcades/enrol` with the code, the machine's name, its OS and CPU, and its own version. The answer holds the arcade's ID, a credential, and the Redis URL and channel to subscribe to. A code that is unknown, used or expired answers `403`.
+
+The agent sends the credential as `Authorization: Bearer <credential>` on every later call. An answer of `401` means the user revoked the arcade, and the agent stops asking until it is enrolled again. The Arcade API stores only a hash of the credential.
+
+Not designed yet: the endpoint through which the web app creates a code, where codes are stored and how long one lasts, and which Redis credentials an agent's URL carries.
 
 ### Command loop
 
 The MongoDB command queue in the Arcade API is the source of truth. Redis carries only a nudge, because Redis pub/sub drops messages sent while a subscriber is disconnected.
 
-1. The agent keeps one Redis connection subscribed to its arcade's channel. It asks the Arcade API for work when it starts, each time the subscription is established again after a lost connection, and on a nudge. It makes no call on a timer. The Arcade API is stateless and runs on Cloud Run, and an agent that called every minute would keep an instance running for an arcade that has nothing to do.
+1. The agent keeps one Redis connection subscribed to its arcade's channel. It asks the Arcade API for work when it starts, each time the subscription is established again after a lost connection, on a nudge, and after it has reported a command as finished. It makes no call on a timer. The Arcade API is stateless and runs on Cloud Run, and an agent that called every minute would keep an instance running for an arcade that has nothing to do.
 2. To ask for work, the agent calls `POST /api/arcades/{arcade_id}/commands/claim`. The claim moves every released command to claimed in one step, except a command whose claim deadline has passed (see "Claim deadline"). It returns all the commands this arcade holds claimed, plus the commands whose cancellation was requested, so an agent that lost a response gets its work back. An agent that sees a claimed command whose script is gone without an exit status reports the command as lost instead of running it again. This follows RomM's device install queue (see [romm-reference.md](romm-reference.md)).
 3. For each new command, the agent verifies the signature and starts the script where the command's `runs_on` says (see "Where the agent runs"). Commands released together run concurrently. Ordering comes from the queue's dependencies, which the server enforces by releasing a command only after the commands it depends on finish.
-4. The agent forwards each marker line to `POST /api/arcades/{arcade_id}/commands/{command_id}/markers` as it appears.
-5. When the script exits, the agent calls `POST /api/arcades/{arcade_id}/commands/{command_id}/finished` with the exit code and the end of the log. A `404` means the command no longer exists, and the agent treats the report as already handled.
+4. The agent forwards each marker line to `POST /api/arcades/{arcade_id}/commands/{command_id}/markers` as it appears. Each marker carries a `sequence` that counts the command's markers from 1. The agent may send a marker again after a restart, and the server ignores a `sequence` it already has.
+5. When the script exits, the agent calls `POST /api/arcades/{arcade_id}/commands/{command_id}/finished` with the exit code and the end of the log, at most 4,000 characters, and then asks for work again. A `404` means the arcade does not hold the command as claimed, and the agent treats the report as already handled. On any other failure the agent keeps the report on disk and sends it again at its next claim call. A command the agent would not start is reported the same way, with the reason `refused`.
 6. For a cancellation, the agent stops the command's unit, which kills the script and everything it started, and reports the command as cancelled. For a boot or shutdown script it kills the process and all of its child processes.
 
 The request and result contracts of these endpoints are in `services/backend/arcade_api/app/models/contracts/command_contracts.py`, and the endpoints are stubbed in `services/backend/arcade_api/app/api/arcade_route.py`.
@@ -256,17 +267,16 @@ A claim deadline only limits how long an unclaimed command stays valid. It does 
 
 ### Script contract
 
-Scripts are Python files run with `uv run --script`. Each script declares its own dependencies in a PEP 723 header, which uv installs into a cache the first time.
+A command is a fixed, tested **procedure** plus its values. A procedure is a Python file from the Gamer-Arcade repository, named with a version, such as `mount@1`, and run with `uv run --script`. The values are JSON in the command's signed envelope (`parameters`). They are never written into the script text, so the same script file serves every session. There is one procedure for each command kind.
 
 The agent passes context as environment variables:
 
 | Variable | Value |
 |---|---|
-| `GAMER_COMMAND_ID` | The command being run |
-| `GAMER_SESSION_ID` | The session the command belongs to, if any |
-| `GAMER_MOUNT` | Path of the session WebDAV mount |
-| `GAMER_RCLONE_RC` | Address of rclone's remote-control API |
-| `GAMER_WORK_DIR` | A local working directory for this session |
+| `GAMER_COMMAND_ID`, `GAMER_SESSION_ID`, `GAMER_ARCADE_ID` | From the envelope. `GAMER_SESSION_ID` is absent when the command has no session. |
+| `GAMER_PARAMETERS` | Path of a file holding the envelope's `parameters` as JSON |
+| `GAMER_SECRETS` | Path of a file holding the command's secrets as JSON, readable only by the script's user. Absent when there are none. |
+| `GAMER_STATE_DIR` | A folder that outlives the environment's shutdown. On the host it is the agent's state folder, and in the environment it is the data disk. |
 
 A script reports through marker lines on standard output. A marker line is `::<kind>:: <json>`, and every other line is log output.
 
@@ -277,24 +287,7 @@ A script reports through marker lines on standard output. A marker line is `::<k
 
 The result comes from the script. The agent adds only what a script cannot report about itself: the exit code, and a "finished without a result" outcome when a script exits or crashes before printing a `result` marker.
 
-A launch script builds the emulator's command from the release's launch spec in the Arcade database (`LaunchSpec` in `services/backend/arcade_api/app/models/database/shared_models.py`). The spec holds argument groups and environment variables with placeholders such as `{rom}` and `{state}`, optional setup arguments, and a stop method. The script fills the placeholders, drops any group whose placeholder has no value, and starts the process without a shell. A launch script keeps running while the emulator runs. It waits for the emulator to exit and then prints its result. Stopping a session cancels the launch script, and the agent's cancellation kills the emulator with it, because both are in the launch command's unit.
-
-```python
-# /// script
-# requires-python = ">=3.12"
-# ///
-import json, os, subprocess
-
-def mark(kind, **data):
-    print(f"::{kind}:: {json.dumps(data)}", flush=True)
-
-mount = os.environ["GAMER_MOUNT"]
-mark("progress", stage="launching")
-emulator = subprocess.Popen([f"{mount}/emulators/azahar/2125/azahar", f"{mount}/games/pokemon-x/game.3ds"])
-mark("progress", stage="running", pid=emulator.pid)
-exit_code = emulator.wait()
-mark("result", status="exited", exit_code=exit_code)
-```
+The Arcade API builds the emulator's command from the release's launch spec in the Arcade database (`LaunchSpec` in `services/backend/arcade_api/app/models/database/shared_models.py`) and sends it as the launch procedure's `argv`, `environment` and `directory`. The launch procedure fills in three placeholders of its own: `{mount}`, `{work}` and `{package:<sha256>}`, which names a package that the cache procedure stored. It starts the process without a shell. The launch script keeps running while the emulator runs. It waits for the emulator to exit and then prints its result. The stop procedure closes the emulator's windows, so the emulator can write its saves, and the Arcade API then cancels the launch command, which ends whatever is left, because the emulator is in the launch command's unit.
 
 ### Script signing
 
@@ -302,7 +295,10 @@ Running whatever the server sends is remote code execution by design. If Redis o
 
 - The Arcade API signs each command with an Ed25519 private key that only the signing code can reach.
 - The agent has the matching public key built in, and refuses any command whose signature fails.
-- The signature covers the command ID, the arcade ID, where the command runs (`runs_on`), the SHA-256 of the script, and an expiry time. This stops a captured command from being replayed later or on another machine, and stops a script written for the environment from being run on the machine itself.
+- The signature covers the command's **envelope**: one JSON text that holds the command ID, the arcade ID, the session ID, the kind, where the command runs (`runs_on`), the procedure's name, the SHA-256 of the script, the parameters, and the times it was issued and expires. The agent verifies the signature over the exact bytes it received before it parses them, so no rule about JSON key order or spacing is needed. This stops a captured command from being replayed later or on another machine, stops a script written for the environment from being run on the machine itself, and stops a script from being run with other values.
+- Each command names its key (`key_id`), and the agent has its public keys built in by that name.
+- A command's secrets, such as the session's WebDAV token, are outside the envelope and unsigned.
+- The agent refuses a command that fails any of these checks and reports it as `refused`.
 
 ## What Punktfunk provides
 
@@ -345,8 +341,10 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
    2. **mount**: create the local scratch folder with the tree's folders, then start the rclone mount of the session WebDAV.
    3. **cache**: pre-cache the emulator package and the game; for archives, extract and forget.
    4. **configure**: copy the session's config files from `/configs` into the emulator's config folder, where they are local. The files hold the session's emulator configuration and what Gamer fixes for the emulator, which the user cannot change: its controls, the keys of its actions, and its screenshot folder, which points at `/outputs/captures/`.
-   5. **stream**: prepare the Punktfunk session, and set up the session's controller mapping and hotkeys on the host's input path and its appearance as a shader pass over the picture.
-   6. **launch**: start the emulator and wait for it to exit.
+   5. **stream**: arm Punktfunk pairing and report the PIN, which the Arcade API hands to the player's client.
+   6. **launch**: start the emulator, with the session's appearance as a shader pass when it has one, and wait for it to exit.
+
+   Two procedures exist that this list does not place yet. **apply** sets the controller mapping, the hotkeys, the replay buffer and the sound, and is meant to run once after stream. **network** joins the environment to the user's tailnet and reports the arcade's address there. Whether each is a start command of every session is not decided.
 3. The Arcade API publishes a nudge to the arcade's Redis channel. Before any of this it has checked that the arcade is online (see "When an arcade is online"), and the boot command carries a claim deadline in case the arcade went away in between.
 4. The agent runs each command as the queue releases it, forwarding progress markers that the frontend shows as loading stages.
 
@@ -363,7 +361,7 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 
 1. The session ends because the user stopped it or the launch script reported that the emulator exited.
 2. The Arcade API queues:
-   1. **stop**: end the emulator with its release's stop method (a signal, or closing its window) so it writes unsaved data, then cancel the launch script if it is still running.
+   1. **stop**: close the emulator's windows so it writes unsaved data, and wait for it to exit. The Arcade API then cancels the launch script if it is still running.
    2. **flush**: make every queued upload due and wait for rclone's upload queue to drain.
    3. **unmount**: unmount the session WebDAV and delete the local scratch folder.
 3. After the flush command's result arrives, the Arcade API asks the Save API to finalize the save. Sigil turns the working files into one save version on the server, and the checkout lock is released.

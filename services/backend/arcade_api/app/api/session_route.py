@@ -73,7 +73,9 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
 
     # Store the Session record with the choices above and the status "starting" through `store_new_session`, in one database transaction that also writes the arcade record and looks for an unfinished "shutdown" command of the arcade, so `queue_shutdown_if_idle` cannot queue a shutdown in between; if this or any later step fails, release the save checkout through the Saves API with `release_save_checkout` before answering with the error, so the slot is not left locked
 
-    # Queue the six start commands for the arcade with `queue_start_commands`, each with its script and the session's values written into it: boot is "released" with its claim deadline, unless a "shutdown" command of this arcade has not reached a final status yet, in which case boot waits for that shutdown to end; mount waits for boot, cache and configure wait for mount, stream waits for mount, and launch waits for cache, configure and stream; boot starts the Gamer environment that the arcade's sessions share only if it is not already running, so a second session on the arcade passes it at once; configure writes the emulator configuration and Gamer's fixed controls, action keys and screenshot folder into the emulator's config, and stream sets up the controller mapping, the hotkeys and the appearance shader pass on the host
+    # Queue the six start commands for the arcade with `queue_start_commands`, each with its procedure, such as "mount@1", and the session's values as that procedure's parameters (`app/models/contracts/procedure_contracts.py`): boot is "released" with its claim deadline, unless a "shutdown" command of this arcade has not reached a final status yet, in which case boot waits for that shutdown to end; mount waits for boot, cache and configure wait for mount, stream waits for mount, and launch waits for cache, configure and stream; boot starts the Gamer environment that the arcade's sessions share only if it is not already running, so a second session on the arcade passes it at once; configure copies the config files, which hold the emulator configuration and Gamer's fixed controls, action keys and screenshot folder, to where the emulator reads them; stream arms Punktfunk pairing, and its result holds the PIN for the player's client; launch gets the emulator's command with the release's launch spec already filled in, and the appearance's shader preset, because a shader pass can only be changed during play when the emulator started with one
+
+    # Not decided, and so not queued above: the session's controller mapping and hotkeys reach the arcade in an "apply" command that the apply procedure expects once after stream, and a "network" command joins the environment to the user's tailnet; whether either is a start command and a loading stage of every session is open
 
     # Publish a nudge on the arcade's Redis channel with `publish_nudge` so the agent claims the boot command now; if the agent went away since the check at the top, the boot command expires at its claim deadline and the session fails then, so nothing more is checked here
 
@@ -161,7 +163,7 @@ async def change_session_configurations(
 
     # Store the new IDs in the session's `configurations`, leaving the emulator configuration and every kind the request left out as they were
 
-    # Queue one "apply" command for the arcade, already "released" and with its claim deadline, whose script makes the running session use the changed kinds on the host: the new controller mapping and hotkeys where input arrives, and the new shader preset in the shader pass
+    # Queue one "apply" command for the arcade, already "released" and with its claim deadline, whose `ApplyParameters` hold only the changed kinds: the new controller mapping and hotkeys as `pad`, and the new shader presets as `appearance`; a session whose emulator was launched without an appearance cannot get one during play, and what this endpoint answers then is not decided
 
     # Publish a nudge on the arcade's Redis channel so the agent claims the command now
 
@@ -190,7 +192,7 @@ async def start_action(
 
     # Check the request's parameters against the action's `parameters_schema`, and answer 422 naming the first parameter that does not fit
 
-    # Queue one "action" command for the arcade, already "released" and with its claim deadline, with the tool, the action name and the parameters stored on it and written into its script; the script presses the action's `key` on the host when it has one and otherwise runs the tool's own script; when the action has an `output`, the script writes its files into that /outputs/<type>/ folder of the session mount
+    # Queue one "action" command for the arcade, already "released" and with its claim deadline, with the tool, the action name and the parameters stored on it; an action with a `key` becomes the action procedure's "shortcut" with that key, and "screenshot" and "save_replay" are actions of the procedure itself, whose files go into /outputs/captures/ on the session mount; how a tool's own script is run is not covered by the action procedure at version 1
 
     # Publish a nudge on the arcade's Redis channel so the agent claims the command now
 
