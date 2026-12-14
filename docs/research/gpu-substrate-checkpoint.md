@@ -425,6 +425,28 @@ Three streams on the cleaned build gave 141–148, 141–146 and 146–157 new f
 
 **Known limit.** The renderer's encode sequence number is shared by all encoders. With two encoders running, a ring fence can wait for the other encoder's newest frame. That is slower but not wrong, and only one encoder runs today.
 
+#### Second Windows machine: Legion Go (2026-12-14)
+
+The Legion Go (Ryzen Z1 Extreme, Radeon 780M, AMD driver 32.0.23044.19, Windows 11 Home) ran the same runtime (`gamer-runtime-r31-g13`) and the same image (draft 15, x86-64, Mesa `0005` built in) as the desktop PC, with nothing changed for the device. It is the first check that the Windows work is not tuned to one PC, and it showed that the core was not but the launcher was.
+
+**What worked unchanged.** The guest booted, Venus and virgl came up, and the encoder qualification passed ("encoder takes a second frame while the first encodes; low-latency mode off"). With enough host memory, three streams in one boot delivered 157–163 new frames a second in steady state at 2400×1504 and 165 Hz. The encoder took 6.0–6.1 ms a frame with two in flight (the PC takes about 9 ms), QEMU used about 63% of the 3D engine and 63% of the video engine, and no frame timed out.
+
+**What failed, and why.** The launcher gave every guest 6 GB. The Legion Go has 16 GB, its BIOS reserves 6 GB for the GPU, so Windows sees 9.7 GB and idles with only 4.1–4.8 GB available. WHPX commits the guest's memory at start. With the fixed 6 GB guest the host fell to 78 MB available, and everything that followed came from that: the frame rate dropped to about 90 for seconds at a time, QEMU used 286% of a core, the renderer logged "frame 4537 not back after 1000 ms; failing its encoder's frames", and a later boot came up without a GPU device. None of these recurred once the guest fitted the host.
+
+Three more prerequisites failed silently on the way: CPU virtualization (AMD SVM) was off in the BIOS, the Windows feature "Windows Hypervisor Platform" was off, and Modern Standby suspended QEMU with every other desktop program when the display timed out.
+
+**Changes (image branch, `scripts/research/windows-guest/`).** `host-settings.ps1` now derives what was fixed. Guest memory is the host's available memory minus 1.5 GB, rounded down to 512 MB, at most 6 GB; below 3 GB the launcher refuses with a message instead of starting. The stream address comes from the adapter with the default route, the guest gets one virtual CPU per physical core up to 8, and a preflight check reports a missing hypervisor or a non-desktop session. `image-boot.ps1` hides QEMU's window whenever it appears. `image-test.ps1` runs independent boots, keeps the machine awake, and records host facts and the lowest available memory, so every machine produces the same report.
+
+**The reserve was tested.** With 4.1 GB available, a forced 3 GB guest left about 0.8 GB, and the host paged so hard that QEMU did not finish starting in two minutes. So 1.5 GB is the reserve, and the launcher's refusal at that level is correct.
+
+**Open on Windows.**
+
+- The Legion Go, as its owner configures it, is at the edge: the guest starts when about 4.6 GB is available and is refused otherwise. Whether guest memory can be given back to the host while the guest runs (virtio-balloon or free page reporting under WHPX) is not investigated. It matters only if many target machines are this tight.
+- A product launcher must do what the test script does: check prerequisites, size the guest, and hold a power request while a session runs.
+- One encoder timeout still ends the stream. Recreating the encoder is not written; the timeout has not recurred since the memory fix.
+- No NVIDIA or Intel GPU has run the Windows path. `GAMER_VKR_HIDE_UNIMPORTABLE=1` is a workaround for a memory type that AMD cannot import, and it is always set.
+- Latency on the Legion Go is not measured yet; the probe's report was not captured until the last script change.
+
 #### The Mac with the same two fixes (2026-12-14)
 
 The Mac was measured with the same workload as the PC: image draft 14, vkcube, 2400×1504 at 165 Hz, HEVC, Punktfunk's probe on the Mac itself over the VM's loopback forward. The Mac is an M4 MacBook Pro with 16 GB, with no window open, running OmacVM 3.7.0.
