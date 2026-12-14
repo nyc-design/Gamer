@@ -38,7 +38,7 @@ setsid $content > /tmp/content-$tag.log 2>&1 < /dev/null & sleep 2; pgrep -a vkc
 EOF
 sleep 10
 # QEMU's CPU and the Mac GPU's load, sampled five times over about 10 s.
-qemu_pid=$(pgrep -f 'runtime/bin/OmacVM' | head -1)
+qemu_pid=$(pgrep -f 'bin/OmacVM -name' | head -1)
 for sample in 1 2 3 4 5; do
   echo "qemu cpu $(ps -o %cpu= -p "$qemu_pid" | tr -d ' ')%  gpu $(ioreg -r -d 1 -w 0 -c IOAccelerator | grep -oE '"Device Utilization %"=[0-9]+' | head -1 | cut -d= -f2)%"
   sleep 2
