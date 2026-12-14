@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>GBA · Scroll to unbox</title>
+    <link rel="stylesheet" href="unboxing.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/three/build/three.module.js",
+          "three/addons/": "/three/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main id="journey">
+      <div id="stage">
+        <div
+          id="viewport"
+          aria-label="Interactive game box, cartridge and manual"
+        ></div>
+        <header>
+          <div>
+            <span class="eyebrow">GAMER / MODEL LAB</span>
+            <h1>Unbox the Advance.</h1>
+          </div>
+          <a href="/">Material test ↗</a>
+        </header>
+        <div id="loading" role="status">Loading your GBA models…</div>
+        <aside id="panel">
+          <div class="modes" aria-label="Touch mode">
+            <button id="scrollMode" aria-pressed="true">Scroll</button
+            ><button id="inspectMode" aria-pressed="false">Inspect</button>
+          </div>
+          <p id="hint">
+            Scroll down to unpack. Scroll up to put everything back.
+          </p>
+          <div class="row">
+            <label for="subject">Move</label
+            ><select id="subject">
+              <option value="cartridge">Cartridge</option>
+              <option value="manual">Manual</option>
+              <option value="box">Box & tray</option>
+              <option value="scene">Whole view</option>
+            </select>
+          </div>
+          <p class="secondary">
+            Drag an item to rotate. Shift-drag or right-drag to pan. On a phone,
+            choose Inspect: drag to rotate, two fingers to pan.
+          </p>
+          <details id="finish">
+            <summary>Cartridge material</summary>
+            <label
+              >Color <input id="color" type="color" value="#0bb56d" /></label
+            ><label
+              >Translucency
+              <input
+                id="trans"
+                type="range"
+                min="0"
+                max="1"
+                step=".01"
+                value=".96" /></label
+            ><label
+              >Metallic
+              <input
+                id="metal"
+                type="range"
+                min="0"
+                max="1"
+                step=".01"
+                value="0"
+            /></label>
+            <p class="secondary">
+              Lower translucency adds frosting and blurs the board.
+            </p>
+          </details>
+          <div class="actions">
+            <button id="reset">Reset view</button
+            ><button id="unpack">Unpack</button
+            ><button id="repack">Pack away</button>
+          </div>
+        </aside>
+        <footer>
+          <div>
+            <span id="phase">01 / Closed box</span
+            ><output id="percentage">0%</output>
+          </div>
+          <input
+            id="progress"
+            aria-label="Unboxing progress"
+            type="range"
+            min="0"
+            max="1000"
+            value="0"
+          />
+          <p>GBA box, articulated manual & detailed cartridge · scroll study</p>
+        </footer>
+      </div>
+    </main>
+    <script type="module" src="unboxing.js"></script>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "gamer-model-tester",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "start": "node server.mjs",
+    "start:lan": "node server.mjs --host 0.0.0.0",
+    "setup:assets": "node scripts/setup-assets.mjs",
+    "check": "node --check server.mjs && node --check scripts/setup-assets.mjs && node --check public/material-viewer.js && node --check public/unboxing.js",
+    "test": "node --test"
+  },
+  "dependencies": {"three": "0.186.0"}
+}
