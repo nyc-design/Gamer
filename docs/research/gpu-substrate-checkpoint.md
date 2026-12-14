@@ -303,6 +303,35 @@ The desktop has one GPU: the integrated Radeon of a Ryzen 7 5800H. QEMU's render
 
 For the immediate comparison, the matched native control is Media Foundation in low-latency mode (106 fps at 9.4 ms), because the guest uses Media Foundation with one frame at a time. AMF with two frames in flight (165 fps at 8.2 ms) is the product target, not a like-for-like control.
 
+#### Why the stream stops near 60 fps: one frame in flight (2026-12-14)
+
+Measured on the guest image (PR 26) on both hosts, at 2400×1504 HEVC and 20 Mbit/s. The scripts are in `scripts/research/guest-bench/` on the `runtime/guest-image` branch.
+
+| Measurement | Windows guest | Mac guest | Native on the same machine |
+|---|---|---|---|
+| Render only: vkcube on a 165 Hz Hyprland headless output, one frame per refresh | about 140 fps | about 158 fps | not measured |
+| Render only: vkcube uncapped, same output | 369 fps | 748 fps | not measured |
+| Encode only, one frame in flight (ffmpeg `hevc_vaapi`, the same GPU surface encoded again and again) | 80 fps | 127 fps | Windows Media Foundation low latency: 106 fps |
+| Encode only, two frames in flight | 148 fps | 217 fps | Mac VideoToolbox through ffmpeg: 211 fps |
+| Encode only, four frames in flight | 155 fps | 216 fps | Windows AMF, two in flight: 165 fps |
+| Real Punktfunk stream, source frames per second | 52–61 | not streamed | |
+
+Rendering is not the limit, and neither is the encoder's throughput. With two frames in flight both guests encode about as fast as the native encoder on the same machine. The stream is slow because only one frame is ever in flight.
+
+**Cause.** Punktfunk notices that encoding cannot keep the cadence and switches to "pipelined retrieve". In that mode it probes the encoder with `vaSyncBuffer` and a zero timeout, and submits the next frame while the previous one is still encoding. A libva trace (`LIBVA_TRACE`) of Punktfunk during a stream showed that probe returning at once and the thread then blocking about 13 ms per frame, 76% of its time. Mesa's virgl video driver gives the VA-API layer no fence for an encode (`virgl_video_end_frame` sets no `out_fence`, and the codec has no `fence_wait`). So `vaSyncBuffer` reports "done" immediately, and the real wait happens in `vaMapBuffer`, where it cannot be skipped.
+
+**First fix, tested.** A 25-line Mesa patch makes `end_frame` return the fence of its submission and sets `fence_wait` and `destroy_fence` (`docs/research/patches/mesa-candidates/0005-virgl-video-encode-fence.patch` on the `runtime/guest-image` branch). It was built inside the running Windows guest with `scripts/research/guest-bench/build-test-mesa.sh` and loaded through `LIBVA_DRIVERS_PATH`. The probe stopped blocking, and the stream's source rate rose from about 58 to about 82 frames per second with no mismatched frames.
+
+**Second blocker, not fixed.** With the patch, the wait moved to the colour conversion of the next frame. Punktfunk converts each captured RGB frame to NV12 with a VA-API video-processing pass and then calls `vaSyncSurface`, which waits on the fence of that pass. `strace` showed the encode thread in `poll` on a sync file for 10 to 11 ms per frame. The conversion itself is fast. Its fence is late because our host renderer holds every fence created after an encode was queued until that encode has finished (the Windows change "finish Windows encodes beside QEMU's main loop", modelled on OmacVM's asynchronous VideoToolbox patch).
+
+The host has to hold them. All virgl contexts in the guest share one fence timeline: the guest kernel and QEMU both treat a signalled fence as signalling every earlier fence. If a later fence were let through, the guest would read the encode's result before it existed. The cost is that every fence wait in the guest queues behind the encode in flight, including the compositor's and the game's, not only Punktfunk's.
+
+**Direction.** Give video encode its own fence timeline. virtio-gpu already has per-context fence rings, which Venus uses. The guest's virgl driver would create its context with a second ring and submit `end_frame` on it. The host would retire that ring's fences when the encode finishes and never hold a fence on the ordinary ring. This needs a guest Mesa patch, a change in our Windows virglrenderer, and the same change in a virglrenderer that we build for the Mac runtime, which today is OmacVM's stock binary. It replaces fence holding on both hosts, so it is one shared mechanism and not a Windows workaround. Polling the feedback buffer from the guest would be smaller, but that is the retry loop already ruled out for production.
+
+Before that work starts, three things need a small proof on Windows: that a held fence on the second ring does not delay a later fence on the first ring for a virgl context, that two encode fences retire in order, and that the kernel's implicit waits on shared buffers do not bring the queueing back.
+
+**Ruled out.** Hiding QEMU's window does not slow its timers on Windows 11 (58 fps hidden and shown). The Windows QEMU fork already raises the timer resolution and polls fences every millisecond. A 60 Hz cap is not involved.
+
 ### Prior art check (2026-12-13)
 
 The user asked whether an open-source project already runs a Linux guest on Windows and Mac hosts with full GPU acceleration and host hardware encode. A search in December 2026 found none, so each project below supplies one layer and Gamer adds the missing Windows encode path.
