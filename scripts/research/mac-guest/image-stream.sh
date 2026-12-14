@@ -27,7 +27,7 @@ fingerprint=$(echo "$pin" | "$probe" --connect 127.0.0.1:9777 --pair - 2>&1 | gr
 [ -n "$fingerprint" ] || { echo "pairing failed"; exit 1; }
 
 "$probe" --connect 127.0.0.1:9777 --pin "$fingerprint" --mode "$mode" --codec hevc \
-  --seconds "$seconds" --out "$image_dir/$tag.hevc" 2> "$image_dir/$tag-probe.log" &
+  --seconds "$seconds" --out "$image_dir/$tag.hevc" > "$image_dir/$tag-probe.log" 2>&1 &
 probe_pid=$!
 sleep 8
 guest <<EOF
@@ -44,11 +44,16 @@ for sample in 1 2 3 4 5; do
   sleep 2
 done
 wait "$probe_pid"
-guest <<'EOF'
+guest <<EOF
+SECONDS_RUN=$seconds
+$(cat <<'INNER'
 pkill vkcube
-journalctl _UID=1000 --since -60s --no-pager -o cat | sed "s/\x1b\[[0-9;]*m//g" > /tmp/j.txt
-echo "new_fps: $(grep -aoE 'new_fps="?[0-9]+' /tmp/j.txt | grep -oE '[0-9]+$' | tr '\n' ' ')"
-grep -a src_fps /tmp/j.txt | tail -2 | grep -oE "src_fps=[0-9]*|chain_us_p50=[0-9]*|chain_us_p90=[0-9]*|budget_us=[0-9]*" | paste -sd" "
-grep -aE " (WARN|ERROR) " /tmp/j.txt | grep -avE "sleep_watch|portal.Inhibit|Moonlight compat" | tail -6 | cut -c1-260
+journalctl _UID=1000 --since "-$((SECONDS_RUN + 5))s" --no-pager -o cat | sed "s/\x1b\[[0-9;]*m//g" > /tmp/journal-gamer.txt
+echo "src_fps: $(grep -aoE 'src_fps=[0-9]+' /tmp/journal-gamer.txt | cut -d= -f2 | tr '\n' ' ')"
+echo "encoder stalls: $(grep -ac 'encode stall' /tmp/journal-gamer.txt)"
+grep -a src_fps /tmp/journal-gamer.txt | tail -1 | grep -oE "chain_us_p50=[0-9]*|chain_us_p90=[0-9]*|budget_us=[0-9]*|pipelined=[a-z]*" | paste -sd" "
+grep -aE " (WARN|ERROR) " /tmp/journal-gamer.txt | grep -avE "sleep_watch|portal.Inhibit|Moonlight compat" | tail -4 | cut -c1-260
+INNER
+)
 EOF
-grep -E 'stream complete|latency split|stage split' "$image_dir/$tag-probe.log" | sed -E 's/^.*(frames=|timing_samples=|stage_samples=)/\1/'
+grep -aE 'stream complete|latency split|stage split' "$image_dir/$tag-probe.log" | sed -E 's/^.*\) (frames=|timing_samples=|stage_samples=)/\1/'
