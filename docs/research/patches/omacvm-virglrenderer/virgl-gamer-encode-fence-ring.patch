@@ -1,0 +1,109 @@
+--- a/src/vrend/vrend_renderer.c
++++ b/src/vrend/vrend_renderer.c
+@@ -9685,12 +9685,16 @@
+    }
+    free(fence);
+ }
++
++static void video_ring_fences_free(const struct vrend_context *ctx);
+ 
+ static void vrend_free_fences(void)
+ {
+    /* this is called after vrend_free_sync_thread */
+    assert(!vrend_state.sync_thread);
+ 
++   video_ring_fences_free(NULL);
++
+    list_for_each_entry_safe(struct vrend_fence, fence, &vrend_state.fence_list, fences)
+       free_fence_locked(fence);
+    list_for_each_entry_safe(struct vrend_fence, fence, &vrend_state.fence_wait_list, fences)
+@@ -9699,6 +9703,7 @@
+ 
+ static void vrend_free_fences_for_context(struct vrend_context *ctx)
+ {
++   video_ring_fences_free(ctx);
+    if (vrend_state.sync_thread) {
+       mtx_lock(&vrend_state.fence_mutex);
+       list_for_each_entry_safe(struct vrend_fence, fence, &vrend_state.fence_list, fences) {
+@@ -9803,8 +9808,42 @@
+    fence_awake_since = mach_absolute_time();
+ }
+ #endif
++
++/* Gamer: set once a guest uses a context's own fence ring for its encodes.
++ * Until then every fence waits for the encode in flight, which a guest driver
++ * without the ring relies on. */
++static bool video_ring_seen;
+ 
+ #ifdef ENABLE_VIDEO_VIDEOTOOLBOX
++/* Gamer: fences that a guest submitted on a context's own fence ring. The
++ * guest's video driver puts each encode there, so these wait for the encoded
++ * frame and nothing else, and no other fence has to wait for an encode.
++ * Main thread only. */
++static struct list_head video_ring_fences = { &video_ring_fences, &video_ring_fences };
++
++static void video_ring_fences_retire(void)
++{
++   list_for_each_entry_safe(struct vrend_fence, fence, &video_ring_fences, fences) {
++      if (!vrend_video_encode_done(fence->video_seq))
++         break;
++      list_del(&fence->fences);
++      fence->ctx->fence_retire(fence->fence_id, fence->ctx->fence_retire_data);
++      free(fence);
++   }
++}
++
++static void video_ring_fences_free(const struct vrend_context *ctx)
++{
++   list_for_each_entry_safe(struct vrend_fence, fence, &video_ring_fences, fences) {
++      if (ctx && fence->ctx != ctx)
++         continue;
++      list_del(&fence->fences);
++      free(fence);
++   }
++   if (!ctx)
++      video_ring_seen = false;
++}
++
+ /* OmacVM: the VideoToolbox encoder finishes frames after END_FRAME, beside
+  * QEMU's main loop. A fence made after a frame closed waits for its result. */
+ static bool fence_video_ready(const struct vrend_fence *fence)
+@@ -9836,6 +9875,8 @@
+ #else
+ static bool fence_video_ready(UNUSED const struct vrend_fence *fence) { return true; }
+ static void fence_wait_video(UNUSED const struct vrend_fence *fence) { }
++static void video_ring_fences_retire(void) { }
++static void video_ring_fences_free(UNUSED const struct vrend_context *ctx) { }
+ #endif
+ 
+ /* OmacVM: an encoder frame is out of the media engine (any thread). */
+@@ -9912,6 +9953,7 @@
+ #ifdef ENABLE_VIDEO
+    vrend_video_poll();
+ #endif
++   video_ring_fences_retire();
+    if (vrend_state.use_async_fence_cb) {
+       flush_eventfd(vrend_state.eventfd);
+       mtx_lock(&vrend_state.poll_mutex);
+@@ -16126,8 +16168,20 @@
+    fence->ctx = ctx;
+    fence->flags = flags;
+    fence->fence_id = fence_id;
++#ifdef ENABLE_VIDEO_VIDEOTOOLBOX
++   if (ctx != vrend_state.ctx0 && vrend_state.video_available) {
++      /* A fence on the context's own ring: the guest's encode. It needs no GL
++       * sync object, because it waits for the encoder and not for rendering. */
++      video_ring_seen = true;
++      fence->video_seq = vrend_video_encode_seq();
++      fence->video_dec_seq = 0;
++      fence->glsyncobj = NULL;
++      list_addtail(&fence->fences, &video_ring_fences);
++      return 0;
++   }
++#endif
+ #ifdef ENABLE_VIDEO
+-   fence->video_seq = vrend_state.video_available ? vrend_video_encode_seq() : 0;
++   fence->video_seq = vrend_state.video_available && !video_ring_seen ? vrend_video_encode_seq() : 0;
+    fence->video_dec_seq = vrend_state.video_available ? vrend_video_decode_seq() : 0;
+ #else
+    fence->video_seq = 0;
