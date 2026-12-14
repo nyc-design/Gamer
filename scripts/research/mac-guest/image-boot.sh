@@ -1,6 +1,7 @@
 #!/bin/bash
 # Boots the Gamer guest image (runtime/image, arm64) on OmacVM's runtime without the OmacVM app,
 # with direct kernel boot, and waits until root can log in over SSH on 127.0.0.1:2224.
+# Punktfunk's UDP port 9777 is forwarded from 127.0.0.1 as well, for image-stream.sh.
 # Usage: image-boot.sh <image-dir> [tag]
 #   image-dir  holds vmlinuz, initramfs.img and rootfs.qcow2 as written by runtime/image/build-disk.sh
 #   tag        names the log files written to image-dir (default: image)
@@ -26,7 +27,7 @@ nohup "$runtime/bin/OmacVM" -name "Gamer image $tag" \
   -device virtio-gpu-gl-pci,xres=1920,yres=1080,romfile=,blob=true,venus=true,hostmem=4096M \
   -display cocoa,gl=on \
   -device virtio-keyboard-pci,romfile= -device virtio-tablet-pci,romfile= \
-  -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:2224-:22" -device virtio-net-pci,netdev=net0,romfile= \
+  -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:2224-:22,hostfwd=udp:127.0.0.1:9777-:9777" -device virtio-net-pci,netdev=net0,romfile= \
   -serial "file:$image_dir/serial-$tag.log" -monitor none \
   > "$image_dir/qemu-$tag.log" 2>&1 &
 qemu_pid=$!
