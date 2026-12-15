@@ -5,6 +5,8 @@
 Session Route, called by the Client API for a user::
 
     GET  /api/sessions/arcades            -> list[ArcadeSummary]
+    POST /api/sessions/arcades/enrollment-codes     -> EnrollmentCode
+    DELETE /api/sessions/arcades/{arcade_id}        -> 204
     POST /api/sessions                     StartSessionRequest -> SessionDetails
     GET  /api/sessions                     -> list[SessionDetails]
     GET  /api/sessions/{session_id}        -> SessionDetails
@@ -34,10 +36,10 @@ from pydantic import BaseModel, Field
 HostOS = Literal["windows", "macos", "linux"]
 HostArch = Literal["x86_64", "arm64"]
 
-# What a command's script does. The first six start a session and the next three end it (docs/arcade-architecture.md, Flows).
+# What a command's script does. A session starts with boot, network, mount, cache, configure, stream, apply and launch, and ends with stop, flush and unmount (docs/arcade-architecture.md, Flows).
 # "boot": starts the Gamer environment that all of an arcade's sessions share, if it is not already running, and waits until it answers. Every session queues one, so it is the first loading stage. "shutdown": stops that environment once no session of the arcade needs it. It belongs to the arcade and not to a session.
-# "network": joins the Gamer environment to the user's own tailnet with Tailscale and reports the arcade's address there. The user approves an arcade once, and when this command is queued has not been decided.
-# "apply": makes the running session use its changed controller, hotkeys or appearance configuration, on the arcade. "action": something the user asked a tool or the emulator to do during play, such as the recorder tool's "save_replay" or the emulator's "save_state".
+# "network": joins the Gamer environment to the user's own tailnet with Tailscale and reports the arcade's address there. Every session queues one after boot. It finishes at once on an arcade the user has approved before, and no other command waits for it, because a player on the arcade's own network does not need the tailnet.
+# "apply": makes the session use its controller mapping, hotkeys, replay buffer and appearance, on the arcade. Every session queues one after stream, and a change during play queues another. "action": something the user asked a tool or the emulator to do during play, such as the recorder tool's "save_replay" or the emulator's "save_state".
 CommandKind = Literal[
     "boot",
     "network",
@@ -92,11 +94,23 @@ class ArcadeSummary(BaseModel):
     arch: HostArch
     # The machine's own OS, which is what Arcade Selection shows, e.g. "macos" for a Mac that plays in the Gamer image.
     host_os: HostOS
-    # `agent_version` is what the agent sent at enrolment or at its last claim call. `last_seen_at` is None until the agent has asked for work once. `last_seen_at` is the last time the agent asked for work, which can be long ago for an arcade that is online and has had nothing to do.
+    # `agent_version` is what the agent sent at enrollment or at its last claim call. `last_seen_at` is None until the agent has asked for work once. `last_seen_at` is the last time the agent asked for work, which can be long ago for an arcade that is online and has had nothing to do.
     agent_version: str | None = None
     last_seen_at: datetime | None = None
     # The agent is subscribed to the arcade's Redis channel right now, so a nudge would reach it.
     is_online: bool
+
+
+# POST /api/sessions/arcades/enrollment-codes
+
+
+class EnrollmentCode(BaseModel):
+    """A one-time code that the user types into a newly installed Arcade Agent, which turns that machine into one of the user's arcades."""
+
+    # Short enough to type, such as "K7M2-9QXD".
+    code: str
+    # The agent must enroll before then.
+    expires_at: datetime
 
 
 # POST /api/sessions
@@ -156,6 +170,21 @@ class SessionStage(BaseModel):
     )
 
 
+class SessionConnection(BaseModel):
+    """What a player's client needs to connect to the session's stream, with the Punktfunk client, Moonlight or the web player. Each part is filled in when the command that reports it has succeeded."""
+
+    # The Punktfunk pairing PIN and port, from the stream command. None until that command has succeeded.
+    pairing_pin: str | None = None
+    port: int | None = None
+    # The arcade's address on its own network, from the boot command, for a player on that network.
+    local_address: str | None = None
+    # The arcade's name and addresses in the user's tailnet, from the network command, for a player anywhere.
+    tailnet_name: str | None = None
+    tailnet_addresses: list[str] = []
+    # Set while the arcade waits to be let into the user's tailnet. The user opens this link once per arcade.
+    tailnet_approval_url: str | None = None
+
+
 class SessionDetails(BaseModel):
     session_id: str
     status: SessionStatus
@@ -171,6 +200,7 @@ class SessionDetails(BaseModel):
     stages: list[
         SessionStage
     ]  # the start and end commands in the order they were queued; actions are listed by GET .../actions
+    connection: SessionConnection = Field(default_factory=SessionConnection)
     error: str | None = None  # set when status is "failed"
     started_at: datetime
     ended_at: datetime | None = None
@@ -194,10 +224,10 @@ class ChangeSessionConfigurationsRequest(BaseModel):
 
 
 class StartActionRequest(BaseModel):
-    """Something for a tool or the emulator to do now, such as the recorder tool's "save_replay" with {"seconds": 30}."""
+    """Something to do in the session now, such as the emulator's "save_state", or one of the actions every session has: "screenshot", "save_replay", "list_windows" and "place_window"."""
 
     tool_id: str | None = (
-        None  # one of the session's tools; None: an action of the emulator itself, such as "save_state"
+        None  # one of the session's tools; None: an action of the emulator itself, such as "save_state", or one that every session has, such as "screenshot"
     )
     action: str  # the action's name, as the tool or the emulator lists it
     parameters: dict[str, Any] = {}  # checked against the action's parameters_schema

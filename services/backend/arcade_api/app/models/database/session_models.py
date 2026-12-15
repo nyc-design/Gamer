@@ -2,6 +2,7 @@
 
 Collections:
     arcades  Arcade
+    enrollment_codes  EnrollmentCode
     sessions  Session
     commands  Command
 """
@@ -38,11 +39,23 @@ class Arcade(MongoDocument):
     arch: HostArch
     # The OS of the machine itself, where the Arcade Agent runs. A Mac that plays in the Gamer image has `os` "linux" and `host_os` "macos". It decides what starts the Gamer image on that machine, and it is what the user is shown. It equals `os` on a machine that plays without a guest. The machine's CPU needs no field of its own, because a guest runs on the machine's own CPU, which is `arch`.
     host_os: HostOS
-    # SHA-256 of the credential that enrolment gave the agent, hex. The credential itself is not stored. Every Arcade Route call after enrolment is checked against it.
+    # SHA-256 of the credential that enrollment gave the agent, hex. The credential itself is not stored. Every Arcade Route call after enrollment is checked against it.
     credential_sha256: str
-    # `agent_version` comes from enrolment and from every claim call. `last_seen_at` is None until the agent has asked for work once. It is the time of the agent's last claim call. It does not say whether the arcade is online, because an agent with nothing to do does not call.
+    # `agent_version` comes from enrollment and from every claim call. `last_seen_at` is None until the agent has asked for work once. It is the time of the agent's last claim call. It does not say whether the arcade is online, because an agent with nothing to do does not call.
     agent_version: str | None = None
     last_seen_at: datetime | None = None
+
+
+class EnrollmentCode(MongoDocument):
+    """A one-time code that turns a machine into one of a user's arcades. `id` is the code itself, such as "K7M2-9QXD".
+
+    The web app asks for one, the user types it into the Arcade Agent, and the agent sends it to the enroll endpoint. A code is used once and lasts `enrollment_code_ttl_seconds`.
+    """
+
+    user_id: str
+    expires_at: datetime
+    # Set by the enrollment that used the code. A code with a value here is refused.
+    used_at: datetime | None = None
 
 
 class Session(MongoDocument):

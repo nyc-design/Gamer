@@ -12,11 +12,11 @@ async def advance_session(command: Command) -> bool:
     `command` is the command that just reached a final status, already stored with it. Its `session_id` names the session. A command that is "expired" counts as one that did not succeed.
     """
 
-    # If the command's kind is "apply" or "action", return False without changing anything, because the session carries on whether or not a configuration change or an action worked
+    # If the command's kind is "action" or "network", or it is an "apply" command that the session's launch command does not depend on, return False without changing anything, because the session carries on whether or not an action, the tailnet or a configuration change during play worked
 
     # Read the session and all of its commands, because every decision below depends on which commands have finished and how
 
-    # If a start command (boot, mount, cache, configure or stream) did not succeed while the session is "starting": set the session to "failed" with the command's kind and log tail as the error, or for an "expired" command with the error that the arcade did not answer in time, cancel the start commands that have not finished, and release the save checkout through the Saves API without finalizing; then queue unmount if the mount command succeeded, and otherwise call `queue_shutdown_if_idle`, because nothing of the session is left in the environment
+    # If a start command (boot, mount, cache, configure, stream or the first apply) did not succeed while the session is "starting": set the session to "failed" with the command's kind and log tail as the error, or for an "expired" command with the error that the arcade did not answer in time, cancel the start commands that have not finished, and release the save checkout through the Saves API without finalizing; then queue unmount if the mount command succeeded, and otherwise call `queue_shutdown_if_idle`, because nothing of the session is left in the environment
 
     # If the launch command expired while the session is "starting", treat it as the start command that did not succeed in the step above, because the emulator never ran
 

@@ -62,12 +62,35 @@ CLAIM_DEADLINE_USES = [
     (queue_start_commands, "claim_deadline_for"),
 ]
 
+# Every other helper that an outline outside start_session names.
+OTHER_NAMED_FUNCTIONS = [
+    (
+        claim_commands,
+        "app.services.commands.procedure_scripts",
+        "load_procedure_script",
+    ),
+    (claim_commands, "app.services.sessions.webdav_tokens", "issue_webdav_token"),
+]
+
 
 @pytest.mark.parametrize(("caller", "function_name"), CLAIM_DEADLINE_USES)
 def test_a_claim_deadline_function_exists_and_its_caller_names_it(
     caller: object, function_name: str
 ) -> None:
     function = getattr(command_deadlines, function_name)
+
+    assert callable(function)
+    assert function.__doc__
+    assert f"`{function_name}`" in inspect.getsource(caller)
+
+
+@pytest.mark.parametrize(
+    ("caller", "module_name", "function_name"), OTHER_NAMED_FUNCTIONS
+)
+def test_a_helper_named_outside_start_session_exists_and_is_documented(
+    caller: object, module_name: str, function_name: str
+) -> None:
+    function = getattr(import_module(module_name), function_name)
 
     assert callable(function)
     assert function.__doc__

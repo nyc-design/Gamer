@@ -2,7 +2,7 @@
 
 """What the Arcade Route takes and returns. The Arcade Agent on an arcade is its only caller::
 
-    POST /api/arcades/enrol                                       EnrolArcadeRequest -> EnrolArcadeResult
+    POST /api/arcades/enroll                                       EnrollArcadeRequest -> EnrollArcadeResult
     POST /api/arcades/{arcade_id}/commands/claim                  ClaimCommandsRequest -> ClaimCommandsResult
     POST /api/arcades/{arcade_id}/commands/{command_id}/markers   ReportMarkersRequest -> 204
     POST /api/arcades/{arcade_id}/commands/{command_id}/finished  ReportFinishedRequest -> 204
@@ -11,7 +11,7 @@ These models follow version 1 of the arcade contract, which is written in the Ga
 
 They are kept in the Arcade API and not in the shared package, because the agent is written in Rust and no other Gamer API calls this route.
 
-Every call except enrolment carries `Authorization: Bearer <credential>`, the credential that enrolment returned. The answer 401 tells the agent that the user revoked the arcade, and the agent then stops asking.
+Every call except enrollment carries `Authorization: Bearer <credential>`, the credential that enrollment returned. The answer 401 tells the agent that the user revoked the arcade, and the agent then stops asking.
 
 What a procedure's `parameters` and result hold is in `procedure_contracts.py`.
 """
@@ -29,10 +29,10 @@ UNIT_SAFE_ID_PATTERN = r"^[A-Za-z0-9_-]{1,64}$"
 # The longest `log_tail` the agent sends, in characters.
 LOG_TAIL_MAX_CHARACTERS = 4000
 
-# POST /api/arcades/enrol
+# POST /api/arcades/enroll
 
 
-class EnrolArcadeRequest(BaseModel):
+class EnrollArcadeRequest(BaseModel):
     """What a newly installed Arcade Agent sends to turn its machine into an arcade. The user gets the one-time code from the web app and types it into the agent."""
 
     # The one-time code, such as "K7M2-9QXD".
@@ -45,7 +45,7 @@ class EnrolArcadeRequest(BaseModel):
     agent_version: str
 
 
-class EnrolArcadeResult(BaseModel):
+class EnrollArcadeResult(BaseModel):
     """What the agent stores in its state folder and uses for every later call. The answer is 403 instead when the code is unknown, used or expired."""
 
     arcade_id: str

@@ -1,10 +1,10 @@
 # arcade_api/app/api/arcade_route.py
 
-"""Arcade Route: the endpoints an Arcade Agent calls to enrol its machine, get its commands and report on them. They follow version 1 of the arcade contract in the Gamer-Arcade repository (`contract/README.md`).
+"""Arcade Route: the endpoints an Arcade Agent calls to enroll its machine, get its commands and report on them. They follow version 1 of the arcade contract in the Gamer-Arcade repository (`contract/README.md`).
 
 The MongoDB command queue is the source of truth, and Redis carries only a nudge (docs/arcade-architecture.md, Command loop). The agent calls the claim endpoint when it starts, each time its Redis subscription is established again, on a nudge, and after it has reported a command as finished. It makes no call on a timer, so an arcade with nothing to do never keeps the Arcade API running. A report for a command that the arcade does not have answers 404, which the agent treats as already handled.
 
-An agent proves which arcade it is with the credential that enrolment gave it, sent as `Authorization: Bearer <credential>`. Every endpoint except `enrol_arcade` checks it first and answers 401 when it does not match, which tells the agent that the user revoked the arcade. The check is a step in each outline, and no dependency declares it yet.
+An agent proves which arcade it is with the credential that enrollment gave it, sent as `Authorization: Bearer <credential>`. Every endpoint except `enroll_arcade` checks it first and answers 401 when it does not match, which tells the agent that the user revoked the arcade. The check is a step in each outline, and no dependency declares it yet.
 
 No Gamer service calls these endpoints, so their contracts stay in this API (`app/models/contracts/command_contracts.py`) and each endpoint passes `NO_GENERATED_CLIENT`, which keeps it out of the generated `ArcadeClient`. The endpoints stay in the OpenAPI schema, which the Rust agent's types can be generated from.
 """
@@ -15,8 +15,8 @@ from gamer_shared.clients import NO_GENERATED_CLIENT
 from app.models.contracts.command_contracts import (
     ClaimCommandsRequest,
     ClaimCommandsResult,
-    EnrolArcadeRequest,
-    EnrolArcadeResult,
+    EnrollArcadeRequest,
+    EnrollArcadeResult,
     ReportFinishedRequest,
     ReportMarkersRequest,
 )
@@ -24,17 +24,15 @@ from app.models.contracts.command_contracts import (
 router = APIRouter(prefix="/api/arcades", tags=["arcade-route"])
 
 
-# STUB: enrol_arcade
-@router.post("/enrol", openapi_extra=NO_GENERATED_CLIENT)
-async def enrol_arcade(body: EnrolArcadeRequest) -> EnrolArcadeResult:
+# STUB: enroll_arcade
+@router.post("/enroll", openapi_extra=NO_GENERATED_CLIENT)
+async def enroll_arcade(body: EnrollArcadeRequest) -> EnrollArcadeResult:
     """Turns the machine of a newly installed Arcade Agent into one of a user's arcades, in exchange for a one-time code from the web app. Returns the arcade's ID, the credential for every later call, and the Redis channel to subscribe to.
 
     `body` holds the code, the name the user gave the machine, the machine's own OS and CPU, and the agent's version.
     """
 
-    # Find the enrolment code from the request, and answer 403 if it is unknown, already used or expired; where a code is stored, how long it lasts, and the endpoint through which the web app creates one for a user are not designed yet
-
-    # Mark the code as used in the same database update that finds it, so two agents that send one code at the same moment cannot both enrol
+    # Set `used_at` to now on the `EnrollmentCode` whose ID is the request's code, in one database update that matches only a code with no `used_at` and an `expires_at` still ahead, and answer 403 if it matched nothing; one update finds and uses the code, so two agents that send one code at the same moment cannot both enroll
 
     # Make a random credential, and store an Arcade record for the code's user with the request's name, the request's `os` as `host_os`, the request's `arch`, the agent's version and the SHA-256 of the credential; store `os` as "linux", because an agent of contract version 1 always plays in the Gamer image
 
@@ -65,13 +63,13 @@ async def claim_commands(
 
     # Give each claimed command its `runs_on` from its kind: "host" for the kinds in `HOST_KINDS`, which start and stop the Gamer environment, and "environment" for every other kind
 
-    # Read the script text of each claimed command's `procedure`, such as "mount@1"; where the Arcade API keeps the procedure scripts of the Gamer-Arcade repository, and how a new version of one reaches it, are not designed yet
+    # Read the script text of each claimed command's `procedure`, such as "mount@1", with `load_procedure_script`
 
     # Build each claimed command's envelope as one JSON text: the command ID, the arcade ID, the session ID, the kind, `runs_on`, the procedure, the SHA-256 of the script, the command's `parameters`, the current time as `issued_at` and `command_expiry_seconds` later as `expires_at`
 
     # Sign the UTF-8 bytes of each envelope text with the Ed25519 command signing key, and send that same text unchanged as `envelope`, with `command_signing_key_id` as `key_id`
 
-    # Add each command's secrets, which are outside the envelope: for a mount command the session's WebDAV token; how that token is made and how long it lasts are not decided
+    # Add each command's secrets, which are outside the envelope: for a mount command the session's WebDAV token from `issue_webdav_token`, which is valid for as long as the session is
 
     # Return the signed commands, together with the IDs of the claimed commands whose `cancel_requested` is set, which the agent kills and reports as cancelled
 

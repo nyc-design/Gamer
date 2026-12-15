@@ -11,16 +11,8 @@ from typing import Any, Literal
 from gamer_shared.contracts.arcade_contracts import HostArch, HostOS
 from pydantic import BaseModel, Field
 
-# "run_from_cache": a single executable or AppImage that runs straight from the
-# rclone cache after a script reads it fully. "extract": an archive that a script
-# pre-caches, extracts to local disk, and then drops from the cache with
-# vfs/forget, which suits packages of many small files.
+# How the cache procedure stores a package in the arcade's package store (`CachePackage`). "run_from_cache": a single executable or AppImage, stored as the file itself and made executable. "extract": an archive that is unpacked, which suits packages of many small files.
 PackageInstall = Literal["run_from_cache", "extract"]
-
-# How the stop command ends a process so that it writes unsaved data first.
-# "signal": SIGTERM on Linux and macOS, a close request on Windows.
-# "close_window": close the main window, for programs that lose data on a signal.
-StopMethod = Literal["signal", "close_window"]
 
 # Words the launch script adds to a command line together, e.g. ["-s", "{state}"].
 ArgumentGroup = list[str]
@@ -57,29 +49,17 @@ class MongoDocument(BaseModel):
 
 
 class LaunchSpec(BaseModel):
-    """How a launch script runs a release's executable.
+    """How a release's executable is started.
 
-    Arguments and environment values are templates with placeholders that the
-    signed launch script fills in from the session:
-    {rom} (the game, or an .m3u playlist for a multi-disc game), {state} (the
-    state file of a state slot), {core} (the libretro core), {config_dir},
-    {save_dir}, {firmware_dir}, and {package_dir} (where the package is cached
-    or extracted). The script passes the words straight to the process, never
-    through a shell, so a value such as a slot name stays one argument.
+    Arguments and environment values are templates with placeholders that the Arcade API fills in from the session when it queues the launch command: {rom} (the game, or an .m3u playlist for a multi-disc game), {state} (the state file of a state slot), {core} (the libretro core), {config_dir}, {save_dir}, {firmware_dir}, and {package_dir} (where the package is stored). The filled-in words become the launch procedure's `argv` and `environment` (`LaunchParameters`), with paths written with that procedure's own placeholders {mount} and {package:<sha256>}. The procedure passes the words straight to the process, never through a shell, so a value such as a slot name stays one argument.
+
+    How an emulator is stopped is not here. The stop procedure closes the emulator's windows, which is the one request to quit that every emulator understands.
     """
 
-    # Each group is dropped whole when one of its placeholders has no value in
-    # the session. For Dolphin, [["-u", "{config_dir}"], ["-e", "{rom}"],
-    # ["-s", "{state}"]] drops "-s {state}" when no state is loaded.
+    # Each group is dropped whole when one of its placeholders has no value in the session. For Dolphin, [["-u", "{config_dir}"], ["-e", "{rom}"], ["-s", "{state}"]] drops "-s {state}" when no state is loaded.
     arguments: list[ArgumentGroup] = []
-    # Set for the process, with the same placeholders. A variable is dropped
-    # when its placeholder has no value, as FAKETIME is without a fake time.
+    # Set for the process, with the same placeholders. A variable is dropped when its placeholder has no value, as FAKETIME is without a fake time.
     environment: dict[str, str] = {}
-    # Arguments for a run of the same executable before the launch, every
-    # session because arcades start clean. For RPCS3, the firmware install
-    # [["--installfw", "{firmware_dir}/PS3UPDAT.PUP"]]. Empty means no setup run.
-    setup_arguments: list[ArgumentGroup] = []
-    stop: StopMethod = "signal"
 
 
 class ReleasePackage(BaseModel):
