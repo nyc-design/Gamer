@@ -1,0 +1,5 @@
+path = "services/backend/arcade_api/app/api/session_route.py"
+qualname = "start_session"
+id_in_code = "no"
+status = "active"
+kind = "function"
