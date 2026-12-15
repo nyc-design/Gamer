@@ -8,8 +8,8 @@ Two of the six routes are declared, with their request and result contracts. Eve
 
 | Route | File | Endpoints |
 |---|---|---|
-| Arcade Route, called by the Arcade Agent | `app/api/arcade_route.py` | `POST /api/arcades/enrol`, `POST /api/arcades/{arcade_id}/commands/claim`, `POST .../commands/{command_id}/markers`, `POST .../commands/{command_id}/finished` |
-| Session Route, called by the Client API | `app/api/session_route.py` | `GET /api/sessions/arcades`, `POST /api/sessions`, `GET /api/sessions`, `GET /api/sessions/{session_id}`, `POST /api/sessions/{session_id}/stop`, `PATCH /api/sessions/{session_id}/configurations`, `POST /api/sessions/{session_id}/actions`, `GET /api/sessions/{session_id}/actions` |
+| Arcade Route, called by the Arcade Agent | `app/api/arcade_route.py` | `POST /api/arcades/enroll`, `POST /api/arcades/{arcade_id}/commands/claim`, `POST .../commands/{command_id}/markers`, `POST .../commands/{command_id}/finished` |
+| Session Route, called by the Client API | `app/api/session_route.py` | `GET /api/sessions/arcades`, `POST /api/sessions/arcades/enrollment-codes`, `DELETE /api/sessions/arcades/{arcade_id}`, `POST /api/sessions`, `GET /api/sessions`, `GET /api/sessions/{session_id}`, `POST /api/sessions/{session_id}/stop`, `PATCH /api/sessions/{session_id}/configurations`, `POST /api/sessions/{session_id}/actions`, `GET /api/sessions/{session_id}/actions` |
 
 The Emulator, Tools, Configurations and WebDAV Routes are not declared yet.
 
@@ -23,10 +23,13 @@ The Emulator, Tools, Configurations and WebDAV Routes are not declared yet.
 | `app/models/database/shared_models.py` | `MongoDocument`, and the release types that emulators and tools share (`Release`, `ReleasePackage`, `LaunchSpec`, `FilePlacement`). |
 | `app/models/database/emulator_models.py` | `Emulator` and `FirmwareFile`. |
 | `app/models/database/tool_models.py` | `Tool`. |
-| `app/models/database/session_models.py` | `Arcade`, `Session` and `Command`. |
+| `app/models/database/session_models.py` | `Arcade`, `EnrollmentCode`, `Session` and `Command`. |
 | `app/models/database/configuration_models.py` | The four kinds of configuration (`EmulatorConfiguration`, `HotkeysConfiguration`, `ControllerConfiguration`, `AppearanceConfiguration`) and `ConfigurationDefaults`. |
 | `app/services/sessions/session_progress.py` | `advance_session`, which decides what a session does when one of its commands finishes, and `queue_shutdown_if_idle`, which stops an arcade's shared Gamer environment once no session needs it. |
-| `app/services/sessions/session_commands.py` | `store_new_session` and `queue_start_commands`, which store a new session and queue its six start commands. |
+| `app/services/sessions/session_commands.py` | `store_new_session` and `queue_start_commands`, which store a new session and queue its eight start commands. `store_new_session` refuses an arcade that already has a session. |
+| `app/services/commands/procedure_scripts.py` | `load_procedure_script`, which reads the text of a procedure script that a claimed command carries. |
+| `app/services/sessions/webdav_tokens.py` | `issue_webdav_token` and `read_webdav_token`, for the bearer token of a session's WebDAV. |
+| `app/procedures/` | Copies of the built procedure scripts from the Gamer-Arcade repository, named `<procedure>@<version>.py`. None is copied yet. |
 | `app/services/sessions/session_details.py` | `build_session_details`, which builds the `SessionDetails` that the Session Route returns. |
 | `app/services/arcades/` | `find_online_arcades` (`arcade_status.py`), which asks Redis which arcades have an agent subscribed, and `publish_nudge` (`arcade_nudge.py`). |
 | `app/services/sessions/command_deadlines.py` | `claim_deadline_for`, which gives a released command its claim deadline, and `expire_unclaimed_commands`, which expires the commands an arcade did not claim in time. |
@@ -48,6 +51,19 @@ The Arcade API is stateless, and nothing calls it on a timer. The design is in `
 - An arcade is online when its agent is subscribed to the arcade's Redis channel. `find_online_arcades` asks Redis, in `list_arcades` and at the top of `start_session`.
 - A released start, apply or action command has a `claim_deadline_at`, `command_claim_timeout_seconds` after its release. End commands and shutdown have none. Which kinds have a deadline, and the 30-second default, are proposals.
 - `expire_unclaimed_commands` sets overdue commands to "expired". It is called from `claim_commands`, `get_session`, `list_arcades` and `list_actions`, so a deadline is enforced when the commands are next read.
+
+## Choices made on 2026-12-15, for review
+
+The contract alignment left several items open. They were settled as follows, and each is a proposal until the route that uses it is reviewed.
+
+- A session starts with eight commands: boot, network, mount, cache, configure, stream, apply and launch. Network and mount wait for boot. Cache, configure and stream wait for mount. Apply waits for stream. Launch waits for cache, configure and apply. No command waits for network.
+- An arcade plays one session at a time, because version 1 of the arcade contract can address only one environment. `start_session` answers 409 for an arcade whose session has not ended.
+- The web app gets a one-time enrollment code from `create_enrollment_code`. A code is stored in `enrollment_codes` and expires after `enrollment_code_ttl_seconds`. `remove_arcade` revokes an agent.
+- A session's WebDAV token lasts for the whole session. It is derived from the session's ID and a server key and is not stored.
+- `SessionDetails.connection` carries what a player's client needs: the pairing PIN, the port, the local address, and the tailnet name and addresses.
+- `SESSION_ACTIONS` in `procedure_contracts.py` lists the four actions that belong to the session: `screenshot`, `save_replay`, `list_windows` and `place_window`. An emulator or tool action with a key runs the `shortcut` procedure. A tool action without a key answers 422.
+- `LaunchSpec` has no setup arguments and no stop method, because the launch and stop procedures support neither.
+- The replay buffer holds `replay_buffer_seconds`. Sound settings are not exposed to clients yet.
 
 ## Commands
 

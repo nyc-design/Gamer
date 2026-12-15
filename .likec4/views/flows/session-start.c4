@@ -59,7 +59,7 @@ views {
         Backend.ClientAPI.ArcadeRoute -> Backend.ArcadeAPI.SessionRoute 'start session'
         Backend.ArcadeAPI.SessionRoute -> RedisPubSub 'ask whether the arcade\'s agent is subscribed, and refuse the session if it is not'
         Backend.ArcadeAPI.SessionRoute -> Backend.SavesAPI.SavesRoute 'check out save slot, take lock'
-        Backend.ArcadeAPI.SessionRoute -> Database.ArcadeDatabase.CommandQueue 'queue boot, mount, cache, configure, stream, launch' {
+        Backend.ArcadeAPI.SessionRoute -> Database.ArcadeDatabase.CommandQueue 'queue boot, network, mount, cache, configure, stream, apply, launch' {
             navigateTo flowCommandLoop
         }
         Backend.ArcadeAPI.SessionRoute -> RedisPubSub 'publish nudge'
@@ -85,6 +85,7 @@ views {
         Host.Environment.Rclone -> Backend.ArcadeAPI.WebDAVRoute 'GET under /configs'
         Backend.ArcadeAPI.WebDAVRoute -> Backend.ArcadeAPI.ConfigurationsRoute 'read generated config files'
         Host.ArcadeAgent -> Host.Environment.Punktfunk 'stream: prepare virtual display and input'
+        Host.ArcadeAgent -> Host.Environment.Punktfunk 'apply: set the controller mapping, the hotkeys and the replay buffer'
         Host.ArcadeAgent -> Host.Environment.Emulator 'launch: start and wait for exit'
         Host.Environment.Emulator -> Host.Environment.Rclone 'read games from the cache'
         Host.Environment.Punktfunk -> Host.Environment.Emulator 'capture, input'

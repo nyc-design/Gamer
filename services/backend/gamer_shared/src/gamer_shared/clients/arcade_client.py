@@ -9,7 +9,7 @@ its contract in ``arcade_contracts``, then regenerate.
 
 from __future__ import annotations
 
-from gamer_shared.contracts.arcade_contracts import ArcadeSummary, ChangeSessionConfigurationsRequest, SessionAction, SessionDetails, StartActionRequest, StartSessionRequest
+from gamer_shared.contracts.arcade_contracts import ArcadeSummary, ChangeSessionConfigurationsRequest, EnrollmentCode, SessionAction, SessionDetails, StartActionRequest, StartSessionRequest
 from gamer_shared.core.services import Service
 from gamer_shared.http.internal_transport import InternalTransport
 from pydantic import TypeAdapter
@@ -31,6 +31,26 @@ class ArcadeClient:
         return TypeAdapter(list[ArcadeSummary]).validate_python(response.json())
 
 
+    async def create_enrollment_code(self, *, on_behalf_of: str | None = None, idempotency_key: str | None = None) -> EnrollmentCode:
+        """``POST /api/sessions/arcades/enrollment-codes``: Makes a one-time code that turns a machine into one of the user's arcades. The user types the code into a newly installed Arcade Agent, which sends it to the Arcade Route's enroll endpoint. Returns the code and when it stops working.
+
+`user_id` is the acting user, who will own the arcade.
+        """
+
+        response = await self.transport.post(Service.ARCADE_API, "/api/sessions/arcades/enrollment-codes", on_behalf_of=on_behalf_of, idempotency_key=idempotency_key)
+
+        return EnrollmentCode.model_validate(response.json())
+
+
+    async def remove_arcade(self, arcade_id: str, *, on_behalf_of: str | None = None, idempotency_key: str | None = None) -> None:
+        """``DELETE /api/sessions/arcades/{arcade_id}``: Removes one of the user's arcades, which revokes its agent: the agent's next call answers 401 and the agent stops asking. Returns nothing.
+
+`arcade_id` names the arcade. `user_id` is the acting user, who must own it.
+        """
+
+        await self.transport.delete(Service.ARCADE_API, f"/api/sessions/arcades/{arcade_id}", on_behalf_of=on_behalf_of, idempotency_key=idempotency_key)
+
+
     async def list_sessions(self, *, active_only: bool = True, on_behalf_of: str | None = None) -> list[SessionDetails]:
         """``GET /api/sessions``: Returns the user's sessions, newest first, so the frontend can offer to reconnect to one that is still running.
 
@@ -43,7 +63,7 @@ class ArcadeClient:
 
 
     async def start_session(self, body: StartSessionRequest, *, on_behalf_of: str | None = None, idempotency_key: str | None = None) -> SessionDetails:
-        """``POST /api/sessions``: Starts a session on one of the user's arcades: checks the choices, checks out the save slot, queues the start commands and nudges the Arcade Agent. Returns the new session with the status "starting".
+        """``POST /api/sessions``: Starts a session on one of the user's arcades: checks the choices, checks out the save slot, queues the start commands and nudges the Arcade Agent. Returns the new session with the status "starting". The arcade then carries out the commands, and the session becomes "running" later, when the launch command reports that the emulator is up.
 
 `body` holds what the Session Builder collected. `user_id` is the acting user, who must own the arcade and the save slot.
         """

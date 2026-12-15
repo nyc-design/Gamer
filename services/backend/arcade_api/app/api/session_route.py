@@ -15,6 +15,7 @@ from fastapi import APIRouter, Header, HTTPException
 from gamer_shared.contracts.arcade_contracts import (
     ArcadeSummary,
     ChangeSessionConfigurationsRequest,
+    EnrollmentCode,
     SessionAction,
     SessionDetails,
     StartActionRequest,
@@ -43,43 +44,83 @@ async def list_arcades(user_id: UserId) -> list[ArcadeSummary]:
     raise HTTPException(status_code=501, detail="Not implemented")
 
 
+# STUB: create_enrollment_code
+@router.post("/arcades/enrollment-codes", status_code=201)
+async def create_enrollment_code(user_id: UserId) -> EnrollmentCode:
+    """Makes a one-time code that turns a machine into one of the user's arcades. The user types the code into a newly installed Arcade Agent, which sends it to the Arcade Route's enroll endpoint. Returns the code and when it stops working.
+
+    `user_id` is the acting user, who will own the arcade.
+    """
+
+    # Make a random code of eight letters and digits that are hard to mix up, written in two groups such as "K7M2-9QXD".
+
+    # Store an `EnrollmentCode` with the code as its ID, the acting user and an `expires_at` that is `enrollment_code_ttl_seconds` from now. If a code with that ID already exists, make another one and try again.
+
+    # Return the code and its `expires_at`.
+
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+# STUB: remove_arcade
+@router.delete("/arcades/{arcade_id}", status_code=204)
+async def remove_arcade(arcade_id: str, user_id: UserId) -> None:
+    """Removes one of the user's arcades, which revokes its agent: the agent's next call answers 401 and the agent stops asking. Returns nothing.
+
+    `arcade_id` names the arcade. `user_id` is the acting user, who must own it.
+    """
+
+    # Query the database for the arcade matching `arcade_id` and `user_id`, and return 404 if none matches.
+
+    # Return 409 if the arcade has a session that is "starting", "running" or "stopping", because removing the arcade would leave that session's save slot checked out with no agent left to end it.
+
+    # Delete the arcade record, and set to "cancelled" every command of the arcade that is "queued" or "released". The agent's credential is checked against the record, so every later call of that agent answers 401.
+
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
 # STUB: start_session
 @router.post("", status_code=201)
 async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDetails:
-    """Starts a session on one of the user's arcades: checks the choices, checks out the save slot, queues the start commands and nudges the Arcade Agent. Returns the new session with the status "starting".
+    """Starts a session on one of the user's arcades: checks the choices, checks out the save slot, queues the start commands and nudges the Arcade Agent. Returns the new session with the status "starting". The arcade then carries out the commands, and the session becomes "running" later, when the launch command reports that the emulator is up.
 
     `body` holds what the Session Builder collected. `user_id` is the acting user, who must own the arcade and the save slot.
     """
 
-    # Find the arcade named in the request among the acting user's arcades, and answer 404 if there is none
+    # Query the database for the arcade matching `body.arcade_id` and `user_id`, and return 404 if none matches.
 
-    # Answer 409 if `find_online_arcades` does not return the arcade, because no agent is subscribed to its Redis channel and the nudge at the end would reach nobody; answer 503 if Redis cannot be asked
+    # Ask `find_online_arcades` whether the arcade's agent is subscribed to the arcade's Redis channel, and return 409 if it is not, because the nudge at the end would reach nobody. Return 503 if Redis cannot be asked.
 
-    # Ask the Library API for the requested games with `get_games`, answer 404 if the user does not have one of them, and answer 422 if they are not all on one platform, which becomes the session's platform
+    # Query the database for a session of this arcade that is "starting", "running" or "stopping", and return 409 naming that session if there is one, because an arcade runs one session at a time.
 
-    # Find the emulator, answer 404 if there is none, and answer 422 if it is disabled or `find_platform_support` finds that it does not support the session's platform
+    # Call the Library API with `get_games` for `user_id` and `body.game_ids`. Return 404 if the user does not have one of the games, and 422 if the games are not all on one platform. That shared platform is the session's platform.
 
-    # Ask the Saves API for the save slot with `get_save_slot`, and answer 404 if the user has no such slot or 422 if it is a state slot and the emulator does not support states on this platform
+    # Query the database for the emulator matching `body.emulator_id`, and return 404 if none matches. Return 422 if the emulator is disabled or `find_platform_support` finds no entry for the session's platform.
 
-    # Choose the emulator release: the requested version, otherwise for a state slot the version that wrote the slot's current state, otherwise the emulator's `default_version`; answer 422 if `find_release` finds no release of that version or `find_package` finds no package in it for the arcade's `os` and `arch`, which are what its sessions run on and not the machine's own `host_os`
+    # Call the Saves API with `get_save_slot` for `user_id` and `body.save_slot_id`, and return 404 if the user has no such slot. Return 422 if the slot is a state slot and the emulator's entry for the platform does not support states.
 
-    # Compare the emulator's required firmware for the platform with the user's firmware files with `find_missing_firmware`, and answer 409 naming the missing file names if any required file is absent
+    # Choose the emulator version: `body.emulator_version` when it is set, otherwise for a state slot the version that wrote the slot's current state, and otherwise the emulator's `default_version`.
 
-    # Find each selected tool, answer 404 if there is none, and answer 422 with the reason `check_tool_selection` gives when the tool is disabled, does not support this emulator, this platform or the arcade's `os`, its options do not fit its `options_schema`, or its chosen release does not exist or has no package for the arcade's `os` and `arch`
+    # Look up that version among the emulator's releases with `find_release`, and its package for the arcade's `os` and `arch` with `find_package`. Return 422 if either finds nothing. The arcade's `os` is what its sessions run on, and not the machine's own `host_os`.
 
-    # For each of the four configuration kinds (emulator, hotkeys, controller, appearance), take the configuration the request names or otherwise, through `fill_configuration_defaults`, the user's default of that kind from the user's ConfigurationDefaults; answer 404 if a named configuration does not exist for the user, and 422 with the reason `check_session_configuration` gives when the emulator configuration is for another emulator or the controller or appearance configuration does not fit the session's platform
+    # Compare the emulator's required firmware for the platform with the user's firmware files with `find_missing_firmware`, and return 409 naming the missing file names if any required file is absent.
 
-    # Check out the save slot for this session through the Saves API with `check_out_save_slot`, which locks the slot, and answer 409 if another session already holds it
+    # Query the database for each tool in `body.tools`, and return 404 if one does not exist. Return 422 with the reason `check_tool_selection` gives when a tool is disabled, does not support this emulator, this platform or the arcade's `os`, its options do not fit its `options_schema`, or its chosen release has no package for the arcade's `os` and `arch`.
 
-    # Store the Session record with the choices above and the status "starting" through `store_new_session`, in one database transaction that also writes the arcade record and looks for an unfinished "shutdown" command of the arcade, so `queue_shutdown_if_idle` cannot queue a shutdown in between; if this or any later step fails, release the save checkout through the Saves API with `release_save_checkout` before answering with the error, so the slot is not left locked
+    # Replace each configuration kind that `body.configurations` leaves as None with the user's default of that kind, through `fill_configuration_defaults`, which reads the user's ConfigurationDefaults from the database.
 
-    # Queue the six start commands for the arcade with `queue_start_commands`, each with its procedure, such as "mount@1", and the session's values as that procedure's parameters (`app/models/contracts/procedure_contracts.py`): boot is "released" with its claim deadline, unless a "shutdown" command of this arcade has not reached a final status yet, in which case boot waits for that shutdown to end; mount waits for boot, cache and configure wait for mount, stream waits for mount, and launch waits for cache, configure and stream; boot starts the Gamer environment that the arcade's sessions share only if it is not already running, so a second session on the arcade passes it at once; configure copies the config files, which hold the emulator configuration and Gamer's fixed controls, action keys and screenshot folder, to where the emulator reads them; stream arms Punktfunk pairing, and its result holds the PIN for the player's client; launch gets the emulator's command with the release's launch spec already filled in, and the appearance's shader preset, because a shader pass can only be changed during play when the emulator started with one
+    # Query the database for each configuration that is now named, among the user's own and Gamer's shared ones, and return 404 if one does not exist. Return 422 with the reason `check_session_configuration` gives when the emulator configuration is for another emulator, or the controller or appearance configuration does not fit the session's platform.
 
-    # Not decided, and so not queued above: the session's controller mapping and hotkeys reach the arcade in an "apply" command that the apply procedure expects once after stream, and a "network" command joins the environment to the user's tailnet; whether either is a start command and a loading stage of every session is open
+    # Check out the save slot for this session through the Saves API with `check_out_save_slot`, which locks the slot, and return 409 if another session already holds it. Every check above comes before this call, so a request that is refused never leaves a slot locked.
 
-    # Publish a nudge on the arcade's Redis channel with `publish_nudge` so the agent claims the boot command now; if the agent went away since the check at the top, the boot command expires at its claim deadline and the session fails then, so nothing more is checked here
+    # Store the Session record with the choices above and the status "starting" through `store_new_session`. If it reports that the arcade got another active session in the meantime, release the slot with `release_save_checkout` and return 409.
 
-    # Return the session with one stage per queued command, built by `build_session_details`
+    # If any step from here on fails, release the save slot through the Saves API with `release_save_checkout` and set the session to "failed" before answering with the error, so the slot is not left locked.
+
+    # Queue the eight start commands with `queue_start_commands`: boot, network, mount, cache, configure, stream, apply and launch. Pass it the unfinished shutdown command that `store_new_session` found, which the boot command must wait for. Only boot can be claimed at once. Each of the others is released when the commands it depends on have succeeded.
+
+    # Publish a nudge on the arcade's Redis channel with `publish_nudge`, so the agent claims the boot command now. If the agent went away since the check at the top, the boot command expires at its claim deadline and the session fails then.
+
+    # Return the session with `build_session_details`: one stage for each queued command, and a connection that is still empty.
 
     raise HTTPException(status_code=501, detail="Not implemented")
 
@@ -113,7 +154,7 @@ async def get_session(session_id: str, user_id: UserId) -> SessionDetails:
 
     # If the session is "starting" or "running", call `expire_unclaimed_commands` for its arcade, which fails the session when the arcade did not claim a start command in time, then read the session again, and publish a nudge with `publish_nudge` if it returned True
 
-    # Read the session's start and end commands in the order they were queued, leaving out "apply" and "action" commands, and return each as a stage with its status and latest progress marker
+    # Read the session's commands in the order they were queued and return the session with `build_session_details`, which gives one stage for each start and end command, and the connection that the player's client needs once the boot, network and stream commands have reported it
 
     raise HTTPException(status_code=501, detail="Not implemented")
 
@@ -161,9 +202,11 @@ async def change_session_configurations(
 
     # If no named kind differs from what the session already uses, return the session unchanged and queue nothing
 
+    # Answer 409 if the request names an appearance configuration and the session's launch command carried no appearance, because the shader pass can only be changed in an emulator that started with one; the user then has to restart the session
+
     # Store the new IDs in the session's `configurations`, leaving the emulator configuration and every kind the request left out as they were
 
-    # Queue one "apply" command for the arcade, already "released" and with its claim deadline, whose `ApplyParameters` hold only the changed kinds: the new controller mapping and hotkeys as `pad`, and the new shader presets as `appearance`; a session whose emulator was launched without an appearance cannot get one during play, and what this endpoint answers then is not decided
+    # Queue one "apply" command for the arcade, already "released" and with its claim deadline, whose `ApplyParameters` hold only the changed kinds: the new controller mapping and hotkeys as `pad`, and the new shader presets as `appearance`, or `enabled` false for an appearance that was turned off
 
     # Publish a nudge on the arcade's Redis channel so the agent claims the command now
 
@@ -186,13 +229,13 @@ async def start_action(
 
     # Answer 409 if the session's status is not "running", because a tool or an emulator that is not up cannot act
 
-    # For a tool action, find the tool among the session's selected tools and the action among the tool's `actions` for the session's platform; answer 404 if the session does not use that tool or the tool has no such action
+    # For a tool action, find the tool among the session's selected tools and the action among the tool's `actions` for the session's platform; answer 404 if the session does not use that tool or the tool has no such action, and 422 if the action has no `key`, because version 1 of the action procedure cannot run a tool's own script
 
-    # For an emulator action, where `tool_id` is None, find the action among the session emulator's `actions` for the session's platform, and answer 404 if the emulator has no such action
+    # When `tool_id` is None, find the action among the session emulator's `actions` for the session's platform, and otherwise among `SESSION_ACTIONS`, the actions every session has; answer 404 if neither has it
 
-    # Check the request's parameters against the action's `parameters_schema`, and answer 422 naming the first parameter that does not fit
+    # Check the request's parameters against the action's `parameters_schema`, or for an action from `SESSION_ACTIONS` against `ActionParameters`, and answer 422 naming the first parameter that does not fit
 
-    # Queue one "action" command for the arcade, already "released" and with its claim deadline, with the tool, the action name and the parameters stored on it; an action with a `key` becomes the action procedure's "shortcut" with that key, and "screenshot" and "save_replay" are actions of the procedure itself, whose files go into /outputs/captures/ on the session mount; how a tool's own script is run is not covered by the action procedure at version 1
+    # Queue one "action" command for the arcade, already "released" and with its claim deadline, with the tool, the action name and the parameters stored on it; an action with a `key` becomes the action procedure's "shortcut" with that key, and an action from `SESSION_ACTIONS` is passed on under its own name; the files that "screenshot" and "save_replay" make go into /outputs/captures/ on the session mount
 
     # Publish a nudge on the arcade's Redis channel so the agent claims the command now
 

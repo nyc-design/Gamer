@@ -118,7 +118,7 @@ Emulators often save by writing a temporary file and renaming it over the old on
 
 ### Authentication
 
-Each session gets a bearer token scoped to that session's tree. The token reaches the arcade as a secret of the session's mount command (`secrets.webdav_token`), outside the signed envelope, and the mount procedure gives it to rclone. The agent never writes a secret to its journal or a log. The agent never holds credentials for R2, GCS, Google Drive or any other storage provider; only presigned URLs reach the machine. How long the token lasts is not decided (see "Not decided or not tested").
+Each session gets a bearer token scoped to that session's tree. The token reaches the arcade as a secret of the session's mount command (`secrets.webdav_token`), outside the signed envelope, and the mount procedure gives it to rclone. The agent never writes a secret to its journal or a log. The agent never holds credentials for R2, GCS, Google Drive or any other storage provider; only presigned URLs reach the machine. The token stays valid for the whole session, because rclone cannot fetch a fresh one. The Arcade API derives the token from the session's ID and a server key, so no token is stored, and on every WebDAV request it checks that the session has not ended.
 
 ### Mount settings
 
@@ -162,7 +162,7 @@ rclone uploads on **close**, not on each write. An emulator that keeps its save 
 
 ## The Gamer environment and its sessions
 
-Agreed on 2026-12-13. Every arcade runs one **Gamer environment**: the same Linux image on every machine, holding rclone, Punktfunk and the emulators. All sessions of the arcade play inside that one environment. Where this section differs from "Execution environment per host OS" and "Components on an arcade" above, this section holds. Those two sections still describe the earlier design and are being rewritten with the virtualization test results.
+Agreed on 2026-12-13. Every arcade runs one **Gamer environment**: the same Linux image on every machine, holding rclone, Punktfunk and the emulators. For now an arcade plays one session at a time, because version 1 of the arcade contract can address only one environment. The Session Route answers `409` to a start request for an arcade whose session has not ended. Where this section differs from "Execution environment per host OS" and "Components on an arcade" above, this section holds. Those two sections still describe the earlier design and are being rewritten with the virtualization test results.
 
 ### Where the agent runs
 
@@ -205,25 +205,26 @@ Folders and slices keep sessions apart, and they are not a security boundary. Th
 ### Not decided or not tested
 
 - **How the agent gets the virtual machine's runtime folder and the image.** No mount exists before the environment runs. A WebDAV `GET` is plain HTTPS with a redirect, so the boot script could download both and check their hashes. Not tested.
-- **The session WebDAV token.** It reaches rclone as a secret of the mount command. rclone cannot fetch a fresh one, so one answer is a token that stays valid for the whole session, with the server checking the session's status on every request. Not decided.
 - **A Linux PC that should not become the environment itself.** It needs the image run next to the user's own system, and how is not chosen. It must not need Docker inside Docker.
 - **rclone's cache with two sessions at once.** Two rclone processes should not share one VFS cache for the same remote, so each session's rclone needs its own cache, and an emulator package would then download again for every session. A package store that outlives sessions, keyed by the package's SHA-256 and filled by the cache command, is one answer. Not decided.
 - **Storage that outlives the environment.** rclone's pending save uploads, cached packages and Punktfunk's pairing must survive a shutdown, so they need a disk or folder outside the image.
 - **Two sessions at once.** Virtual controllers and audio belong to the whole environment, so two emulators would probably each see both players' controllers. A light sandbox around each session's launch command could narrow that. Whether one environment has the memory and GPU for two games is also untested.
-- **Several environments on one arcade.** The user agreed on 2026-12-14 to one environment per session, which replaces the one shared environment described in this section. Version 1 of the arcade contract cannot name several environments yet: `runs_on` has only `host` and `environment`. This section and the boot and shutdown commands therefore still describe one shared environment.
-- **Procedure scripts in the Arcade API.** The procedures live in the Gamer-Arcade repository. Where the Arcade API keeps the script text it sends, and how a new version of a procedure reaches it, is not designed.
+- **Several environments on one arcade.** The user agreed on 2026-12-14 to one environment per session, which replaces the one shared environment described in this section. Version 1 of the arcade contract cannot name several environments yet: `runs_on` has only `host` and `environment`. Until the contract can, the Arcade API allows one active session per arcade, which gives one environment per session without naming environments.
+- **How a new procedure version reaches the Arcade API.** The procedures live in the Gamer-Arcade repository. The Arcade API keeps a copy of each built script in `services/backend/arcade_api/app/procedures/`, named `<procedure>@<version>.py`, and `PROCEDURE_VERSIONS` in `procedure_contracts.py` says which version it sends. The copy is made by hand for now, and no check compares the copies with the Gamer-Arcade repository.
 
 ## Commands
 
 The wire format between the agent and the Arcade API is version 1 of the arcade contract, written in the Gamer-Arcade repository (`nyc-design/Gamer-Arcade`, `contract/README.md`), where the Rust agent and the procedure scripts live. The Arcade API's models follow it: `services/backend/arcade_api/app/models/contracts/command_contracts.py` for the endpoints, and `procedure_contracts.py` beside it for the parameters of each procedure.
 
-### Enrolment
+### Enrollment
 
-A machine becomes an arcade with a one-time code. The user gets the code from the web app and gives it to the agent, and the agent calls `POST /api/arcades/enrol` with the code, the machine's name, its OS and CPU, and its own version. The answer holds the arcade's ID, a credential, and the Redis URL and channel to subscribe to. A code that is unknown, used or expired answers `403`.
+A machine becomes an arcade with a one-time code. The user gets the code from the web app and gives it to the agent, and the agent calls `POST /api/arcades/enroll` with the code, the machine's name, its OS and CPU, and its own version. The answer holds the arcade's ID, a credential, and the Redis URL and channel to subscribe to. A code that is unknown, used or expired answers `403`.
 
 The agent sends the credential as `Authorization: Bearer <credential>` on every later call. An answer of `401` means the user revoked the arcade, and the agent stops asking until it is enrolled again. The Arcade API stores only a hash of the credential.
 
-Not designed yet: the endpoint through which the web app creates a code, where codes are stored and how long one lasts, and which Redis credentials an agent's URL carries.
+The web app gets a code from the Session Route with `POST /api/sessions/arcades/enrollment-codes`. A code belongs to the user who asked for it, is stored in the `enrollment_codes` collection, works once, and expires after `enrollment_code_ttl_seconds` (ten minutes by default). The user removes an arcade with `DELETE /api/sessions/arcades/{arcade_id}`, which revokes the agent's credential.
+
+Every agent gets the same Redis URL. Its Redis user may only subscribe to channels named `arcade:*` and cannot publish. An agent could therefore see that another arcade was nudged, which tells it nothing else, because a nudge carries no data.
 
 ### Command loop
 
@@ -337,14 +338,18 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 
 1. The user presses Play. The Client API asks the Arcade API to start a session.
 2. The Arcade API checks out the save slot through the Save API, builds the session's WebDAV tree, and queues the session's commands with their dependencies:
-   1. **boot**: start the Gamer environment that all of the arcade's sessions share, if it is not already running, and wait until it answers. The agent runs this script on the machine itself. The environment keeps running when the boot script ends. A second session on the arcade passes this step at once. On a machine that is itself the environment, the step only checks that it is ready.
-   2. **mount**: create the local scratch folder with the tree's folders, then start the rclone mount of the session WebDAV.
-   3. **cache**: pre-cache the emulator package and the game; for archives, extract and forget.
-   4. **configure**: copy the session's config files from `/configs` into the emulator's config folder, where they are local. The files hold the session's emulator configuration and what Gamer fixes for the emulator, which the user cannot change: its controls, the keys of its actions, and its screenshot folder, which points at `/outputs/captures/`.
-   5. **stream**: arm Punktfunk pairing and report the PIN, which the Arcade API hands to the player's client.
-   6. **launch**: start the emulator, with the session's appearance as a shader pass when it has one, and wait for it to exit.
+   1. **boot**: start the Gamer environment, if it is not already running, and wait until it answers. The agent runs this script on the machine itself. The environment keeps running when the boot script ends. On a machine that is itself the environment, the step only checks that it is ready.
+   2. **network**: join the environment to the user's tailnet and report the arcade's name and addresses there. No other command waits for this one, because a player on the same local network does not need the tailnet.
+   3. **mount**: create the local scratch folder with the tree's folders, then start the rclone mount of the session WebDAV.
+   4. **cache**: pre-cache the emulator package and the game; for archives, extract and forget.
+   5. **configure**: copy the session's config files from `/configs` into the emulator's config folder, where they are local. The files hold the session's emulator configuration and what Gamer fixes for the emulator, which the user cannot change: its controls, the keys of its actions, and its screenshot folder, which points at `/outputs/captures/`.
+   6. **stream**: arm Punktfunk pairing and report the PIN, which the Arcade API hands to the player's client.
+   7. **apply**: set the controller mapping, the hotkeys and the replay buffer of `replay_buffer_seconds` (30 by default).
+   8. **launch**: start the emulator, with the session's appearance as a shader pass when it has one, and wait for it to exit.
 
-   Two procedures exist that this list does not place yet. **apply** sets the controller mapping, the hotkeys, the replay buffer and the sound, and is meant to run once after stream. **network** joins the environment to the user's tailnet and reports the arcade's address there. Whether each is a start command of every session is not decided.
+   Network and mount wait for boot. Cache, configure and stream wait for mount. Apply waits for stream, and launch waits for cache, configure and apply.
+
+   The session's details carry what a player's client needs to connect, taken from the results of boot, network and stream: the pairing PIN, the stream port, the arcade's local address, and its tailnet name and addresses.
 3. The Arcade API publishes a nudge to the arcade's Redis channel. Before any of this it has checked that the arcade is online (see "When an arcade is online"), and the boot command carries a claim deadline in case the arcade went away in between.
 4. The agent runs each command as the queue releases it, forwarding progress markers that the frontend shows as loading stages.
 
@@ -354,7 +359,7 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 - A stop request arrives through the command loop.
 - The user can change the controller mapping, the hotkeys and the appearance from the web app. These three run on the host and not in the emulator, so the Arcade API stores the change on the session and queues an **apply** command that makes the running session use it. The emulator configuration cannot change during play.
 - A hotkey is caught on the host and starts its action there, with no request to the server. This works the same from the web player, the Punktfunk client and Moonlight.
-- The user can also start an action from a button in the web app. That is one **action** command, released at once. An emulator action, such as save state, presses the key that Gamer fixed in the emulator's config. A tool action, such as the recorder tool's "save the last 30 seconds", runs the tool's script. A file an action makes goes into `/outputs/<type>/` and uploads from there.
+- The user can also start an action from a button in the web app. That is one **action** command, released at once. An emulator action, such as save state, presses the key that Gamer fixed in the emulator's config, through the `shortcut` procedure. A tool action that has a key is pressed the same way. Four actions belong to the session and not to an emulator or a tool: `screenshot`, `save_replay` (save the replay buffer as a clip), `list_windows` and `place_window`. Version 1 of the arcade contract has no procedure that runs a tool's own script, so the Session Route answers `422` to a tool action that has no key. A file an action makes goes into `/outputs/<type>/` and uploads from there.
 - A second game with its own save, such as the other side of a Pokémon trade, is a separate session. A session's `game_ids` are the files of one playthrough, such as the discs of a multi-disc game.
 
 ### Session end

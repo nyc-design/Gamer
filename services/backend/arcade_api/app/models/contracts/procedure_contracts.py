@@ -17,6 +17,23 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+# The procedure version the Arcade API queues for each command kind.
+PROCEDURE_VERSIONS: dict[str, int] = {
+    "boot": 1,
+    "network": 1,
+    "mount": 1,
+    "cache": 1,
+    "configure": 1,
+    "stream": 1,
+    "launch": 1,
+    "apply": 1,
+    "action": 1,
+    "stop": 1,
+    "flush": 1,
+    "unmount": 1,
+    "shutdown": 1,
+}
+
 # --- boot@1, runs on the host ---
 
 
@@ -142,13 +159,13 @@ class StreamResult(BaseModel):
 
 
 class LaunchAppearance(BaseModel):
-    """The session's shader pass (vkSlang), turned on when the emulator starts. An emulator launched without one cannot get one during play."""
+    """The session's shader pass, turned on when the emulator starts. An emulator launched without one cannot get one during play."""
 
     # The path of a .slangp file. It may hold the launch placeholders.
     preset: str
     # The size of the game's own picture, such as "320x240".
     source_resolution: str | None = None
-    # True for an emulator that draws with OpenGL, such as mGBA or melonDS. Its OpenGL then runs on Mesa's Zink driver, because the shader pass sees only a program that draws with Vulkan.
+    # True for an emulator that presents with OpenGL, such as mGBA or melonDS. The image's OpenGL shader hook is then preloaded into the emulator and draws the preset. Without it vkSlang, a Vulkan layer, draws the pass.
     opengl: bool | None = None
 
 
@@ -234,6 +251,11 @@ ProcedureAction = Literal[
 ]
 
 WindowLayout = Literal["fullscreen", "left", "right"]
+
+# The actions every session has, which a request names with no tool. "shortcut" is not one of them: the Arcade API uses it to carry out an emulator's action that has a `key`.
+SESSION_ACTIONS: frozenset[ProcedureAction] = frozenset(
+    {"screenshot", "save_replay", "list_windows", "place_window"}
+)
 
 
 class ActionParameters(BaseModel):

@@ -23,11 +23,13 @@ from app.models.contracts.procedure_contracts import (
 )
 
 DESIGNED_ROUTES = [
-    ("POST", "/api/arcades/enrol"),
+    ("POST", "/api/arcades/enroll"),
     ("POST", "/api/arcades/{arcade_id}/commands/claim"),
     ("POST", "/api/arcades/{arcade_id}/commands/{command_id}/markers"),
     ("POST", "/api/arcades/{arcade_id}/commands/{command_id}/finished"),
     ("GET", "/api/sessions/arcades"),
+    ("POST", "/api/sessions/arcades/enrollment-codes"),
+    ("DELETE", "/api/sessions/arcades/{arcade_id}"),
     ("POST", "/api/sessions"),
     ("GET", "/api/sessions"),
     ("GET", "/api/sessions/{session_id}"),
@@ -38,7 +40,7 @@ DESIGNED_ROUTES = [
 ]
 
 VALID_BODIES = {
-    "/api/arcades/enrol": {
+    "/api/arcades/enroll": {
         "code": "K7M2-9QXD",
         "name": "Living room PC",
         "os": "windows",
@@ -86,7 +88,7 @@ def test_a_valid_call_reaches_the_stub(method: str, path: str) -> None:
         method,
         path.replace("{", "").replace("}", ""),
         headers={"X-User-Id": "user-1"},
-        json=VALID_BODIES.get(path) if method != "GET" else None,
+        json=VALID_BODIES.get(path) if method in ("POST", "PATCH") else None,
     )
 
     assert response.status_code == 501
