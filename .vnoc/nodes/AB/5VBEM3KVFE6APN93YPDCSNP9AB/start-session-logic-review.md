@@ -11,24 +11,24 @@ A checked row approves the logic of that step, not its implementation. The detai
 
 ## Flow
 
-- [ ] Load the arcade by `arcade_id` and user from the database. Answer 404 if none matches.
-- [ ] Ask Redis through [find_online_arcades()] whether the arcade's agent is subscribed to its channel. Answer 409 if it is not, and 503 if Redis cannot be asked.
-- [ ] Look in the database for a session of this arcade that is starting, running or stopping. Answer 409 naming it if one exists.
-- [ ] Fetch the games from the Library API with [get_games()]. Answer 404 if the user lacks one, and 422 if they are not all on one platform. That platform becomes the session's platform.
-- [ ] Load the emulator from the database. Answer 404 if it is missing, and 422 if it is disabled or [find_platform_support()] finds no entry for the platform.
-- [ ] Fetch the save slot from the Saves API with [get_save_slot()]. Answer 404 if it is missing, and 422 for a state slot on an emulator that does not support states.
-- [ ] Choose the emulator version: the requested one, otherwise the version that wrote the slot's current state, otherwise the emulator's default.
-- [ ] Find that release with [find_release()] and its package for the arcade's OS and CPU with [find_package()]. Answer 422 if either is missing.
-- [ ] Compare the required firmware with the user's firmware files using [find_missing_firmware()]. Answer 409 naming the missing files.
-- [ ] Load each chosen tool from the database. Answer 404 if one is missing, and 422 with the reason that [check_tool_selection()] gives.
-- [ ] Fill each configuration kind the request left unset with the user's default, through [fill_configuration_defaults()].
-- [ ] Load each named configuration from the database. Answer 404 if one is missing, and 422 with the reason that [check_session_configuration()] gives.
-- [ ] Lock the save slot through the Saves API with [check_out_save_slot()]. Answer 409 if another session holds it. Every check above comes first, so a refused request never leaves a slot locked.
+- [x] Load the arcade by `arcade_id` and user from the database. Answer 404 if none matches.
+- [x] Ask Redis through [find_online_arcades()] whether the arcade's agent is subscribed to its channel. Answer 409 if it is not, and 503 if Redis cannot be asked.
+- [x] Look in the database for a session of this arcade that is starting, running or stopping. Answer 409 naming it if one exists.
+- [x] Fetch the games from the Library API with [get_games()]. Answer 404 if the user lacks one, and 422 if they are not all on one platform. That platform becomes the session's platform.
+- [x] Load the emulator from the database. Answer 404 if it is missing, and 422 if it is disabled or [find_platform_support()] finds no entry for the platform.
+- [x] Fetch the save slot from the Saves API with [get_save_slot()]. Answer 404 if it is missing, and 422 for a state slot on an emulator that does not support states.
+- [x] Choose the emulator version: the requested one, otherwise the version that wrote the slot's current state, otherwise the emulator's default.
+- [x] Find that release with [find_release()] and its package for the arcade's OS and CPU with [find_package()]. Answer 422 if either is missing.
+- [x] Compare the required firmware with the user's firmware files using [find_missing_firmware()]. Answer 409 naming the missing files.
+- [x] Load each chosen tool from the database. Answer 404 if one is missing, and 422 with the reason that [check_tool_selection()] gives.
+- [x] Fill each configuration kind the request left unset with the user's default, through [fill_configuration_defaults()].
+- [x] Load each named configuration from the database. Answer 404 if one is missing, and 422 with the reason that [check_session_configuration()] gives.
+- [x] Lock the save slot through the Saves API with [check_out_save_slot()]. Answer 409 if another session holds it. Every check above comes first, so a refused request never leaves a slot locked.
 - [ ] Store the session as "starting" with [store_new_session()]. If the arcade got another session in the meantime, release the slot with [release_save_checkout()] and answer 409.
-- [ ] From here on, any failure releases the slot with [release_save_checkout()] and sets the session to "failed" before the error is returned.
+- [x] From here on, any failure releases the slot with [release_save_checkout()] and sets the session to "failed" before the error is returned.
 - [ ] Queue the eight start commands with [queue_start_commands()]: boot, network, mount, cache, configure, stream, apply and launch. Only boot can be claimed at once.
-- [ ] Publish a nudge on the arcade's Redis channel with [publish_nudge()]. If the agent has gone away, boot expires at its claim deadline and the session fails then.
-- [ ] Return the session through [build_session_details()], with one stage per command and a connection that is still empty.
+- [x] Publish a nudge on the arcade's Redis channel with [publish_nudge()]. If the agent has gone away, boot expires at its claim deadline and the session fails then.
+- [x] Return the session through [build_session_details()], with one stage per command and a connection that is still empty.
 
 ## Unresolved decisions
 
