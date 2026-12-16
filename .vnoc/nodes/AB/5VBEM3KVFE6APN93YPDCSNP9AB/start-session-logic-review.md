@@ -55,13 +55,13 @@ The endpoint is implemented under its outline comments, at the user's instructio
 [get_save_slot()]: ../../../../services/backend/arcade_api/app/services/clients/saves_client.py#L36
 [find_release()]: ../../../../services/backend/arcade_api/app/services/shared/release_lookup.py#L11
 [find_package()]: ../../../../services/backend/arcade_api/app/services/shared/release_lookup.py#L21
-[check_firmware_requirements()]: ../../../../services/backend/arcade_api/app/services/firmware/retrobios.py#L46
+[check_firmware_requirements()]: ../../../../services/backend/arcade_api/app/services/firmware/retrobios.py#L47
 [check_tool_selection()]: ../../../../services/backend/arcade_api/app/services/tools/tool_selection.py#L12
 [fill_configuration_defaults()]: ../../../../services/backend/arcade_api/app/services/configurations/session_configurations.py#L18
 [check_session_configuration()]: ../../../../services/backend/arcade_api/app/services/configurations/session_configurations.py#L46
 [check_out_save_slot()]: ../../../../services/backend/arcade_api/app/services/clients/saves_client.py#L46
 [store_new_session()]: ../../../../services/backend/arcade_api/app/services/sessions/session_commands.py#L9
 [release_save_checkout()]: ../../../../services/backend/arcade_api/app/services/clients/saves_client.py#L62
-[queue_start_commands()]: ../../../../services/backend/arcade_api/app/services/sessions/session_commands.py#L19
+[queue_start_commands()]: ../../../../services/backend/arcade_api/app/services/sessions/session_commands.py#L31
 [publish_nudge()]: ../../../../services/backend/arcade_api/app/services/arcades/arcade_nudge.py#L7
 [build_session_details()]: ../../../../services/backend/arcade_api/app/services/sessions/session_details.py#L15

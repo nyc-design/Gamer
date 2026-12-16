@@ -41,7 +41,7 @@ model {
 
             collection FirmwareFiles {
                 title 'firmware_files'
-                description 'BIOS, firmware and key files that a user uploaded for a platform, one row per (user_id, platform, file_name). The Arcade API owns them because only emulators need them, and they are not something a user takes to other devices, as games and saves are. Fields: user_id, platform, file_name, storage_file_id, size_bytes, sha1, md5, known_as, retrobios_version. A file is identified with the RetroBIOS dataset once, at upload, and known_as holds the RetroBIOS firmware entries its content matches. Session start compares these stored results with what RetroBIOS says the emulator needs.'
+                description 'BIOS, firmware and key files that a user uploaded for a platform, one row per (user_id, platform, file_name). The Arcade API owns them because only emulators need them, and they are not something a user takes to other devices, as games and saves are. Fields: user_id, platform, file_name, storage_file_id, size_bytes, sha1, md5, crc32, known_as, retrobios_version. A file is identified with the RetroBIOS dataset once, at upload, and known_as holds the RetroBIOS firmware entries its content matches. Session start compares these stored results with what RetroBIOS says the emulator needs.'
             }
 
             collection Tools {

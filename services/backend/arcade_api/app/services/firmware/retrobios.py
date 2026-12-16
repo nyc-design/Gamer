@@ -17,6 +17,7 @@ class FirmwareIdentity:
 
     sha1: str
     md5: str
+    crc32: str
     size_bytes: int
     # The names of the RetroBIOS firmware entries whose known-good hashes this file matches, e.g. ["bios7.bin"]. Empty when RetroBIOS does not know the content.
     known_as: list[str] = field(default_factory=list)
@@ -50,5 +51,19 @@ async def check_firmware_requirements(
 
     `user_id` is the user whose FirmwareFile records are read from the database, with the identification stored at upload. `emulator` is the emulator record, whose `retrobios_emulator` names its RetroBIOS profile; an emulator without one needs no firmware. `platform` is a universal platform slug, e.g. "nds", which the adapter maps to RetroBIOS's system names, e.g. "nintendo-ds".
     """
+
+    # Return an empty `FirmwareCheck` when the emulator's `retrobios_emulator` is None, because such an emulator needs no firmware.
+
+    # Read the emulator's RetroBIOS profile, which lists every file the emulator reads with its `system`, whether it is `required`, and the size and hashes a good dump has. Nothing loads the RetroBIOS data yet, so this step needs a loader in this file and a decision on how the data files reach the Arcade API.
+
+    # Keep the profile's files whose `system` belongs to `platform`. RetroBIOS names systems its own way, for example "nintendo-ds" for Gamer's "nds", so this step needs a table from Gamer's platform slugs to RetroBIOS's system names.
+
+    # Query the database for the user's FirmwareFile records of `platform`.
+
+    # Report as missing each kept file that is `required` and that the user has no record for with the same file name. A file that is not required is never reported as missing.
+
+    # Report as rejected each kept file that the user did upload, when the size or a hash stored on the record at upload differs from the value the profile gives for that check. Only the checks the profile lists for the file are made. For example, the melonDS profile checks `bios9.bin` by size and CRC-32.
+
+    # Return the two lists.
 
     raise NotImplementedError
