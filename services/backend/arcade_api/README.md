@@ -4,7 +4,7 @@ Arcades, sessions, emulators, tools, configurations, the command queue, and each
 
 ## State
 
-Two of the six routes are declared, with their request and result contracts. `start_session` is implemented (`# IMPLEMENTED:`), together with six of the functions it calls: `find_platform_support`, `find_release`, `find_package`, `fill_configuration_defaults`, `check_session_configuration` and `build_session_details`. It cannot run outside the tests yet, because the other functions it calls are still stubs. Three of those have their steps outlined and wait for something they need: `find_online_arcades` and `publish_nudge` for a Redis client with pub/sub, and `check_tool_selection` for the `jsonschema` package. Also, and the Library API and Saves API clients it needs are not generated until those APIs exist. Every other endpoint is a stub that answers 501. Its body holds the planned steps as comments under a `# STUB:` marker (the implementation-outline stages are STUB, OUTLINED, IMPLEMENTED and REVIEWED). The functions that `start_session` calls are stubbed under `app/services/` with a signature and a docstring only, and each step of `start_session` names the one it uses.
+Two of the six routes are declared, with their request and result contracts. `start_session` is implemented (`# IMPLEMENTED:`), together with eight of the functions it calls: `find_online_arcades`, `publish_nudge`, `find_platform_support`, `find_release`, `find_package`, `fill_configuration_defaults`, `check_session_configuration` and `build_session_details`. It cannot run outside the tests yet, because the other functions it calls are still stubs. `check_firmware_requirements`, `check_tool_selection` and `store_new_session` have their steps outlined, and `queue_start_commands` has had its outline since before. They are implemented in the order `start_session` calls them. Also, and the Library API and Saves API clients it needs are not generated until those APIs exist. Every other endpoint is a stub that answers 501. Its body holds the planned steps as comments under a `# STUB:` marker (the implementation-outline stages are STUB, OUTLINED, IMPLEMENTED and REVIEWED). The functions that `start_session` calls are stubbed under `app/services/` with a signature and a docstring only, and each step of `start_session` names the one it uses.
 
 | Route | File | Endpoints |
 |---|---|---|
@@ -32,7 +32,7 @@ The Emulator, Tools, Configurations and WebDAV Routes are not declared yet.
 | `app/services/sessions/webdav_tokens.py` | `issue_webdav_token` and `read_webdav_token`, for the bearer token of a session's WebDAV. |
 | `app/procedures/` | Copies of the built procedure scripts from the Gamer-Arcade repository, named `<procedure>@<version>.py`. None is copied yet. |
 | `app/services/sessions/session_details.py` | `build_session_details`, which builds the `SessionDetails` that the Session Route returns. |
-| `app/services/arcades/` | `find_online_arcades` (`arcade_status.py`), which asks Redis which arcades have an agent subscribed, and `publish_nudge` (`arcade_nudge.py`). |
+| `app/services/arcades/` | `find_online_arcades` (`arcade_status.py`), which asks Redis which arcades have an agent subscribed, and `publish_nudge` (`arcade_nudge.py`). Both use `runtime.pubsub`, which is `gamer_shared`'s `RedisPubSub` over the Upstash REST API (`upstash-redis`, as in WatchParty). The agent subscribes over a TCP connection to the same Upstash database. |
 | `app/services/sessions/command_deadlines.py` | `claim_deadline_for`, which gives a released command its claim deadline, and `expire_unclaimed_commands`, which expires the commands an arcade did not claim in time. |
 | `app/services/clients/library_client.py` | Temporary stand-in for the calls to the Library API: `get_games`. It is deleted when the generated `gamer_shared.clients.library_client` exists. |
 | `app/services/clients/saves_client.py` | Temporary stand-in for the calls to the Saves API: `get_save_slot`, `check_out_save_slot` and `release_save_checkout`. It is deleted when the generated `gamer_shared.clients.saves_client` exists. |
@@ -43,6 +43,7 @@ The Emulator, Tools, Configurations and WebDAV Routes are not declared yet.
 | `app/services/configurations/session_configurations.py` | `fill_configuration_defaults` and `check_session_configuration`. |
 | `tests/test_routes.py` | Checks that the OpenAPI schema holds exactly the designed routes. |
 | `tests/test_start_session.py` | `start_session`, with the database and every helper replaced, one test for each decision of the endpoint. |
+| `tests/test_arcade_status.py` | `find_online_arcades` and `publish_nudge`, with the runtime's pub/sub replaced. |
 | `tests/test_session_helpers.py` | `build_session_details`, `check_session_configuration` and `fill_configuration_defaults`. |
 | `tests/test_services.py` | Checks that every function the `start_session` outline names exists and has a docstring, and that every endpoint that sets or enforces a claim deadline names the function it uses. |
 

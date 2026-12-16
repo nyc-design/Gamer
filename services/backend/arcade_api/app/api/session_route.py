@@ -14,6 +14,7 @@ from typing import Annotated, get_args
 from uuid import uuid4
 
 from fastapi import APIRouter, Header, HTTPException
+from gamer_shared.cache.pubsub import PubSubUnavailableError
 from gamer_shared.contracts.arcade_contracts import (
     ArcadeSummary,
     ChangeSessionConfigurationsRequest,
@@ -28,10 +29,7 @@ from app.core.runtime import runtime
 from app.models.database.configuration_models import ConfigurationKind
 from app.models.database.session_models import Session, SessionSave
 from app.services.arcades.arcade_nudge import publish_nudge
-from app.services.arcades.arcade_status import (
-    RedisUnavailableError,
-    find_online_arcades,
-)
+from app.services.arcades.arcade_status import find_online_arcades
 from app.services.clients.library_client import get_games
 from app.services.clients.saves_client import (
     SaveSlotSummary,
@@ -129,7 +127,7 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
     try:
         online_arcades = await find_online_arcades([arcade.id])
 
-    except RedisUnavailableError as error:
+    except PubSubUnavailableError as error:
         raise HTTPException(
             status_code=503, detail="Whether the arcade is online could not be checked."
         ) from error
