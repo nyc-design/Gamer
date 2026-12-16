@@ -31,6 +31,14 @@ A checked row approves the logic of that step, not its implementation. The detai
 
 The row that refused a second session on an arcade is removed. An arcade can have several sessions, which share its Gamer environment.
 
+## Implementation, 2026-12-15
+
+The endpoint is implemented under its outline comments, at the user's instruction of 2026-12-15, and its marker is `IMPLEMENTED`. Three things differ from the outline as it was reviewed:
+
+- A failure after the checkout also sets the session's queued and released commands to "cancelled", so the agent never runs the start of a session that has already failed.
+- [find_online_arcades()] raises `RedisUnavailableError` when Redis cannot be asked, which the endpoint turns into 503. The outline said "the Redis error".
+- A save slot that the request names twice is checked out once.
+
 ## Unresolved decisions
 
 - [ ] The request holds a list of save slots, at most one for each game, instead of one slot.
@@ -40,8 +48,8 @@ The row that refused a second session on an arcade is removed. An arcade can hav
 - [ ] Network is a start command of every session, and no other command waits for it.
 - [ ] The first apply is a start command, between stream and launch.
 
-[start_session()]: ../../../../services/backend/arcade_api/app/api/session_route.py#L83
-[find_online_arcades()]: ../../../../services/backend/arcade_api/app/services/arcades/arcade_status.py#L7
+[start_session()]: ../../../../services/backend/arcade_api/app/api/session_route.py#L114
+[find_online_arcades()]: ../../../../services/backend/arcade_api/app/services/arcades/arcade_status.py#L11
 [get_games()]: ../../../../services/backend/arcade_api/app/services/clients/library_client.py#L22
 [find_platform_support()]: ../../../../services/backend/arcade_api/app/services/emulators/emulator_support.py#L9
 [get_save_slot()]: ../../../../services/backend/arcade_api/app/services/clients/saves_client.py#L36
