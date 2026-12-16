@@ -26,7 +26,7 @@ The Emulator, Tools, Configurations and WebDAV Routes are not declared yet.
 | `app/models/database/session_models.py` | `Arcade`, `EnrollmentCode`, `Session` and `Command`. |
 | `app/models/database/configuration_models.py` | The four kinds of configuration (`EmulatorConfiguration`, `HotkeysConfiguration`, `ControllerConfiguration`, `AppearanceConfiguration`) and `ConfigurationDefaults`. |
 | `app/services/sessions/session_progress.py` | `advance_session`, which decides what a session does when one of its commands finishes, and `queue_shutdown_if_idle`, which stops an arcade's shared Gamer environment once no session needs it. |
-| `app/services/sessions/session_commands.py` | `store_new_session` and `queue_start_commands`, which store a new session and queue its eight start commands. `store_new_session` refuses an arcade that already has a session. |
+| `app/services/sessions/session_commands.py` | `store_new_session` and `queue_start_commands`, which store a new session and queue its eight start commands. |
 | `app/services/commands/procedure_scripts.py` | `load_procedure_script`, which reads the text of a procedure script that a claimed command carries. |
 | `app/services/sessions/webdav_tokens.py` | `issue_webdav_token` and `read_webdav_token`, for the bearer token of a session's WebDAV. |
 | `app/procedures/` | Copies of the built procedure scripts from the Gamer-Arcade repository, named `<procedure>@<version>.py`. None is copied yet. |
@@ -36,7 +36,8 @@ The Emulator, Tools, Configurations and WebDAV Routes are not declared yet.
 | `app/services/clients/library_client.py` | Temporary stand-in for the calls to the Library API: `get_games`. It is deleted when the generated `gamer_shared.clients.library_client` exists. |
 | `app/services/clients/saves_client.py` | Temporary stand-in for the calls to the Saves API: `get_save_slot`, `check_out_save_slot` and `release_save_checkout`. It is deleted when the generated `gamer_shared.clients.saves_client` exists. |
 | `app/services/shared/release_lookup.py` | `find_release` and `find_package`, for the releases that emulators and tools both have. |
-| `app/services/emulators/emulator_support.py` | `find_platform_support` and `find_missing_firmware`. |
+| `app/services/emulators/emulator_support.py` | `find_platform_support`. |
+| `app/services/firmware/retrobios.py` | The adapter for RetroBIOS: `identify_firmware`, for an uploaded file, and `check_firmware_requirements`, for a session start. |
 | `app/services/tools/tool_selection.py` | `check_tool_selection`. |
 | `app/services/configurations/session_configurations.py` | `fill_configuration_defaults` and `check_session_configuration`. |
 | `tests/test_routes.py` | Checks that the OpenAPI schema holds exactly the designed routes. |
@@ -57,7 +58,10 @@ The Arcade API is stateless, and nothing calls it on a timer. The design is in `
 The contract alignment left several items open. They were settled as follows, and each is a proposal until the route that uses it is reviewed.
 
 - A session starts with eight commands: boot, network, mount, cache, configure, stream, apply and launch. Network and mount wait for boot. Cache, configure and stream wait for mount. Apply waits for stream. Launch waits for cache, configure and apply. No command waits for network.
-- An arcade plays one session at a time, because version 1 of the arcade contract can address only one environment. `start_session` answers 409 for an arcade whose session has not ended.
+- An arcade can play several sessions at once, in one shared Gamer environment. The arcade side has not built or tested two sessions at once yet.
+- A session's platform is the platform of its first game. Another game may be on a companion platform of the emulator's entry (`PlatformSupport.companion_platforms`), such as a Game Boy Advance game beside a GameCube game in Dolphin.
+- Firmware requirements come from RetroBIOS, not from a list in Gamer. A file is identified at upload, and `start_session` compares the stored results.
+- A save checkout returns the slot's current version and its hash, which the session stores and sends back at finalize, so the Saves API can mark a branch.
 - The web app gets a one-time enrollment code from `create_enrollment_code`. A code is stored in `enrollment_codes` and expires after `enrollment_code_ttl_seconds`. `remove_arcade` revokes an agent.
 - A session's WebDAV token lasts for the whole session. It is derived from the session's ID and a server key and is not stored.
 - `SessionDetails.connection` carries what a player's client needs: the pairing PIN, the port, the local address, and the tailnet name and addresses.

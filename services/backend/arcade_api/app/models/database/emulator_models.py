@@ -19,20 +19,6 @@ from app.models.database.shared_models import Action, MongoDocument, Release
 SaveShape = Literal["single", "multi", "folder"]
 
 
-class FirmwareRequirement(BaseModel):
-    """A BIOS, firmware or key file that an emulator needs for a platform.
-
-    The user provides these files (FirmwareFile); the session WebDAV serves
-    them under /firmware/<platform>/. RomM verifies firmware by hash the same
-    way (models/firmware.py, is_verified).
-    """
-
-    file_name: str
-    # Hashes of known-good dumps. A user file matching none is still served, but flagged as unverified.
-    known_sha1: list[str] = []
-    required: bool = True
-
-
 class EmulatorCapabilities(BaseModel):
     """What an emulator can do for one platform (RomM: PlatformCapabilities)."""
 
@@ -67,7 +53,8 @@ class PlatformSupport(BaseModel):
     # The libretro core for this platform, when the emulator is RetroArch.
     core: str | None = None
     capabilities: EmulatorCapabilities
-    firmware: list[FirmwareRequirement] = []
+    # Other platforms whose games the emulator can load beside a game of this platform. For example, Dolphin's "ngc" entry names "gba", because Dolphin has mGBA built in for GameCube games that link to a Game Boy Advance. A session's platform is the platform of the game it launches, and its other games must be on that platform or on one of these.
+    companion_platforms: list[str] = []
 
 
 class Emulator(MongoDocument):
@@ -79,6 +66,8 @@ class Emulator(MongoDocument):
     releases: list[Release]
     # The release a new session gets unless the user picks another one.
     default_version: str
+    # The emulator's profile in RetroBIOS, e.g. "melonds", which says which firmware files the emulator needs on each platform. None: the emulator needs no firmware.
+    retrobios_emulator: str | None = None
     # The emulator's name in Sigil, when Sigil knows its save layout.
     sigil_emulator: str | None = None
     # The format of the config files that the Configurations Route generates.
@@ -94,18 +83,20 @@ class Emulator(MongoDocument):
 class FirmwareFile(MongoDocument):
     """A BIOS, firmware or key file that a user uploaded for a platform.
 
-    The Arcade API owns firmware because only emulators need it. The Library
-    API holds what a user takes to other devices, which is games, and firmware
-    is not that. A file is verified when its sha1 is in the known_sha1 of a
-    FirmwareRequirement with the same platform and file_name.
+    The Arcade API owns firmware because only emulators need it. The Library API holds what a user takes to other devices, which is games, and firmware is not that. The file is identified with RetroBIOS's data once, at upload (`identify_firmware`), and the result is stored here. The session WebDAV serves the file under /firmware/<platform>/.
 
     Unique: (user_id, platform, file_name).
     """
 
     user_id: str
     platform: str
-    # The name emulators look for, matching FirmwareRequirement.file_name, e.g. "bios7.bin".
+    # The name emulators look for, e.g. "bios7.bin".
     file_name: str
     storage_file_id: str
     size_bytes: int
     sha1: str
+    md5: str
+    # The names of the RetroBIOS firmware entries whose known-good hashes the file matches. Empty when RetroBIOS does not know the content. Such a file is still served, and is shown as unverified.
+    known_as: list[str] = []
+    # The release of the RetroBIOS dataset that the file was identified with.
+    retrobios_version: str
