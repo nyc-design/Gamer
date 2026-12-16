@@ -2,9 +2,8 @@
 
 import pytest
 
-from app.services.arcades import arcade_nudge, arcade_status
-from app.services.arcades.arcade_nudge import publish_nudge
-from app.services.arcades.arcade_status import find_online_arcades
+from app.services.arcades import arcade_methods
+from app.services.arcades.arcade_methods import find_online_arcades, publish_nudge
 
 
 class FakePubSub:
@@ -33,7 +32,7 @@ async def test_an_arcade_with_a_subscribed_agent_is_online(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     runtime = FakeRuntime({"arcade:a1": 1})
-    monkeypatch.setattr(arcade_status, "runtime", runtime)
+    monkeypatch.setattr(arcade_methods, "runtime", runtime)
 
     assert await find_online_arcades(["a1", "a2"]) == {"a1"}
     assert runtime.pubsub.asked == [["arcade:a1", "arcade:a2"]]
@@ -41,7 +40,7 @@ async def test_an_arcade_with_a_subscribed_agent_is_online(
 
 async def test_no_arcades_asks_redis_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     runtime = FakeRuntime({})
-    monkeypatch.setattr(arcade_status, "runtime", runtime)
+    monkeypatch.setattr(arcade_methods, "runtime", runtime)
 
     assert await find_online_arcades([]) == set()
     assert runtime.pubsub.asked == []
@@ -51,7 +50,7 @@ async def test_a_nudge_is_published_on_the_arcades_channel(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     runtime = FakeRuntime({})
-    monkeypatch.setattr(arcade_nudge, "runtime", runtime)
+    monkeypatch.setattr(arcade_methods, "runtime", runtime)
 
     await publish_nudge("a1")
 

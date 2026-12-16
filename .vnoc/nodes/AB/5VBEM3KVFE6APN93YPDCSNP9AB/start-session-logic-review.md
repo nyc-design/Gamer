@@ -48,20 +48,20 @@ The endpoint is implemented under its outline comments, at the user's instructio
 - [ ] Network is a start command of every session, and no other command waits for it.
 - [ ] The first apply is a start command, between stream and launch.
 
-[start_session()]: ../../../../services/backend/arcade_api/app/api/session_route.py#L112
-[find_online_arcades()]: ../../../../services/backend/arcade_api/app/services/arcades/arcade_status.py#L15
+[start_session()]: ../../../../services/backend/arcade_api/app/api/session_route.py#L111
+[find_online_arcades()]: ../../../../services/backend/arcade_api/app/services/arcades/arcade_methods.py#L18
 [get_games()]: ../../../../services/backend/arcade_api/app/services/clients/library_client.py#L22
-[find_platform_support()]: ../../../../services/backend/arcade_api/app/services/emulators/emulator_support.py#L9
+[find_platform_support()]: ../../../../services/backend/arcade_api/app/services/emulators/emulator_methods.py#L9
 [get_save_slot()]: ../../../../services/backend/arcade_api/app/services/clients/saves_client.py#L36
 [find_release()]: ../../../../services/backend/arcade_api/app/services/shared/release_lookup.py#L11
 [find_package()]: ../../../../services/backend/arcade_api/app/services/shared/release_lookup.py#L21
-[check_firmware_requirements()]: ../../../../services/backend/arcade_api/app/services/firmware/retrobios.py#L178
-[check_tool_selection()]: ../../../../services/backend/arcade_api/app/services/tools/tool_selection.py#L12
-[fill_configuration_defaults()]: ../../../../services/backend/arcade_api/app/services/configurations/session_configurations.py#L18
-[check_session_configuration()]: ../../../../services/backend/arcade_api/app/services/configurations/session_configurations.py#L46
+[check_firmware_requirements()]: ../../../../services/backend/arcade_api/app/services/emulators/firmware_methods.py#L49
+[check_tool_selection()]: ../../../../services/backend/arcade_api/app/services/tools/tool_methods.py#L12
+[fill_configuration_defaults()]: ../../../../services/backend/arcade_api/app/services/configurations/configuration_methods.py#L18
+[check_session_configuration()]: ../../../../services/backend/arcade_api/app/services/configurations/configuration_methods.py#L46
 [check_out_save_slot()]: ../../../../services/backend/arcade_api/app/services/clients/saves_client.py#L46
-[store_new_session()]: ../../../../services/backend/arcade_api/app/services/sessions/session_commands.py#L9
+[store_new_session()]: ../../../../services/backend/arcade_api/app/services/sessions/session_methods.py#L22
 [release_save_checkout()]: ../../../../services/backend/arcade_api/app/services/clients/saves_client.py#L62
-[queue_start_commands()]: ../../../../services/backend/arcade_api/app/services/sessions/session_commands.py#L31
-[publish_nudge()]: ../../../../services/backend/arcade_api/app/services/arcades/arcade_nudge.py#L10
-[build_session_details()]: ../../../../services/backend/arcade_api/app/services/sessions/session_details.py#L15
+[queue_start_commands()]: ../../../../services/backend/arcade_api/app/services/sessions/session_methods.py#L44
+[publish_nudge()]: ../../../../services/backend/arcade_api/app/services/arcades/arcade_methods.py#L44
+[build_session_details()]: ../../../../services/backend/arcade_api/app/services/sessions/session_methods.py#L76

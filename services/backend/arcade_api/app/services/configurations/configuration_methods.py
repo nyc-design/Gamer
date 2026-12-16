@@ -1,4 +1,4 @@
-# arcade_api/app/services/configurations/session_configurations.py
+# arcade_api/app/services/configurations/configuration_methods.py
 
 """The configurations a session uses: filling in the user's defaults, and checking that a chosen configuration fits the session."""
 

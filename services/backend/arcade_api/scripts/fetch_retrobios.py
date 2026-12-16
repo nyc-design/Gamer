@@ -1,6 +1,6 @@
 # arcade_api/scripts/fetch_retrobios.py
 
-"""Downloads the RetroBIOS emulator profiles at one pinned commit into `app/data/retrobios/`, which `app/services/firmware/retrobios.py` reads. The image build runs this once, so a starting instance downloads nothing. Run it from `services/backend/arcade_api` with `uv run python scripts/fetch_retrobios.py`. It needs `git`.
+"""Downloads the RetroBIOS emulator profiles at one pinned commit into `app/data/retrobios/`, which `app/services/emulators/firmware_methods.py` reads. The image build runs this once, so a starting instance downloads nothing. Run it from `services/backend/arcade_api` with `uv run python scripts/fetch_retrobios.py`. It needs `git`.
 
 To move to a newer RetroBIOS, change `RETROBIOS_COMMIT`, run the script and run the tests.
 """

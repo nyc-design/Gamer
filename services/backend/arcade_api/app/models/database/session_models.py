@@ -29,7 +29,7 @@ from app.models.database.shared_models import MongoDocument
 class Arcade(MongoDocument):
     """A machine of the user's that runs the Arcade Agent and plays games.
 
-    Whether the arcade is online is not stored. Redis is asked whether the agent is subscribed to the arcade's channel (`app/services/arcades/arcade_status.py`).
+    Whether the arcade is online is not stored. Redis is asked whether the agent is subscribed to the arcade's channel (`app/services/arcades/arcade_methods.py`).
     """
 
     user_id: str
@@ -112,7 +112,7 @@ class Command(MongoDocument):
 
     The queue is the source of truth, and a Redis nudge only tells the agent to ask. The signed envelope is not stored. It is made at each claim, so that its expiry counts from the claim. `id` follows `UNIT_SAFE_ID_PATTERN`, as does a session's `id`, because the agent uses both in systemd unit names.
 
-    A released command can have a claim deadline. A command that the agent has not claimed by then becomes "expired", so a session never waits without end for an arcade that went away (`app/services/sessions/command_deadlines.py`).
+    A released command can have a claim deadline. A command that the agent has not claimed by then becomes "expired", so a session never waits without end for an arcade that went away (`app/services/sessions/command_methods.py`).
 
     Index: (arcade_id, status), (session_id, created_at).
     """
