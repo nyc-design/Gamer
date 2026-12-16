@@ -1,4 +1,4 @@
-# arcade_api/app/services/tools/tool_selection.py
+# arcade_api/app/services/tools/tool_methods.py
 
 """Whether a tool the user turned on in Tools Selection can run in a session."""
 

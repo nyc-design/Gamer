@@ -12,32 +12,32 @@ from app.api.session_route import (
     list_arcades,
     start_session,
 )
-from app.services.sessions import command_deadlines
-from app.services.sessions.session_commands import queue_start_commands
+from app.services.sessions import command_methods
+from app.services.sessions.session_methods import queue_start_commands
 
 START_SESSION_FUNCTIONS = [
-    ("app.services.arcades.arcade_status", "find_online_arcades"),
+    ("app.services.arcades.arcade_methods", "find_online_arcades"),
     ("app.services.clients.library_client", "get_games"),
-    ("app.services.emulators.emulator_support", "find_platform_support"),
+    ("app.services.emulators.emulator_methods", "find_platform_support"),
     ("app.services.clients.saves_client", "get_save_slot"),
     ("app.services.shared.release_lookup", "find_release"),
     ("app.services.shared.release_lookup", "find_package"),
-    ("app.services.firmware.retrobios", "check_firmware_requirements"),
-    ("app.services.tools.tool_selection", "check_tool_selection"),
+    ("app.services.emulators.firmware_methods", "check_firmware_requirements"),
+    ("app.services.tools.tool_methods", "check_tool_selection"),
     (
-        "app.services.configurations.session_configurations",
+        "app.services.configurations.configuration_methods",
         "fill_configuration_defaults",
     ),
     (
-        "app.services.configurations.session_configurations",
+        "app.services.configurations.configuration_methods",
         "check_session_configuration",
     ),
     ("app.services.clients.saves_client", "check_out_save_slot"),
-    ("app.services.sessions.session_commands", "store_new_session"),
+    ("app.services.sessions.session_methods", "store_new_session"),
     ("app.services.clients.saves_client", "release_save_checkout"),
-    ("app.services.sessions.session_commands", "queue_start_commands"),
-    ("app.services.arcades.arcade_nudge", "publish_nudge"),
-    ("app.services.sessions.session_details", "build_session_details"),
+    ("app.services.sessions.session_methods", "queue_start_commands"),
+    ("app.services.arcades.arcade_methods", "publish_nudge"),
+    ("app.services.sessions.session_methods", "build_session_details"),
 ]
 
 
@@ -66,10 +66,10 @@ CLAIM_DEADLINE_USES = [
 OTHER_NAMED_FUNCTIONS = [
     (
         claim_commands,
-        "app.services.commands.procedure_scripts",
+        "app.services.sessions.command_methods",
         "load_procedure_script",
     ),
-    (claim_commands, "app.services.sessions.webdav_tokens", "issue_webdav_token"),
+    (claim_commands, "app.services.sessions.session_methods", "issue_webdav_token"),
 ]
 
 
@@ -77,7 +77,7 @@ OTHER_NAMED_FUNCTIONS = [
 def test_a_claim_deadline_function_exists_and_its_caller_names_it(
     caller: object, function_name: str
 ) -> None:
-    function = getattr(command_deadlines, function_name)
+    function = getattr(command_methods, function_name)
 
     assert callable(function)
     assert function.__doc__

@@ -1,6 +1,6 @@
-# arcade_api/app/services/emulators/emulator_support.py
+# arcade_api/app/services/emulators/emulator_methods.py
 
-"""Which platforms an emulator runs. What firmware it needs there is in `app/services/firmware/retrobios.py`."""
+"""Which platforms an emulator runs. What firmware it needs there is in `app/services/emulators/firmware_methods.py`."""
 
 from app.models.database.emulator_models import Emulator, PlatformSupport
 

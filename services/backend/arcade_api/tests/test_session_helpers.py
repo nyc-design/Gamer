@@ -14,12 +14,12 @@ from app.models.database.configuration_models import (
     HotkeysConfiguration,
 )
 from app.models.database.session_models import Command, Session, SessionSave
-from app.services.configurations import session_configurations
-from app.services.configurations.session_configurations import (
+from app.services.configurations import configuration_methods
+from app.services.configurations.configuration_methods import (
     check_session_configuration,
     fill_configuration_defaults,
 )
-from app.services.sessions.session_details import build_session_details
+from app.services.sessions.session_methods import build_session_details
 
 NOW = datetime(2026, 12, 15, tzinfo=UTC)
 STAMPS = {"created_at": NOW, "updated_at": NOW}
@@ -181,7 +181,7 @@ async def test_defaults_fill_only_the_kinds_the_request_left_out(
         controller_configuration_ids={"nds": "pad"},
         **STAMPS,
     )
-    monkeypatch.setattr(session_configurations, "runtime", FakeRuntime(defaults))
+    monkeypatch.setattr(configuration_methods, "runtime", FakeRuntime(defaults))
 
     filled = await fill_configuration_defaults(
         "user-1",
@@ -199,7 +199,7 @@ async def test_defaults_fill_only_the_kinds_the_request_left_out(
 async def test_a_user_without_defaults_keeps_the_request(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(session_configurations, "runtime", FakeRuntime(None))
+    monkeypatch.setattr(configuration_methods, "runtime", FakeRuntime(None))
     requested = SessionConfigurations(hotkeys_configuration_id="my-keys")
 
     assert (

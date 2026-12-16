@@ -2,9 +2,9 @@
 
 """Session Route: starting, following and stopping sessions, for users through the Client API. Arcade Selection also gets its list of the user's arcades here.
 
-A session is a `Session` record plus its commands in the command queue. Starting a session only queues commands; the Arcade Agent runs them, and each result that arrives on the Arcade Route moves the session forward (`app/services/sessions/session_progress.py`).
+A session is a `Session` record plus its commands in the command queue. Starting a session only queues commands; the Arcade Agent runs them, and each result that arrives on the Arcade Route moves the session forward (`app/services/sessions/session_methods.py`).
 
-Nothing here runs on a timer. A command that the agent did not claim before its claim deadline is expired when one of these endpoints next reads the arcade's commands (`app/services/sessions/command_deadlines.py`), which is soon, because the web app polls `get_session` while a session loads.
+Nothing here runs on a timer. A command that the agent did not claim before its claim deadline is expired when one of these endpoints next reads the arcade's commands (`app/services/sessions/command_methods.py`), which is soon, because the web app polls `get_session` while a session loads.
 
 The acting user arrives as the `X-User-Id` header that the Client API sets. Checking that the caller is the Client API comes with the shared auth code.
 """
@@ -28,8 +28,7 @@ from gamer_shared.contracts.arcade_contracts import (
 from app.core.runtime import runtime
 from app.models.database.configuration_models import ConfigurationKind
 from app.models.database.session_models import Session, SessionSave
-from app.services.arcades.arcade_nudge import publish_nudge
-from app.services.arcades.arcade_status import find_online_arcades
+from app.services.arcades.arcade_methods import find_online_arcades, publish_nudge
 from app.services.clients.library_client import get_games
 from app.services.clients.saves_client import (
     SaveSlotSummary,
@@ -37,19 +36,19 @@ from app.services.clients.saves_client import (
     get_save_slot,
     release_save_checkout,
 )
-from app.services.configurations.session_configurations import (
+from app.services.configurations.configuration_methods import (
     check_session_configuration,
     fill_configuration_defaults,
 )
-from app.services.emulators.emulator_support import find_platform_support
-from app.services.firmware.retrobios import check_firmware_requirements
-from app.services.sessions.session_commands import (
+from app.services.emulators.emulator_methods import find_platform_support
+from app.services.emulators.firmware_methods import check_firmware_requirements
+from app.services.sessions.session_methods import (
+    build_session_details,
     queue_start_commands,
     store_new_session,
 )
-from app.services.sessions.session_details import build_session_details
 from app.services.shared.release_lookup import find_package, find_release
-from app.services.tools.tool_selection import check_tool_selection
+from app.services.tools.tool_methods import check_tool_selection
 
 router = APIRouter(prefix="/api/sessions", tags=["session-route"])
 

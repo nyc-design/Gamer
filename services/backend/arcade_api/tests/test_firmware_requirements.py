@@ -1,4 +1,4 @@
-"""`check_firmware_requirements` against a small profile written for the test, and the loader against the real RetroBIOS profiles when `scripts/fetch_retrobios.py` has been run."""
+"""`check_firmware_requirements` against a small profile written for the test, and the RetroBIOS client against the real RetroBIOS profiles when `scripts/fetch_retrobios.py` has been run."""
 
 from datetime import UTC, datetime
 from pathlib import Path
@@ -7,12 +7,9 @@ from typing import Any
 import pytest
 
 from app.models.database.emulator_models import Emulator, FirmwareFile
-from app.services.firmware import retrobios
-from app.services.firmware.retrobios import (
-    PROFILES_DIR,
-    check_firmware_requirements,
-    load_emulator_profile,
-)
+from app.services.clients.retrobios_client import PROFILES_DIR, RetroBiosClient
+from app.services.emulators import firmware_methods
+from app.services.emulators.firmware_methods import check_firmware_requirements
 
 NOW = datetime(2026, 12, 15, tzinfo=UTC)
 
@@ -90,13 +87,10 @@ def emulator(retrobios_emulator: str | None = "test") -> Emulator:
 def uploaded(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[FirmwareFile]:
     records: list[FirmwareFile] = []
     (tmp_path / "test.yml").write_text(PROFILE)
-    monkeypatch.setattr(retrobios, "PROFILES_DIR", tmp_path)
-    monkeypatch.setattr(retrobios, "runtime", FakeRuntime(records))
-    load_emulator_profile.cache_clear()
+    monkeypatch.setattr(firmware_methods, "retrobios_client", RetroBiosClient(tmp_path))
+    monkeypatch.setattr(firmware_methods, "runtime", FakeRuntime(records))
 
-    yield records
-
-    load_emulator_profile.cache_clear()
+    return records
 
 
 async def test_required_files_of_the_platform_are_missing_until_uploaded(
@@ -145,11 +139,13 @@ async def test_an_emulator_without_a_profile_needs_no_firmware(
     not PROFILES_DIR.is_dir(), reason="run scripts/fetch_retrobios.py first"
 )
 def test_every_pinned_retrobios_profile_can_be_read() -> None:
-    load_emulator_profile.cache_clear()
+    client = RetroBiosClient()
 
     for profile_path in PROFILES_DIR.glob("*.yml"):
-        load_emulator_profile(profile_path.stem)
+        client.get_emulator_profile(profile_path.stem)
 
-    melonds_files = {file.file_name for file in load_emulator_profile("melonds").files}
+    melonds_files = {
+        file.file_name for file in client.get_emulator_profile("melonds").files
+    }
 
     assert {"bios7.bin", "bios9.bin", "firmware.bin"} <= melonds_files

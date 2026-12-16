@@ -20,7 +20,7 @@ from app.models.database.session_models import Arcade, Session
 from app.models.database.shared_models import Release, ReleasePackage
 from app.services.clients.library_client import LibraryGame
 from app.services.clients.saves_client import SaveCheckout, SaveSlotSummary
-from app.services.firmware.retrobios import FirmwareCheck
+from app.services.emulators.firmware_methods import FirmwareCheck
 
 NOW = datetime(2026, 12, 15, tzinfo=UTC)
 

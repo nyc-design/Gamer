@@ -26,26 +26,23 @@ The Emulator, Tools, Configurations and WebDAV Routes are not declared yet.
 | `app/models/database/tool_models.py` | `Tool`. |
 | `app/models/database/session_models.py` | `Arcade`, `EnrollmentCode`, `Session` and `Command`. |
 | `app/models/database/configuration_models.py` | The four kinds of configuration (`EmulatorConfiguration`, `HotkeysConfiguration`, `ControllerConfiguration`, `AppearanceConfiguration`) and `ConfigurationDefaults`. |
-| `app/services/sessions/session_progress.py` | `advance_session`, which decides what a session does when one of its commands finishes, and `queue_shutdown_if_idle`, which stops an arcade's shared Gamer environment once no session needs it. |
-| `app/services/sessions/session_commands.py` | `store_new_session` and `queue_start_commands`, which store a new session and queue its eight start commands. |
-| `app/services/commands/procedure_scripts.py` | `load_procedure_script`, which reads the text of a procedure script that a claimed command carries. |
-| `app/services/sessions/webdav_tokens.py` | `issue_webdav_token` and `read_webdav_token`, for the bearer token of a session's WebDAV. |
-| `app/procedures/` | Copies of the built procedure scripts from the Gamer-Arcade repository, named `<procedure>@<version>.py`. None is copied yet. |
-| `app/services/sessions/session_details.py` | `build_session_details`, which builds the `SessionDetails` that the Session Route returns. |
-| `app/services/arcades/` | `find_online_arcades` (`arcade_status.py`), which asks Redis which arcades have an agent subscribed, and `publish_nudge` (`arcade_nudge.py`). Both use `runtime.pubsub`, which is `gamer_shared`'s `RedisPubSub` over the Upstash REST API (`upstash-redis`, as in WatchParty). The agent subscribes over a TCP connection to the same Upstash database. |
-| `app/services/sessions/command_deadlines.py` | `claim_deadline_for`, which gives a released command its claim deadline, and `expire_unclaimed_commands`, which expires the commands an arcade did not claim in time. |
+| `app/services/arcades/arcade_methods.py` | `find_online_arcades`, which asks Redis which arcades have an agent subscribed, and `publish_nudge`. Both use `runtime.pubsub`, which is `gamer_shared`'s `RedisPubSub` over the Upstash REST API (`upstash-redis`, as in WatchParty). The agent subscribes over a TCP connection to the same Upstash database. |
+| `app/services/sessions/session_methods.py` | `store_new_session` and `queue_start_commands`, which store a new session and queue its eight start commands. `build_session_details`, which builds the `SessionDetails` that the Session Route returns. `advance_session`, which decides what a session does when one of its commands finishes, and `queue_shutdown_if_idle`, which stops an arcade's shared Gamer environment after its last session. `issue_webdav_token` and `read_webdav_token`, for the bearer token of a session's WebDAV. |
+| `app/services/sessions/command_methods.py` | `claim_deadline_for`, which gives a released command its claim deadline, and `expire_unclaimed_commands`, which expires the commands an arcade did not claim in time. `load_procedure_script`, which reads the text of a procedure script that a claimed command carries. |
+| `app/services/emulators/emulator_methods.py` | `find_platform_support`. |
+| `app/services/emulators/firmware_methods.py` | `identify_firmware`, for an uploaded file (still a stub), and `check_firmware_requirements`, for a session start. Both get what they know about firmware from the RetroBIOS client. |
+| `app/services/tools/tool_methods.py` | `check_tool_selection`. |
+| `app/services/configurations/configuration_methods.py` | `fill_configuration_defaults` and `check_session_configuration`. |
+| `app/services/shared/release_lookup.py` | `find_release` and `find_package`, for the releases that emulators and tools both have. |
+| `app/services/clients/retrobios_client.py` | `retrobios_client`, Gamer's client for the RetroBIOS data: `get_emulator_profile` and `get_platform_files` read an emulator's profile, and `ProfileFile.first_failed_check` compares a dump's size and hashes with it. `RETROBIOS_SYSTEMS` maps Gamer's platform slugs to RetroBIOS's system names. It reads files pinned into the image and makes no network call. |
 | `app/services/clients/library_client.py` | Temporary stand-in for the calls to the Library API: `get_games`. It is deleted when the generated `gamer_shared.clients.library_client` exists. |
 | `app/services/clients/saves_client.py` | Temporary stand-in for the calls to the Saves API: `get_save_slot`, `check_out_save_slot` and `release_save_checkout`. It is deleted when the generated `gamer_shared.clients.saves_client` exists. |
-| `app/services/shared/release_lookup.py` | `find_release` and `find_package`, for the releases that emulators and tools both have. |
-| `app/services/emulators/emulator_support.py` | `find_platform_support`. |
-| `app/services/firmware/retrobios.py` | The adapter for RetroBIOS: `identify_firmware`, for an uploaded file (still a stub), and `check_firmware_requirements`, for a session start, which reads an emulator's profile with `load_emulator_profile`. `RETROBIOS_SYSTEMS` maps Gamer's platform slugs to RetroBIOS's system names. |
+| `app/procedures/` | Copies of the built procedure scripts from the Gamer-Arcade repository, named `<procedure>@<version>.py`. None is copied yet. |
 | `scripts/fetch_retrobios.py` | Downloads the RetroBIOS emulator profiles of one pinned commit into `app/data/retrobios/`, which is not committed. The image build must run it, and so must a developer who wants the test that reads every real profile. |
-| `app/services/tools/tool_selection.py` | `check_tool_selection`. |
-| `app/services/configurations/session_configurations.py` | `fill_configuration_defaults` and `check_session_configuration`. |
 | `tests/test_routes.py` | Checks that the OpenAPI schema holds exactly the designed routes. |
 | `tests/test_start_session.py` | `start_session`, with the database and every helper replaced, one test for each decision of the endpoint. |
-| `tests/test_arcade_status.py` | `find_online_arcades` and `publish_nudge`, with the runtime's pub/sub replaced. |
-| `tests/test_firmware_requirements.py` | `check_firmware_requirements` against a small profile, and `load_emulator_profile` against every real profile when the data has been fetched. |
+| `tests/test_arcade_methods.py` | `find_online_arcades` and `publish_nudge`, with the runtime's pub/sub replaced. |
+| `tests/test_firmware_requirements.py` | `check_firmware_requirements` against a small profile, and the RetroBIOS client against every real profile when the data has been fetched. |
 | `tests/test_session_helpers.py` | `build_session_details`, `check_session_configuration` and `fill_configuration_defaults`. |
 | `tests/test_services.py` | Checks that every function the `start_session` outline names exists and has a docstring, and that every endpoint that sets or enforces a claim deadline names the function it uses. |
 
