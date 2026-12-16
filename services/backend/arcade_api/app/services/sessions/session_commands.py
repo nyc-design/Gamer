@@ -1,27 +1,15 @@
 # arcade_api/app/services/sessions/session_commands.py
 
-"""Storing a new session and queuing the commands that start it. Version 1 of the arcade contract can address one Gamer environment on an arcade, so an arcade has one active session at a time. What happens after a command finishes is in `session_progress.py`."""
-
-from dataclasses import dataclass
+"""Storing a new session and queuing the commands that start it. An arcade can play several sessions at once. They share the arcade's Gamer environment, and each has its own systemd slice, mount and work folder there, named after the session's ID. What happens when a command finishes is in `session_progress.py`."""
 
 from app.models.database.session_models import Command, Session
 
 
-@dataclass
-class StoredSession:
-    """What `store_new_session` found while it stored a session."""
-
-    # False when the arcade already had a session that is "starting", "running" or "stopping", and the new session was therefore not stored.
-    stored: bool
-    # The arcade's "shutdown" command that has not reached a final status, which the new session's boot command must wait for. None when there is none.
-    unfinished_shutdown: Command | None = None
-
-
 # STUB: store_new_session
-async def store_new_session(session: Session) -> StoredSession:
-    """Stores a new session, unless its arcade already has an active one, and looks for a "shutdown" command of the arcade that has not reached a final status. Returns whether the session was stored, and that shutdown command.
+async def store_new_session(session: Session) -> Command | None:
+    """Stores a new session and looks for a "shutdown" command of its arcade that has not reached a final status. Returns that shutdown command, which the session's boot command must wait for, or None when there is none.
 
-    `session` is the complete Session record with the status "starting". The check, the insert and the lookup happen in one database transaction that also writes the arcade record, which is the same record `queue_shutdown_if_idle` writes. So two sessions that start on one arcade at the same moment cannot both be stored, and a shutdown that is queued at the same moment either sees this session and is not queued, or is found here.
+    `session` is the complete Session record with the status "starting". The insert and the lookup happen in one database transaction that also writes the arcade record, which is the same record `queue_shutdown_if_idle` writes. So a shutdown that is queued at the same moment either sees this session and is not queued, or is found here.
     """
 
     raise NotImplementedError

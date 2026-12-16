@@ -22,7 +22,7 @@ START_SESSION_FUNCTIONS = [
     ("app.services.clients.saves_client", "get_save_slot"),
     ("app.services.shared.release_lookup", "find_release"),
     ("app.services.shared.release_lookup", "find_package"),
-    ("app.services.emulators.emulator_support", "find_missing_firmware"),
+    ("app.services.firmware.retrobios", "check_firmware_requirements"),
     ("app.services.tools.tool_selection", "check_tool_selection"),
     (
         "app.services.configurations.session_configurations",

@@ -90,19 +90,17 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
 
     # Ask `find_online_arcades` whether the arcade's agent is subscribed to the arcade's Redis channel, and return 409 if it is not, because the nudge at the end would reach nobody. Return 503 if Redis cannot be asked.
 
-    # Query the database for a session of this arcade that is "starting", "running" or "stopping", and return 409 naming that session if there is one, because an arcade runs one session at a time.
+    # Call the Library API with `get_games` for `user_id` and `body.game_ids`, and return 404 if the user does not have one of the games. The session's platform is the platform of the first game, which is the game that is launched.
 
-    # Call the Library API with `get_games` for `user_id` and `body.game_ids`. Return 404 if the user does not have one of the games, and 422 if the games are not all on one platform. That shared platform is the session's platform.
+    # Query the database for the emulator matching `body.emulator_id`, and return 404 if none matches. Return 422 if the emulator is disabled or `find_platform_support` finds no entry for the session's platform. Return 422 if another game's platform is neither the session's platform nor one of that entry's `companion_platforms`. For example, Dolphin's entry for the GameCube names the Game Boy Advance as a companion platform, so a session can hold a GameCube game and a Game Boy Advance game.
 
-    # Query the database for the emulator matching `body.emulator_id`, and return 404 if none matches. Return 422 if the emulator is disabled or `find_platform_support` finds no entry for the session's platform.
+    # Call the Saves API with `get_save_slot` for `user_id` and `body.save_slot_id`, and return 404 if the user has no such slot. Return 422 if the slot belongs to a game that is not one of `body.game_ids`, or if the slot is a state slot and the emulator's entry for the platform does not support states.
 
-    # Call the Saves API with `get_save_slot` for `user_id` and `body.save_slot_id`, and return 404 if the user has no such slot. Return 422 if the slot is a state slot and the emulator's entry for the platform does not support states.
-
-    # Choose the emulator version: `body.emulator_version` when it is set, otherwise for a state slot the version that wrote the slot's current state, and otherwise the emulator's `default_version`.
+    # Choose the emulator version: `body.emulator_version` when it is set, and otherwise the emulator's `default_version`, which is its latest release.
 
     # Look up that version among the emulator's releases with `find_release`, and its package for the arcade's `os` and `arch` with `find_package`. Return 422 if either finds nothing. The arcade's `os` is what its sessions run on, and not the machine's own `host_os`.
 
-    # Compare the emulator's required firmware for the platform with the user's firmware files with `find_missing_firmware`, and return 409 naming the missing file names if any required file is absent.
+    # Check the firmware with `check_firmware_requirements` for the session's platform and each companion platform among the games. It compares what RetroBIOS says the emulator needs with what was stored about each of the user's firmware files when the file was uploaded, so no file is downloaded or hashed here. Return 409 naming the files that are missing or that the emulator does not accept.
 
     # Query the database for each tool in `body.tools`, and return 404 if one does not exist. Return 422 with the reason `check_tool_selection` gives when a tool is disabled, does not support this emulator, this platform or the arcade's `os`, its options do not fit its `options_schema`, or its chosen release has no package for the arcade's `os` and `arch`.
 
@@ -110,11 +108,11 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
 
     # Query the database for each configuration that is now named, among the user's own and Gamer's shared ones, and return 404 if one does not exist. Return 422 with the reason `check_session_configuration` gives when the emulator configuration is for another emulator, or the controller or appearance configuration does not fit the session's platform.
 
-    # Check out the save slot for this session through the Saves API with `check_out_save_slot`, which locks the slot, and return 409 if another session already holds it. Every check above comes before this call, so a request that is refused never leaves a slot locked.
+    # Check out the save slot for this session through the Saves API with `check_out_save_slot`, which locks the slot and returns the ID and hash of the slot's current version. Return 409 if another session already holds the slot. Every check above comes before this call, so a request that is refused never leaves a slot locked.
 
-    # Store the Session record with the choices above and the status "starting" through `store_new_session`. If it reports that the arcade got another active session in the meantime, release the slot with `release_save_checkout` and return 409.
+    # Store the Session record with the choices above, the checkout's base version and the status "starting" through `store_new_session`, which also returns the arcade's "shutdown" command that has not finished, if there is one.
 
-    # If any step from here on fails, release the save slot through the Saves API with `release_save_checkout` and set the session to "failed" before answering with the error, so the slot is not left locked.
+    # If this step or a later one fails, release the save slot through the Saves API with `release_save_checkout` and set the session to "failed" before answering with the error, so the slot is not left locked.
 
     # Queue the eight start commands with `queue_start_commands`: boot, network, mount, cache, configure, stream, apply and launch. Pass it the unfinished shutdown command that `store_new_session` found, which the boot command must wait for. Only boot can be claimed at once. Each of the others is released when the commands it depends on have succeeded.
 

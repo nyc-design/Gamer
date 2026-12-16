@@ -76,6 +76,9 @@ class Session(MongoDocument):
     emulator_version: str
     # The Saves API slot this session holds checked out until its save is finalized.
     save_slot_id: str
+    # The slot's current version when the session checked the slot out, and the hash of that version's save, both from the Saves API. The session sends them back when its save is finalized, and the Saves API marks the new version as a branch when the slot's current version is by then another one. None when the slot had no version yet.
+    save_base_version_id: str | None = None
+    save_base_hash: str | None = None
     tools: list[ToolSelection] = []
     # The request's choices with every omitted kind already replaced by the user's default at start, so changing a default later does not change this session. The hotkeys, controller and appearance choices can change during play.
     configurations: SessionConfigurations = Field(default_factory=SessionConfigurations)

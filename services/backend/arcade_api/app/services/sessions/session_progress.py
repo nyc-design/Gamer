@@ -24,7 +24,7 @@ async def advance_session(command: Command) -> bool:
 
     # If the stop command finished and the launch command is still claimed, set `cancel_requested` on the launch command, so the agent kills the launch script and anything the emulator left behind
 
-    # If the flush command succeeded, ask the Saves API to finalize the save checkout, which turns the working files into one save version and unlocks the slot
+    # If the flush command succeeded, ask the Saves API to finalize the save checkout, sending the session's `save_base_version_id` and `save_base_hash`, which turns the working files into one save version and unlocks the slot
 
     # If the flush command did not succeed, do not finalize: set the session to "failed" and leave the checkout and its working files in place, so the uploads that did arrive can be recovered instead of becoming a broken save version; queue neither unmount nor shutdown, because the session's rclone still holds the save uploads that failed and keeps trying to send them
 

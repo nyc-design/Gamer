@@ -4,7 +4,7 @@
 
 This file is a stand-in and will be deleted. Clients for Gamer's own APIs are generated into `gamer_shared/clients/<api>_client.py` from each API's OpenAPI schema (`services/backend/scripts/generate_clients.py`), with one method per route, named after the route function. The Saves API has no routes or contracts yet, so nothing can be generated for it. Once it has them, callers use the generated `SavesClient`, and `SaveSlotSummary` is replaced by the model in `gamer_shared/contracts/saves_contracts.py`.
 
-`SaveSlotSummary` is a provisional type that holds only what the Arcade API reads.
+`SaveSlotSummary` and `SaveCheckout` are provisional types that hold only what the Arcade API reads.
 """
 
 from typing import Literal
@@ -18,8 +18,16 @@ class SaveSlotSummary(BaseModel):
     slot_id: str
     # "save": the slot holds the game's own saves. "state": the slot holds an emulator save state. Mirrors the Saves API's `SaveKind`.
     kind: Literal["save", "state"]
-    # The emulator version that wrote the slot's current version. A state only loads in that version. None when the slot has no version yet or the version did not record it.
-    emulator_version: str | None = None
+    # The Library API game the slot belongs to. None for a memory card that every game of an emulator shares.
+    game_id: str | None = None
+
+
+class SaveCheckout(BaseModel):
+    """Provisional: what the Saves API answers when a session has checked out a slot."""
+
+    # The slot's current version and the hash of that version's save. The caller sends both back when it finalizes the checkout. None when the slot has no version yet.
+    base_version_id: str | None = None
+    base_hash: str | None = None
 
 
 # STUB: get_save_slot
@@ -35,8 +43,8 @@ async def get_save_slot(user_id: str, save_slot_id: str) -> SaveSlotSummary | No
 # STUB: check_out_save_slot
 async def check_out_save_slot(
     user_id: str, save_slot_id: str, session_id: str, arcade_id: str
-) -> bool:
-    """Asks the Saves API to check out a save slot for a session, which locks the slot so nothing else can write to it until the session's save is finalized or the checkout is released. Returns True when the session now holds the slot, and False when another session already holds it.
+) -> SaveCheckout | None:
+    """Asks the Saves API to check out a save slot for a session, which locks the slot so nothing else can write to it until the session's save is finalized or the checkout is released. Returns the checkout when the session now holds the slot, and None when another session already holds it.
 
     `user_id` is the user who must own the slot. `save_slot_id` names the slot. `session_id` is the ID of the session that will hold the checkout, which the caller has chosen but not stored yet. `arcade_id` is the arcade the session plays on, which the Saves API records on the checkout.
     """
