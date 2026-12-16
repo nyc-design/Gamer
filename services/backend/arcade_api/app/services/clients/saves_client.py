@@ -28,6 +28,8 @@ class SaveCheckout(BaseModel):
     # The slot's current version and the hash of that version's save. The caller sends both back when it finalizes the checkout. None when the slot has no version yet.
     base_version_id: str | None = None
     base_hash: str | None = None
+    # Where the emulator expects each file of the save. The Saves API gets these from Sigil, which knows each emulator's save layout.
+    native_paths: list[str] = []
 
 
 # STUB: get_save_slot
@@ -42,11 +44,15 @@ async def get_save_slot(user_id: str, save_slot_id: str) -> SaveSlotSummary | No
 
 # STUB: check_out_save_slot
 async def check_out_save_slot(
-    user_id: str, save_slot_id: str, session_id: str, arcade_id: str
+    user_id: str,
+    save_slot_id: str,
+    session_id: str,
+    arcade_id: str,
+    sigil_emulator: str | None,
 ) -> SaveCheckout | None:
     """Asks the Saves API to check out a save slot for a session, which locks the slot so nothing else can write to it until the session's save is finalized or the checkout is released. Returns the checkout when the session now holds the slot, and None when another session already holds it.
 
-    `user_id` is the user who must own the slot. `save_slot_id` names the slot. `session_id` is the ID of the session that will hold the checkout, which the caller has chosen but not stored yet. `arcade_id` is the arcade the session plays on, which the Saves API records on the checkout.
+    `user_id` is the user who must own the slot. `save_slot_id` names the slot. `session_id` is the ID of the session that will hold the checkout, which the caller has chosen but not stored yet. `arcade_id` is the arcade the session plays on, which the Saves API records on the checkout. `sigil_emulator` is the emulator's name in Sigil, for which the native paths are worked out; with None the checkout has no native paths.
     """
 
     raise NotImplementedError

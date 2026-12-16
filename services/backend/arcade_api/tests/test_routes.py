@@ -59,7 +59,7 @@ VALID_BODIES = {
         "arcade_id": "arcade-1",
         "game_ids": ["game-1"],
         "emulator_id": "melonds",
-        "save_slot_id": "slot-1",
+        "save_slot_ids": ["slot-1"],
     },
     "/api/sessions/{session_id}/configurations": {"appearance_configuration_id": None},
     "/api/sessions/{session_id}/actions": {

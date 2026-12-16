@@ -58,6 +58,17 @@ class EnrollmentCode(MongoDocument):
     used_at: datetime | None = None
 
 
+class SessionSave(BaseModel):
+    """One save slot that a session holds checked out, with what the Saves API answered at the checkout."""
+
+    slot_id: str
+    # The slot's current version at the checkout, and the hash of that version's save. The session sends both back when the save is finalized, and the Saves API marks the new version as a branch when the slot's current version is by then another one. None when the slot had no version yet.
+    base_version_id: str | None = None
+    base_hash: str | None = None
+    # Where the emulator expects each file of the save, as Sigil gives it. The WebDAV Route serves the save's files at these paths in the session's tree.
+    native_paths: list[str] = []
+
+
 class Session(MongoDocument):
     """One play session on an arcade: what the user chose in the Session Builder, and how far the session has got.
 
@@ -68,17 +79,16 @@ class Session(MongoDocument):
 
     user_id: str
     arcade_id: str
-    # Library API game IDs. The first is the game launched.
+    # Library API game IDs, on any platforms.
     game_ids: list[str]
+    # The game that is launched: the first of `game_ids` whose platform the emulator runs. `platform` is that game's platform.
+    launched_game_id: str
     platform: str
     emulator_id: str
     # The release that was chosen when the session started, never None.
     emulator_version: str
-    # The Saves API slot this session holds checked out until its save is finalized.
-    save_slot_id: str
-    # The slot's current version when the session checked the slot out, and the hash of that version's save, both from the Saves API. The session sends them back when its save is finalized, and the Saves API marks the new version as a branch when the slot's current version is by then another one. None when the slot had no version yet.
-    save_base_version_id: str | None = None
-    save_base_hash: str | None = None
+    # The save slots this session holds checked out until its saves are finalized, at most one for each game.
+    saves: list[SessionSave] = []
     tools: list[ToolSelection] = []
     # The request's choices with every omitted kind already replaced by the user's default at start, so changing a default later does not change this session. The hotkeys, controller and appearance choices can change during play.
     configurations: SessionConfigurations = Field(default_factory=SessionConfigurations)

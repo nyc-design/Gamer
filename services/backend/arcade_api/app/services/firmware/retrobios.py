@@ -1,6 +1,6 @@
 # arcade_api/app/services/firmware/retrobios.py
 
-"""Gamer's adapter for RetroBIOS (github.com/Abdess/retrobios, MIT for its scripts and metadata), which knows which BIOS, firmware and key files each emulator needs and how to recognise a good dump. Gamer keeps no firmware list of its own.
+"""Gamer's adapter for RetroBIOS (github.com/Abdess/retrobios, MIT for its scripts and metadata), which knows which BIOS, firmware and key files each emulator needs and how to recognise a good dump. Gamer keeps no firmware list of its own. The adapter reads two parts of RetroBIOS's data: `database.json`, which lists known files by hash, and the emulator profiles in `emulators/`, which list the files each emulator reads and whether each is required. The upload steps follow RomM's (`backend/models/firmware.py`): hash the file, mark a known dump as verified, and keep an unknown file.
 
 A firmware file is identified once, when the user uploads it, and the result is stored on its FirmwareFile record. Starting a session only compares stored results with RetroBIOS's requirements, so it never downloads or hashes a file.
 """
@@ -44,11 +44,11 @@ def identify_firmware(file_path: Path) -> FirmwareIdentity:
 
 # STUB: check_firmware_requirements
 async def check_firmware_requirements(
-    user_id: str, emulator: Emulator, platforms: list[str]
+    user_id: str, emulator: Emulator, platform: str
 ) -> FirmwareCheck:
-    """Compares what RetroBIOS says an emulator needs on some platforms with the user's firmware files. Returns the required files that are missing and the uploaded files the emulator does not accept. Both lists are empty when the session can start. A file that RetroBIOS marks as optional is never reported as missing.
+    """Compares what RetroBIOS says an emulator needs on one platform with the user's firmware files. Returns the required files that are missing and the uploaded files the emulator does not accept. Both lists are empty when the session can start. A file that RetroBIOS marks as optional is never reported as missing.
 
-    `user_id` is the user whose FirmwareFile records are read from the database, with the identification stored at upload. `emulator` is the emulator record, whose `retrobios_emulator` names its RetroBIOS profile; an emulator without one needs no firmware. `platforms` are universal platform slugs, e.g. ["ngc", "gba"] for a GameCube game with a Game Boy Advance game beside it.
+    `user_id` is the user whose FirmwareFile records are read from the database, with the identification stored at upload. `emulator` is the emulator record, whose `retrobios_emulator` names its RetroBIOS profile; an emulator without one needs no firmware. `platform` is a universal platform slug, e.g. "nds", which the adapter maps to RetroBIOS's system names, e.g. "nintendo-ds".
     """
 
     raise NotImplementedError
