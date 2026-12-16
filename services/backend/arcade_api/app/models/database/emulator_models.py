@@ -94,6 +94,8 @@ class FirmwareFile(MongoDocument):
     size_bytes: int
     sha1: str
     md5: str
+    # Some RetroBIOS emulator profiles check a file by its CRC-32 and size only.
+    crc32: str
     # The names of the RetroBIOS firmware entries whose known-good hashes the file matches. Empty when RetroBIOS does not know the content. Such a file is still served, and is shown as unverified.
     known_as: list[str] = []
     # The release of the RetroBIOS dataset that the file was identified with.

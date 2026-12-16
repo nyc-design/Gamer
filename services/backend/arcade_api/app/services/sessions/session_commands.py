@@ -12,6 +12,18 @@ async def store_new_session(session: Session) -> Command | None:
     `session` is the complete Session record with the status "starting". The insert and the lookup happen in one database transaction that also writes the arcade record, which is the same record `queue_shutdown_if_idle` writes. So a shutdown that is queued at the same moment either sees this session and is not queued, or is found here.
     """
 
+    # Start a MongoDB transaction on the runtime's database client. `MongoCollection` cannot take part in a transaction yet, so this step needs that added to `gamer_shared`. A transaction also needs a replica set, which MongoDB Atlas is and a plain local test server is not.
+
+    # Inside the transaction, set `updated_at` on the session's arcade record. `queue_shutdown_if_idle` writes the same record in its own transaction, so MongoDB lets only one of the two commit and the other runs again and sees what the first one stored.
+
+    # Inside the transaction, insert the session.
+
+    # Inside the transaction, query the commands for the arcade's command of kind "shutdown" whose status is "queued", "released" or "claimed".
+
+    # Commit, and run the whole transaction again when MongoDB reports a transient conflict.
+
+    # Return the shutdown command that was found, or None.
+
     raise NotImplementedError
 
 
