@@ -4,13 +4,17 @@
 
 from gamer_shared.contracts.arcade_contracts import SessionConfigurations
 
+from app.core.runtime import runtime
 from app.models.database.configuration_models import (
     AnyConfiguration,
+    AppearanceConfiguration,
     ConfigurationKind,
+    ControllerConfiguration,
+    EmulatorConfiguration,
 )
 
 
-# STUB: fill_configuration_defaults
+# IMPLEMENTED: fill_configuration_defaults
 async def fill_configuration_defaults(
     user_id: str, requested: SessionConfigurations, emulator_id: str, platform: str
 ) -> SessionConfigurations:
@@ -19,10 +23,26 @@ async def fill_configuration_defaults(
     `user_id` is the user whose `ConfigurationDefaults` record is read. `requested` holds the configuration IDs the request named, which are returned unchanged. `emulator_id` selects the user's default emulator configuration, which is stored per emulator. `platform` selects the user's default controller and appearance configurations, which are stored per platform.
     """
 
-    raise NotImplementedError
+    # Read the user's defaults. A user who never set a default has no record, which is the same as a record with no defaults.
+    defaults = await runtime.configuration_defaults.find_one({"id": user_id})
+
+    if defaults is None:
+        return requested
+
+    # Keep each ID the request named, and fill each kind it left as None from the defaults. Hotkeys have one default, the emulator configuration has one for each emulator, and the controller and appearance configurations have one for each platform.
+    return SessionConfigurations(
+        emulator_configuration_id=requested.emulator_configuration_id
+        or defaults.emulator_configuration_ids.get(emulator_id),
+        hotkeys_configuration_id=requested.hotkeys_configuration_id
+        or defaults.hotkeys_configuration_id,
+        controller_configuration_id=requested.controller_configuration_id
+        or defaults.controller_configuration_ids.get(platform),
+        appearance_configuration_id=requested.appearance_configuration_id
+        or defaults.appearance_configuration_ids.get(platform),
+    )
 
 
-# STUB: check_session_configuration
+# IMPLEMENTED: check_session_configuration
 def check_session_configuration(
     configuration: AnyConfiguration,
     kind: ConfigurationKind,
@@ -34,4 +54,32 @@ def check_session_configuration(
     `configuration` is the configuration record. `kind` is the kind the session would use it as, which the record's own `kind` must equal. `emulator_id` is the session's emulator, which an emulator configuration must be for. `platform` is the session's platform, which a controller or appearance configuration must fit, and an emulator configuration too when it names a platform.
     """
 
-    raise NotImplementedError
+    # Refuse a configuration of another kind, such as a hotkeys configuration named as the session's controller configuration.
+    if configuration.kind != kind:
+        return f"The configuration {configuration.id} is a {configuration.kind} configuration, and the session would use it as its {kind} configuration."
+
+    # An emulator configuration holds one emulator's config files, so it must be for the session's emulator, and for the session's platform when it names one.
+    if isinstance(configuration, EmulatorConfiguration):
+        if configuration.emulator_id != emulator_id:
+            return f"The configuration {configuration.id} is for the emulator {configuration.emulator_id}, and the session's emulator is {emulator_id}."
+
+        if configuration.platform is not None and configuration.platform != platform:
+            return f"The configuration {configuration.id} is for the platform {configuration.platform}, and the session's platform is {platform}."
+
+    # A controller configuration maps a pad to one platform's buttons.
+    if (
+        isinstance(configuration, ControllerConfiguration)
+        and configuration.platform != platform
+    ):
+        return f"The configuration {configuration.id} is for the platform {configuration.platform}, and the session's platform is {platform}."
+
+    # An appearance configuration with no platforms fits every platform.
+    if (
+        isinstance(configuration, AppearanceConfiguration)
+        and configuration.platforms
+        and platform not in configuration.platforms
+    ):
+        return f"The configuration {configuration.id} is for the platforms {', '.join(configuration.platforms)}, and the session's platform is {platform}."
+
+    # A hotkeys configuration fits every session.
+    return None

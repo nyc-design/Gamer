@@ -16,4 +16,12 @@ async def find_online_arcades(arcade_ids: list[str]) -> set[str]:
     Raises `RedisUnavailableError` when Redis cannot be asked, so a caller never reads a Redis outage as every arcade being offline.
     """
 
+    # Return an empty set without asking Redis when `arcade_ids` is empty.
+
+    # Send one `PUBSUB NUMSUB` command to Redis with the channel `arcade:<arcade_id>` of every arcade, through the Redis client of the runtime. That client does not exist yet: the shared cache speaks to Upstash over REST and has no pub/sub call.
+
+    # Raise `RedisUnavailableError` from the client's error when the command fails or times out.
+
+    # Read the answer, which alternates channel names and subscriber counts, and return the ID of every arcade whose channel has at least one subscriber.
+
     raise NotImplementedError
