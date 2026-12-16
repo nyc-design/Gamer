@@ -7,9 +7,8 @@ from pydantic import Field
 class Settings(SharedSettings):
     service_name: str = Field(default="arcade-api", alias="SERVICE_NAME")
 
-    # Carries the nudge that tells an Arcade Agent to ask for work. The agent's subscription to its channel is also how the server knows the arcade is online.
-    redis_url: str | None = Field(default=None, alias="REDIS_URL")
-    # The Redis URL that enrollment hands to an agent, for its subscription. Its Redis user may only subscribe to channels named "arcade:*", so an agent can neither publish nor read keys.
+    # The nudge that tells an Arcade Agent to ask for work is published through the shared Upstash settings (UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN). The agent's subscription to its channel is also how the server knows the arcade is online.
+    # The Redis URL that enrollment hands to an agent, for its subscription. It is the TCP address of the same Upstash database, because a subscription needs a connection that stays open. Its Redis user may only subscribe to channels named "arcade:*", so an agent can neither publish nor read keys.
     agent_redis_url: str | None = Field(default=None, alias="AGENT_REDIS_URL")
 
     # The Ed25519 private key that signs every command, base64. The Arcade Agent has the public key built in.

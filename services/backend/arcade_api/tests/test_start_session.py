@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from gamer_shared.cache.pubsub import PubSubUnavailableError
 from gamer_shared.contracts.arcade_contracts import SessionDetails
 
 from app.api import session_route
@@ -17,7 +18,6 @@ from app.models.database.emulator_models import (
 )
 from app.models.database.session_models import Arcade, Session
 from app.models.database.shared_models import Release, ReleasePackage
-from app.services.arcades.arcade_status import RedisUnavailableError
 from app.services.clients.library_client import LibraryGame
 from app.services.clients.saves_client import SaveCheckout, SaveSlotSummary
 from app.services.firmware.retrobios import FirmwareCheck
@@ -286,7 +286,7 @@ def test_a_redis_outage_is_not_read_as_offline(
     world: World, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     async def find_online_arcades(arcade_ids: list[str]) -> set[str]:
-        raise RedisUnavailableError
+        raise PubSubUnavailableError
 
     monkeypatch.setattr(session_route, "find_online_arcades", find_online_arcades)
 

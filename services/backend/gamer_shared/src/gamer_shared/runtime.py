@@ -26,6 +26,7 @@ Everything else imports that one object::
 
     runtime.rate_limiter      # distributed quotas: Depends(runtime.rate_limiter.enforce(policy))
     runtime.cache             # two-tier cache (in-process + Upstash Redis)
+    runtime.pubsub            # Redis pub/sub over Upstash: publish, and count a channel's subscribers
     runtime.database          # this service's MongoDB database: runtime.database.collection(name, Model)
     runtime.verifier          # inbound: verifies bearer tokens against the ZITADEL JWKS
     runtime.auth              # inbound: principals and route guards
@@ -52,6 +53,7 @@ from typing import Any
 from fastapi import Request
 
 from gamer_shared.cache.cache_master import CacheMaster
+from gamer_shared.cache.pubsub import RedisPubSub
 from gamer_shared.core.settings import SharedSettings
 from gamer_shared.database.mongo import MongoDatabase
 from gamer_shared.dependencies.auth.authorization_dependencies import Authorizer
@@ -72,6 +74,12 @@ class ServiceRuntime:
     @cached_property
     def cache(self) -> CacheMaster:
         return CacheMaster(self.settings)
+
+    @cached_property
+    def pubsub(self) -> RedisPubSub:
+        """Redis pub/sub over Upstash: publish, and count a channel's subscribers."""
+
+        return RedisPubSub(self.settings)
 
     @cached_property
     def database(self) -> MongoDatabase:
@@ -135,6 +143,9 @@ class ServiceRuntime:
 
         if "rate_limiter" in self.__dict__:
             await self.rate_limiter.aclose()
+
+        if "pubsub" in self.__dict__:
+            await self.pubsub.aclose()
 
         if "database" in self.__dict__:
             await self.database.aclose()
