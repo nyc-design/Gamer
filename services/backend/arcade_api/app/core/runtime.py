@@ -10,7 +10,7 @@ from app.models.database.configuration_models import (
     ConfigurationDefaults,
     StoredConfiguration,
 )
-from app.models.database.emulator_models import Emulator
+from app.models.database.emulator_models import Emulator, FirmwareFile
 from app.models.database.session_models import Arcade, Command, Session
 from app.models.database.tool_models import Tool
 
@@ -45,6 +45,10 @@ class ArcadeRuntime(ServiceRuntime):
     @cached_property
     def configuration_defaults(self) -> MongoCollection[ConfigurationDefaults]:
         return self.database.collection("configuration_defaults", ConfigurationDefaults)
+
+    @cached_property
+    def firmware_files(self) -> MongoCollection[FirmwareFile]:
+        return self.database.collection("firmware_files", FirmwareFile)
 
 
 runtime = ArcadeRuntime(settings)
