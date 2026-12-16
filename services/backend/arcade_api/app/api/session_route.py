@@ -9,7 +9,9 @@ Nothing here runs on a timer. A command that the agent did not claim before its 
 The acting user arrives as the `X-User-Id` header that the Client API sets. Checking that the caller is the Client API comes with the shared auth code.
 """
 
-from typing import Annotated
+from datetime import UTC, datetime
+from typing import Annotated, get_args
+from uuid import uuid4
 
 from fastapi import APIRouter, Header, HTTPException
 from gamer_shared.contracts.arcade_contracts import (
@@ -21,6 +23,35 @@ from gamer_shared.contracts.arcade_contracts import (
     StartActionRequest,
     StartSessionRequest,
 )
+
+from app.core.runtime import runtime
+from app.models.database.configuration_models import ConfigurationKind
+from app.models.database.session_models import Session, SessionSave
+from app.services.arcades.arcade_nudge import publish_nudge
+from app.services.arcades.arcade_status import (
+    RedisUnavailableError,
+    find_online_arcades,
+)
+from app.services.clients.library_client import get_games
+from app.services.clients.saves_client import (
+    SaveSlotSummary,
+    check_out_save_slot,
+    get_save_slot,
+    release_save_checkout,
+)
+from app.services.configurations.session_configurations import (
+    check_session_configuration,
+    fill_configuration_defaults,
+)
+from app.services.emulators.emulator_support import find_platform_support
+from app.services.firmware.retrobios import check_firmware_requirements
+from app.services.sessions.session_commands import (
+    queue_start_commands,
+    store_new_session,
+)
+from app.services.sessions.session_details import build_session_details
+from app.services.shared.release_lookup import find_package, find_release
+from app.services.tools.tool_selection import check_tool_selection
 
 router = APIRouter(prefix="/api/sessions", tags=["session-route"])
 
@@ -78,7 +109,7 @@ async def remove_arcade(arcade_id: str, user_id: UserId) -> None:
     raise HTTPException(status_code=501, detail="Not implemented")
 
 
-# STUB: start_session
+# IMPLEMENTED: start_session
 @router.post("", status_code=201)
 async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDetails:
     """Starts a session on one of the user's arcades: checks the choices, checks out the save slots, queues the start commands and nudges the Arcade Agent. Returns the new session with the status "starting". The arcade then carries out the commands, and the session becomes "running" later, when the launch command reports that the emulator is up.
@@ -88,39 +119,266 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
 
     # Query the database for the arcade matching `body.arcade_id` and `user_id`, and return 404 if none matches.
 
+    arcade = await runtime.arcades.find_one({"id": body.arcade_id, "user_id": user_id})
+
+    if arcade is None:
+        raise HTTPException(status_code=404, detail="The arcade was not found.")
+
     # Ask `find_online_arcades` whether the arcade's agent is subscribed to the arcade's Redis channel, and return 409 if it is not, because the nudge at the end would reach nobody. Return 503 if Redis cannot be asked.
+
+    try:
+        online_arcades = await find_online_arcades([arcade.id])
+
+    except RedisUnavailableError as error:
+        raise HTTPException(
+            status_code=503, detail="Whether the arcade is online could not be checked."
+        ) from error
+
+    if arcade.id not in online_arcades:
+        raise HTTPException(status_code=409, detail="The arcade is not online.")
 
     # Call the Library API with `get_games` for `user_id` and `body.game_ids`, and return 404 if the user does not have one of the games. The games may be on any platforms.
 
+    games = {game.game_id: game for game in await get_games(user_id, body.game_ids)}
+    missing_games = [game_id for game_id in body.game_ids if game_id not in games]
+
+    if missing_games:
+        raise HTTPException(
+            status_code=404,
+            detail=f"These games are not in the library: {', '.join(missing_games)}.",
+        )
+
     # Query the database for the emulator matching `body.emulator_id`, and return 404 if none matches. Return 422 if the emulator is disabled. Take the first game in `body.game_ids` for whose platform `find_platform_support` finds an entry, and return 422 if there is none. That game is the one launched, and its platform is the session's platform. The other games are served in the session's tree, and the user loads them from the emulator.
+
+    emulator = await runtime.emulators.find_one({"id": body.emulator_id})
+
+    if emulator is None:
+        raise HTTPException(status_code=404, detail="The emulator was not found.")
+
+    if not emulator.is_enabled:
+        raise HTTPException(
+            status_code=422, detail=f"The emulator {emulator.id} is disabled."
+        )
+
+    launched_game_id = None
+    platform_support = None
+
+    for game_id in body.game_ids:
+        platform_support = find_platform_support(emulator, games[game_id].platform)
+
+        if platform_support is not None:
+            launched_game_id = game_id
+            break
+
+    if launched_game_id is None or platform_support is None:
+        raise HTTPException(
+            status_code=422,
+            detail=f"The emulator {emulator.id} runs none of the platforms of the chosen games.",
+        )
+
+    platform = platform_support.platform
 
     # Call the Saves API with `get_save_slot` for `user_id` and each of `body.save_slot_ids`, and return 404 if the user lacks one of the slots. Return 422 if a slot belongs to a game that is not one of `body.game_ids`, if two slots belong to the same game, or if a slot is a state slot and the emulator's entry for the session's platform does not support states.
 
+    save_slots: list[SaveSlotSummary] = []
+    games_with_a_slot: set[str] = set()
+
+    for save_slot_id in dict.fromkeys(body.save_slot_ids):
+        save_slot = await get_save_slot(user_id, save_slot_id)
+
+        if save_slot is None:
+            raise HTTPException(
+                status_code=404, detail=f"The save slot {save_slot_id} was not found."
+            )
+
+        if save_slot.game_id is not None:
+            if save_slot.game_id not in games:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"The save slot {save_slot_id} belongs to a game that is not in the session.",
+                )
+
+            if save_slot.game_id in games_with_a_slot:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"The game {save_slot.game_id} has more than one save slot in the session.",
+                )
+
+            games_with_a_slot.add(save_slot.game_id)
+
+        if (
+            save_slot.kind == "state"
+            and not platform_support.capabilities.supports_states
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail=f"The save slot {save_slot_id} holds a save state, and the emulator {emulator.id} has no save states on {platform}.",
+            )
+
+        save_slots.append(save_slot)
+
     # Choose the emulator version: `body.emulator_version` when it is set, and otherwise the emulator's `default_version`, which is its latest release.
+
+    emulator_version = body.emulator_version or emulator.default_version
 
     # Look up that version among the emulator's releases with `find_release`, and its package for the arcade's `os` and `arch` with `find_package`. Return 422 if either finds nothing. The arcade's `os` is what its sessions run on, and not the machine's own `host_os`.
 
+    release = find_release(emulator.releases, emulator_version)
+
+    if release is None:
+        raise HTTPException(
+            status_code=422,
+            detail=f"The emulator {emulator.id} has no version {emulator_version}.",
+        )
+
+    if find_package(release, arcade.os, arcade.arch) is None:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Version {emulator_version} of the emulator {emulator.id} has no package for {arcade.os} on {arcade.arch}.",
+        )
+
     # Check the firmware with `check_firmware_requirements` for the session's platform. It compares what RetroBIOS says the emulator needs with what was stored about each of the user's firmware files when the file was uploaded, so no file is downloaded or hashed here. Return 409 naming the files that are missing or that the emulator does not accept.
+
+    firmware = await check_firmware_requirements(user_id, emulator, platform)
+
+    if firmware.missing or firmware.rejected:
+        problems = [f"{file_name} is missing" for file_name in firmware.missing] + [
+            f"{file_name} is not a file the emulator accepts"
+            for file_name in firmware.rejected
+        ]
+
+        raise HTTPException(
+            status_code=409, detail=f"Firmware for {platform}: {'; '.join(problems)}."
+        )
 
     # Query the database for each tool in `body.tools`, and return 404 if one does not exist. Return 422 with the reason `check_tool_selection` gives when a tool is disabled, does not support this emulator, this platform or the arcade's `os`, its options do not fit its `options_schema`, or its chosen release has no package for the arcade's `os` and `arch`.
 
+    for selection in body.tools:
+        tool = await runtime.tools.find_one({"id": selection.tool_id})
+
+        if tool is None:
+            raise HTTPException(
+                status_code=404, detail=f"The tool {selection.tool_id} was not found."
+            )
+
+        refusal = check_tool_selection(tool, selection, emulator.id, platform, arcade)
+
+        if refusal is not None:
+            raise HTTPException(status_code=422, detail=refusal)
+
     # Replace each configuration kind that `body.configurations` leaves as None with the user's default of that kind, through `fill_configuration_defaults`, which reads the user's ConfigurationDefaults from the database.
+
+    configurations = await fill_configuration_defaults(
+        user_id, body.configurations, emulator.id, platform
+    )
 
     # Query the database for each configuration that is now named, among the user's own and Gamer's shared ones, and return 404 if one does not exist. Return 422 with the reason `check_session_configuration` gives when the emulator configuration is for another emulator, or the controller or appearance configuration does not fit the session's platform.
 
+    for kind in get_args(ConfigurationKind):
+        configuration_id = getattr(configurations, f"{kind}_configuration_id")
+
+        if configuration_id is None:
+            continue
+
+        # A configuration with no user is one that Gamer offers to everyone.
+        stored = await runtime.configurations.find_one(
+            {"id": configuration_id, "user_id": {"$in": [user_id, None]}}
+        )
+
+        if stored is None:
+            raise HTTPException(
+                status_code=404,
+                detail=f"The configuration {configuration_id} was not found.",
+            )
+
+        refusal = check_session_configuration(stored.root, kind, emulator.id, platform)
+
+        if refusal is not None:
+            raise HTTPException(status_code=422, detail=refusal)
+
     # Check out each save slot for this session through the Saves API with `check_out_save_slot`. A checkout locks the slot and returns the ID and hash of the slot's current version, and the native paths at which the emulator expects the save's files, which Sigil works out. If another session already holds one of the slots, release the slots checked out so far with `release_save_checkout` and return 409. Every check above comes before this step, so a request that is refused never leaves a slot locked.
 
+    session_id = uuid4().hex
+    saves: list[SessionSave] = []
+
+    for save_slot in save_slots:
+        checkout = await check_out_save_slot(
+            user_id, save_slot.slot_id, session_id, arcade.id, emulator.sigil_emulator
+        )
+
+        if checkout is None:
+            for held in saves:
+                await release_save_checkout(held.slot_id, session_id)
+
+            raise HTTPException(
+                status_code=409,
+                detail=f"Another session holds the save slot {save_slot.slot_id}.",
+            )
+
+        saves.append(
+            SessionSave(
+                slot_id=save_slot.slot_id,
+                base_version_id=checkout.base_version_id,
+                base_hash=checkout.base_hash,
+                native_paths=checkout.native_paths,
+            )
+        )
+
     # Store the Session record with the choices above, one `SessionSave` for each checkout and the status "starting" through `store_new_session`, which also returns the arcade's "shutdown" command that has not finished, if there is one.
+    now = datetime.now(UTC)
+    session = Session(
+        id=session_id,
+        created_at=now,
+        updated_at=now,
+        user_id=user_id,
+        arcade_id=arcade.id,
+        game_ids=body.game_ids,
+        launched_game_id=launched_game_id,
+        platform=platform,
+        emulator_id=emulator.id,
+        emulator_version=emulator_version,
+        saves=saves,
+        tools=body.tools,
+        configurations=configurations,
+    )
+
+    try:
+        unfinished_shutdown = await store_new_session(session)
+
+        # Queue the eight start commands with `queue_start_commands`: boot, network, mount, cache, configure, stream, apply and launch. Pass it the unfinished shutdown command that `store_new_session` found, which the boot command must wait for. Only boot can be claimed at once. Each of the others is released when the commands it depends on have succeeded.
+        commands = await queue_start_commands(session, unfinished_shutdown)
+
+        # Publish a nudge on the arcade's Redis channel with `publish_nudge`, so the agent claims the boot command now. If the agent went away since the check at the top, the boot command expires at its claim deadline and the session fails then.
+        await publish_nudge(arcade.id)
 
     # If this step or a later one fails, release every save slot through the Saves API with `release_save_checkout` and set the session to "failed" before answering with the error, so no slot is left locked.
+    except Exception as error:
+        failed_at = datetime.now(UTC)
 
-    # Queue the eight start commands with `queue_start_commands`: boot, network, mount, cache, configure, stream, apply and launch. Pass it the unfinished shutdown command that `store_new_session` found, which the boot command must wait for. Only boot can be claimed at once. Each of the others is released when the commands it depends on have succeeded.
+        # The commands are cancelled as well, so the agent never runs the start of a session that has already failed.
+        await runtime.commands.update(
+            {"session_id": session_id, "status": {"$in": ["queued", "released"]}},
+            {"$set": {"status": "cancelled", "updated_at": failed_at}},
+        )
+        await runtime.sessions.update(
+            {"id": session_id},
+            {
+                "$set": {
+                    "status": "failed",
+                    "error": f"The session could not be started: {error}",
+                    "ended_at": failed_at,
+                    "updated_at": failed_at,
+                }
+            },
+        )
 
-    # Publish a nudge on the arcade's Redis channel with `publish_nudge`, so the agent claims the boot command now. If the agent went away since the check at the top, the boot command expires at its claim deadline and the session fails then.
+        for held in saves:
+            await release_save_checkout(held.slot_id, session_id)
+
+        raise
 
     # Return the session with `build_session_details`: one stage for each queued command, and a connection that is still empty.
-
-    raise HTTPException(status_code=501, detail="Not implemented")
+    return build_session_details(session, commands)
 
 
 # STUB: list_sessions

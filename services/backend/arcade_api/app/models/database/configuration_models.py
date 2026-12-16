@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, RootModel
 
 from app.models.database.shared_models import MongoDocument
 
@@ -134,6 +134,10 @@ AnyConfiguration = Annotated[
     | AppearanceConfiguration,
     Field(discriminator="kind"),
 ]
+
+
+class StoredConfiguration(RootModel[AnyConfiguration]):
+    """One document of the configurations collection, read as the model its `kind` names. `root` is that model. It exists because a collection is read through one model class."""
 
 
 # --- defaults ---

@@ -1,4 +1,4 @@
-"""The OpenAPI schema holds exactly the designed routes, and none of them is implemented yet."""
+"""The OpenAPI schema holds exactly the designed routes, and every route that is not implemented yet answers 501."""
 
 from typing import get_args
 
@@ -80,7 +80,12 @@ def test_the_schema_holds_every_designed_route() -> None:
     assert in_schema == set(DESIGNED_ROUTES)
 
 
-@pytest.mark.parametrize(("method", "path"), DESIGNED_ROUTES, ids=lambda part: part)
+# Implemented routes have their own test files, such as tests/test_start_session.py.
+IMPLEMENTED_ROUTES = [("POST", "/api/sessions")]
+STUB_ROUTES = [route for route in DESIGNED_ROUTES if route not in IMPLEMENTED_ROUTES]
+
+
+@pytest.mark.parametrize(("method", "path"), STUB_ROUTES, ids=lambda part: part)
 def test_a_valid_call_reaches_the_stub(method: str, path: str) -> None:
     client = TestClient(app)
 

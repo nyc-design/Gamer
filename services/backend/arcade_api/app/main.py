@@ -1,6 +1,6 @@
 # arcade_api/app/main.py
 
-"""Stub: the Arcade Route and the Session Route are declared so their contracts can be reviewed; none is implemented yet."""
+"""The Arcade Route and the Session Route. `start_session` is implemented. Every other endpoint is a stub that answers 501, declared so its contract can be reviewed."""
 
 from fastapi import FastAPI
 

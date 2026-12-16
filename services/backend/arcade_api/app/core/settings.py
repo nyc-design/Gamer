@@ -1,15 +1,12 @@
 # arcade_api/app/core/settings.py
 
+from gamer_shared.core.settings import SharedSettings
 from pydantic import Field
-from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class Settings(BaseSettings):
-    model_config = SettingsConfigDict(populate_by_name=True, extra="ignore")
-
+class Settings(SharedSettings):
     service_name: str = Field(default="arcade-api", alias="SERVICE_NAME")
 
-    mongodb_uri: str | None = Field(default=None, alias="MONGODB_URI")
     # Carries the nudge that tells an Arcade Agent to ask for work. The agent's subscription to its channel is also how the server knows the arcade is online.
     redis_url: str | None = Field(default=None, alias="REDIS_URL")
     # The Redis URL that enrollment hands to an agent, for its subscription. Its Redis user may only subscribe to channels named "arcade:*", so an agent can neither publish nor read keys.
@@ -39,9 +36,6 @@ class Settings(BaseSettings):
     )
     # How many seconds of play every session's replay buffer holds, for the "save_replay" action. 0 turns the buffer off.
     replay_buffer_seconds: int = Field(default=30, alias="REPLAY_BUFFER_SECONDS")
-
-    library_api_url: str | None = Field(default=None, alias="LIBRARY_API_URL")
-    saves_api_url: str | None = Field(default=None, alias="SAVES_API_URL")
 
 
 settings = Settings()
