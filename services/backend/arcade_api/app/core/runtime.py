@@ -6,7 +6,10 @@ from gamer_shared.database import MongoCollection
 from gamer_shared.runtime import ServiceRuntime
 
 from app.core.settings import settings
-from app.models.database.configuration_models import StoredConfiguration
+from app.models.database.configuration_models import (
+    ConfigurationDefaults,
+    StoredConfiguration,
+)
 from app.models.database.emulator_models import Emulator
 from app.models.database.session_models import Arcade, Command, Session
 from app.models.database.tool_models import Tool
@@ -38,6 +41,10 @@ class ArcadeRuntime(ServiceRuntime):
     @cached_property
     def configurations(self) -> MongoCollection[StoredConfiguration]:
         return self.database.collection("configurations", StoredConfiguration)
+
+    @cached_property
+    def configuration_defaults(self) -> MongoCollection[ConfigurationDefaults]:
+        return self.database.collection("configuration_defaults", ConfigurationDefaults)
 
 
 runtime = ArcadeRuntime(settings)
