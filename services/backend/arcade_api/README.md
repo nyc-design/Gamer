@@ -4,7 +4,7 @@ Arcades, sessions, emulators, tools, configurations, the command queue, and each
 
 ## State
 
-Two of the six routes are declared, with their request and result contracts. `start_session` is implemented (`# IMPLEMENTED:`), together with eight of the functions it calls: `find_online_arcades`, `publish_nudge`, `find_platform_support`, `find_release`, `find_package`, `fill_configuration_defaults`, `check_session_configuration` and `build_session_details`. It cannot run outside the tests yet, because the other functions it calls are still stubs. `check_firmware_requirements`, `check_tool_selection` and `store_new_session` have their steps outlined, and `queue_start_commands` has had its outline since before. They are implemented in the order `start_session` calls them. Also, and the Library API and Saves API clients it needs are not generated until those APIs exist. Every other endpoint is a stub that answers 501. Its body holds the planned steps as comments under a `# STUB:` marker (the implementation-outline stages are STUB, OUTLINED, IMPLEMENTED and REVIEWED). The functions that `start_session` calls are stubbed under `app/services/` with a signature and a docstring only, and each step of `start_session` names the one it uses.
+Two of the six routes are declared, with their request and result contracts. `start_session` is implemented (`# IMPLEMENTED:`), together with nine of the functions it calls: `find_online_arcades`, `publish_nudge`, `check_firmware_requirements`, `find_platform_support`, `find_release`, `find_package`, `fill_configuration_defaults`, `check_session_configuration` and `build_session_details`. It cannot run outside the tests yet, because the other functions it calls are still stubs. `check_tool_selection` and `store_new_session` have their steps outlined, and `queue_start_commands` has had its outline since before. They are implemented in the order `start_session` calls them. Also, and the Library API and Saves API clients it needs are not generated until those APIs exist. Every other endpoint is a stub that answers 501. Its body holds the planned steps as comments under a `# STUB:` marker (the implementation-outline stages are STUB, OUTLINED, IMPLEMENTED and REVIEWED). The functions that `start_session` calls are stubbed under `app/services/` with a signature and a docstring only, and each step of `start_session` names the one it uses.
 
 | Route | File | Endpoints |
 |---|---|---|
@@ -38,12 +38,14 @@ The Emulator, Tools, Configurations and WebDAV Routes are not declared yet.
 | `app/services/clients/saves_client.py` | Temporary stand-in for the calls to the Saves API: `get_save_slot`, `check_out_save_slot` and `release_save_checkout`. It is deleted when the generated `gamer_shared.clients.saves_client` exists. |
 | `app/services/shared/release_lookup.py` | `find_release` and `find_package`, for the releases that emulators and tools both have. |
 | `app/services/emulators/emulator_support.py` | `find_platform_support`. |
-| `app/services/firmware/retrobios.py` | The adapter for RetroBIOS: `identify_firmware`, for an uploaded file, and `check_firmware_requirements`, for a session start. |
+| `app/services/firmware/retrobios.py` | The adapter for RetroBIOS: `identify_firmware`, for an uploaded file (still a stub), and `check_firmware_requirements`, for a session start, which reads an emulator's profile with `load_emulator_profile`. `RETROBIOS_SYSTEMS` maps Gamer's platform slugs to RetroBIOS's system names. |
+| `scripts/fetch_retrobios.py` | Downloads the RetroBIOS emulator profiles of one pinned commit into `app/data/retrobios/`, which is not committed. The image build must run it, and so must a developer who wants the test that reads every real profile. |
 | `app/services/tools/tool_selection.py` | `check_tool_selection`. |
 | `app/services/configurations/session_configurations.py` | `fill_configuration_defaults` and `check_session_configuration`. |
 | `tests/test_routes.py` | Checks that the OpenAPI schema holds exactly the designed routes. |
 | `tests/test_start_session.py` | `start_session`, with the database and every helper replaced, one test for each decision of the endpoint. |
 | `tests/test_arcade_status.py` | `find_online_arcades` and `publish_nudge`, with the runtime's pub/sub replaced. |
+| `tests/test_firmware_requirements.py` | `check_firmware_requirements` against a small profile, and `load_emulator_profile` against every real profile when the data has been fetched. |
 | `tests/test_session_helpers.py` | `build_session_details`, `check_session_configuration` and `fill_configuration_defaults`. |
 | `tests/test_services.py` | Checks that every function the `start_session` outline names exists and has a docstring, and that every endpoint that sets or enforces a claim deadline names the function it uses. |
 
