@@ -150,12 +150,14 @@ class StartSessionRequest(BaseModel):
     arcade_id: str
     game_ids: list[str] = Field(
         min_length=1
-    )  # Library API game IDs of one playthrough. The first is the one launched, and its platform is the session's platform. The others are further discs of that game, or games of a companion platform of the emulator, such as a Game Boy Advance game beside a GameCube game in Dolphin
+    )  # Library API game IDs, on any platforms. The game launched is the first one whose platform the emulator runs
     emulator_id: str
     emulator_version: str | None = (
         None  # None: the emulator's default_version, which is its latest release
     )
-    save_slot_id: str
+    save_slot_ids: list[str] = Field(
+        min_length=1
+    )  # save slots of the session's games, at most one for each game
     tools: list[ToolSelection] = []
     configurations: SessionConfigurations = Field(default_factory=SessionConfigurations)
 
@@ -193,7 +195,7 @@ class SessionDetails(BaseModel):
     platform: str
     emulator_id: str
     emulator_version: str
-    save_slot_id: str
+    save_slot_ids: list[str]
     configurations: (
         SessionConfigurations  # what the session uses now, after any change during play
     )

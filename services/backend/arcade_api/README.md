@@ -59,9 +59,10 @@ The contract alignment left several items open. They were settled as follows, an
 
 - A session starts with eight commands: boot, network, mount, cache, configure, stream, apply and launch. Network and mount wait for boot. Cache, configure and stream wait for mount. Apply waits for stream. Launch waits for cache, configure and apply. No command waits for network.
 - An arcade can play several sessions at once, in one shared Gamer environment. The arcade side has not built or tested two sessions at once yet.
-- A session's platform is the platform of its first game. Another game may be on a companion platform of the emulator's entry (`PlatformSupport.companion_platforms`), such as a Game Boy Advance game beside a GameCube game in Dolphin.
-- Firmware requirements come from RetroBIOS, not from a list in Gamer. A file is identified at upload, and `start_session` compares the stored results.
-- A save checkout returns the slot's current version and its hash, which the session stores and sends back at finalize, so the Saves API can mark a branch.
+- A session's games may be on any platforms. The game launched is the first one whose platform the emulator runs, and its platform is the session's platform.
+- A session can hold several save slots, at most one for each of its games.
+- Firmware requirements come from RetroBIOS's data (`database.json` and its emulator profiles), read by Gamer's own adapter, not from a list in Gamer. The upload steps follow RomM's. A file is identified at upload, and `start_session` compares the stored results.
+- A save checkout returns the slot's current version and its hash, which the session stores and sends back at finalize, so the Saves API can mark a branch. It also returns the save's native paths from Sigil, at which the WebDAV Route serves the save's files.
 - The web app gets a one-time enrollment code from `create_enrollment_code`. A code is stored in `enrollment_codes` and expires after `enrollment_code_ttl_seconds`. `remove_arcade` revokes an agent.
 - A session's WebDAV token lasts for the whole session. It is derived from the session's ID and a server key and is not stored.
 - `SessionDetails.connection` carries what a player's client needs: the pairing PIN, the port, the local address, and the tailnet name and addresses.

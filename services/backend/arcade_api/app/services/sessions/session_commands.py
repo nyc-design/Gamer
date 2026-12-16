@@ -30,7 +30,7 @@ async def queue_start_commands(
 
     # Build `NetworkParameters` with the arcade's name as the tailnet host name.
 
-    # Build `MountParameters` with the session's WebDAV URL, the emulator's save and state folders for the session's platform plus "/outputs/captures" as the synced folders, and the platform's `save_upload_delay_seconds` as the write-back time. The WebDAV token is not stored on the command. The claim endpoint adds it as a secret.
+    # Build `MountParameters` with the session's WebDAV URL, the folders of the native save paths in `session.saves`, the emulator's state folder for the session's platform and "/outputs/captures" as the synced folders, and the platform's `save_upload_delay_seconds` as the write-back time. The WebDAV token is not stored on the command. The claim endpoint adds it as a secret.
 
     # Build `CacheParameters` with one `CachePackage` for the emulator release's package for the arcade's `os` and `arch`, one for each selected tool's package, and one for each game file that is delivered as an archive. A package's `install` of "extract" sets `extract`, and "run_from_cache" sets `executable`.
 

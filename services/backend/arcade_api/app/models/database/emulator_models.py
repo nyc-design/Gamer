@@ -53,8 +53,6 @@ class PlatformSupport(BaseModel):
     # The libretro core for this platform, when the emulator is RetroArch.
     core: str | None = None
     capabilities: EmulatorCapabilities
-    # Other platforms whose games the emulator can load beside a game of this platform. For example, Dolphin's "ngc" entry names "gba", because Dolphin has mGBA built in for GameCube games that link to a Game Boy Advance. A session's platform is the platform of the game it launches, and its other games must be on that platform or on one of these.
-    companion_platforms: list[str] = []
 
 
 class Emulator(MongoDocument):

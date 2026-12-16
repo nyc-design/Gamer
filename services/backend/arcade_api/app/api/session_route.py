@@ -81,26 +81,26 @@ async def remove_arcade(arcade_id: str, user_id: UserId) -> None:
 # STUB: start_session
 @router.post("", status_code=201)
 async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDetails:
-    """Starts a session on one of the user's arcades: checks the choices, checks out the save slot, queues the start commands and nudges the Arcade Agent. Returns the new session with the status "starting". The arcade then carries out the commands, and the session becomes "running" later, when the launch command reports that the emulator is up.
+    """Starts a session on one of the user's arcades: checks the choices, checks out the save slots, queues the start commands and nudges the Arcade Agent. Returns the new session with the status "starting". The arcade then carries out the commands, and the session becomes "running" later, when the launch command reports that the emulator is up.
 
-    `body` holds what the Session Builder collected. `user_id` is the acting user, who must own the arcade and the save slot.
+    `body` holds what the Session Builder collected. `user_id` is the acting user, who must own the arcade and the save slots.
     """
 
     # Query the database for the arcade matching `body.arcade_id` and `user_id`, and return 404 if none matches.
 
     # Ask `find_online_arcades` whether the arcade's agent is subscribed to the arcade's Redis channel, and return 409 if it is not, because the nudge at the end would reach nobody. Return 503 if Redis cannot be asked.
 
-    # Call the Library API with `get_games` for `user_id` and `body.game_ids`, and return 404 if the user does not have one of the games. The session's platform is the platform of the first game, which is the game that is launched.
+    # Call the Library API with `get_games` for `user_id` and `body.game_ids`, and return 404 if the user does not have one of the games. The games may be on any platforms.
 
-    # Query the database for the emulator matching `body.emulator_id`, and return 404 if none matches. Return 422 if the emulator is disabled or `find_platform_support` finds no entry for the session's platform. Return 422 if another game's platform is neither the session's platform nor one of that entry's `companion_platforms`. For example, Dolphin's entry for the GameCube names the Game Boy Advance as a companion platform, so a session can hold a GameCube game and a Game Boy Advance game.
+    # Query the database for the emulator matching `body.emulator_id`, and return 404 if none matches. Return 422 if the emulator is disabled. Take the first game in `body.game_ids` for whose platform `find_platform_support` finds an entry, and return 422 if there is none. That game is the one launched, and its platform is the session's platform. The other games are served in the session's tree, and the user loads them from the emulator.
 
-    # Call the Saves API with `get_save_slot` for `user_id` and `body.save_slot_id`, and return 404 if the user has no such slot. Return 422 if the slot belongs to a game that is not one of `body.game_ids`, or if the slot is a state slot and the emulator's entry for the platform does not support states.
+    # Call the Saves API with `get_save_slot` for `user_id` and each of `body.save_slot_ids`, and return 404 if the user lacks one of the slots. Return 422 if a slot belongs to a game that is not one of `body.game_ids`, if two slots belong to the same game, or if a slot is a state slot and the emulator's entry for the session's platform does not support states.
 
     # Choose the emulator version: `body.emulator_version` when it is set, and otherwise the emulator's `default_version`, which is its latest release.
 
     # Look up that version among the emulator's releases with `find_release`, and its package for the arcade's `os` and `arch` with `find_package`. Return 422 if either finds nothing. The arcade's `os` is what its sessions run on, and not the machine's own `host_os`.
 
-    # Check the firmware with `check_firmware_requirements` for the session's platform and each companion platform among the games. It compares what RetroBIOS says the emulator needs with what was stored about each of the user's firmware files when the file was uploaded, so no file is downloaded or hashed here. Return 409 naming the files that are missing or that the emulator does not accept.
+    # Check the firmware with `check_firmware_requirements` for the session's platform. It compares what RetroBIOS says the emulator needs with what was stored about each of the user's firmware files when the file was uploaded, so no file is downloaded or hashed here. Return 409 naming the files that are missing or that the emulator does not accept.
 
     # Query the database for each tool in `body.tools`, and return 404 if one does not exist. Return 422 with the reason `check_tool_selection` gives when a tool is disabled, does not support this emulator, this platform or the arcade's `os`, its options do not fit its `options_schema`, or its chosen release has no package for the arcade's `os` and `arch`.
 
@@ -108,11 +108,11 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
 
     # Query the database for each configuration that is now named, among the user's own and Gamer's shared ones, and return 404 if one does not exist. Return 422 with the reason `check_session_configuration` gives when the emulator configuration is for another emulator, or the controller or appearance configuration does not fit the session's platform.
 
-    # Check out the save slot for this session through the Saves API with `check_out_save_slot`, which locks the slot and returns the ID and hash of the slot's current version. Return 409 if another session already holds the slot. Every check above comes before this call, so a request that is refused never leaves a slot locked.
+    # Check out each save slot for this session through the Saves API with `check_out_save_slot`. A checkout locks the slot and returns the ID and hash of the slot's current version, and the native paths at which the emulator expects the save's files, which Sigil works out. If another session already holds one of the slots, release the slots checked out so far with `release_save_checkout` and return 409. Every check above comes before this step, so a request that is refused never leaves a slot locked.
 
-    # Store the Session record with the choices above, the checkout's base version and the status "starting" through `store_new_session`, which also returns the arcade's "shutdown" command that has not finished, if there is one.
+    # Store the Session record with the choices above, one `SessionSave` for each checkout and the status "starting" through `store_new_session`, which also returns the arcade's "shutdown" command that has not finished, if there is one.
 
-    # If this step or a later one fails, release the save slot through the Saves API with `release_save_checkout` and set the session to "failed" before answering with the error, so the slot is not left locked.
+    # If this step or a later one fails, release every save slot through the Saves API with `release_save_checkout` and set the session to "failed" before answering with the error, so no slot is left locked.
 
     # Queue the eight start commands with `queue_start_commands`: boot, network, mount, cache, configure, stream, apply and launch. Pass it the unfinished shutdown command that `store_new_session` found, which the boot command must wait for. Only boot can be claimed at once. Each of the others is released when the commands it depends on have succeeded.
 

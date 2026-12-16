@@ -63,9 +63,9 @@ class ArcadeClient:
 
 
     async def start_session(self, body: StartSessionRequest, *, on_behalf_of: str | None = None, idempotency_key: str | None = None) -> SessionDetails:
-        """``POST /api/sessions``: Starts a session on one of the user's arcades: checks the choices, checks out the save slot, queues the start commands and nudges the Arcade Agent. Returns the new session with the status "starting". The arcade then carries out the commands, and the session becomes "running" later, when the launch command reports that the emulator is up.
+        """``POST /api/sessions``: Starts a session on one of the user's arcades: checks the choices, checks out the save slots, queues the start commands and nudges the Arcade Agent. Returns the new session with the status "starting". The arcade then carries out the commands, and the session becomes "running" later, when the launch command reports that the emulator is up.
 
-`body` holds what the Session Builder collected. `user_id` is the acting user, who must own the arcade and the save slot.
+`body` holds what the Session Builder collected. `user_id` is the acting user, who must own the arcade and the save slots.
         """
 
         response = await self.transport.post(Service.ARCADE_API, "/api/sessions", json=TypeAdapter(StartSessionRequest).dump_python(body, mode="json", exclude_unset=True), on_behalf_of=on_behalf_of, idempotency_key=idempotency_key)
