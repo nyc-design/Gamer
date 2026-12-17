@@ -16,12 +16,13 @@ def check_tool_selection(
     tool: Tool,
     selection: ToolSelection,
     emulator_id: str | None,
+    runner_id: str | None,
     platform: str,
     arcade: Arcade,
 ) -> str | None:
     """Checks one selected tool against the session it is selected for. Returns None when the tool can run in the session, and otherwise one sentence that says why it cannot, e.g. "The tool timekeeper does not support the emulator melonds."
 
-    `tool` is the tool record that the selection names. `selection` holds the version the user chose, where None means the tool's `default_version`, and the options, which must fit the tool's `options_schema`. `emulator_id` and `platform` are the session's emulator and platform, which the tool must support. `emulator_id` is None when the session plays a PC game, which only a tool that lists no emulators supports. `arcade` is the arcade the session plays on: the tool must list the arcade's `os`, and a tool that has releases must have a package of the chosen release for the arcade's `os` and `arch`.
+    `tool` is the tool record that the selection names. `selection` holds the version the user chose, where None means the tool's `default_version`, and the options, which must fit the tool's `options_schema`. `emulator_id` is the session's emulator, and `runner_id` is the session's runner when the session plays a PC game. Exactly one of them is set, and the tool must support it. `platform` is the session's platform, which the tool must support too. `arcade` is the arcade the session plays on: the tool must list the arcade's `os`, and a tool that has releases must have a package of the chosen release for the arcade's `os` and `arch`.
     """
 
     # Return a sentence that names the tool when the tool is disabled.
@@ -29,13 +30,14 @@ def check_tool_selection(
     if not tool.is_enabled:
         return f"The tool {tool.id} is disabled."
 
-    # Return a sentence when the tool lists emulators and `emulator_id` is not one of them, and likewise for its platforms and `platform`. An empty list means every emulator or every platform.
+    # Return a sentence when the tool lists emulators or runners and the session's emulator or runner is not one of them. A tool that lists neither works with all of them. Likewise return a sentence when the tool lists platforms and `platform` is not one of them.
 
-    if tool.emulators and emulator_id is None:
-        return f"The tool {tool.id} works only in an emulator, and the session plays a PC game."
+    if tool.emulators or tool.runners:
+        if emulator_id is not None and emulator_id not in tool.emulators:
+            return f"The tool {tool.id} does not support the emulator {emulator_id}."
 
-    if tool.emulators and emulator_id not in tool.emulators:
-        return f"The tool {tool.id} does not support the emulator {emulator_id}."
+        if runner_id is not None and runner_id not in tool.runners:
+            return f"The tool {tool.id} does not support the runner {runner_id}."
 
     if tool.platforms and platform not in tool.platforms:
         return f"The tool {tool.id} does not support the platform {platform}."

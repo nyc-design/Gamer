@@ -41,7 +41,7 @@ model {
 
             collection Runners {
                 title 'runners'
-                description 'What starts a PC game on an arcade, such as Proton or Steam, keyed by slug. Fields: name, homepage, sources, platforms, releases, default_version, actions, is_enabled. sources are the game sources the runner starts: portable, repack or steam. platforms are the platforms of those games. The user chooses no runner: a session without an emulator gets the runner that fits the launched game\'s source and platform. A runner with no releases is part of the Gamer image. A session has either emulator_id or runner_id.'
+                description 'What starts a PC game on an arcade, such as Proton or Steam, keyed by slug. Fields: name, homepage, sources, platforms, releases, default_version, actions, is_enabled. sources are the game sources the runner starts: portable, repack or steam. platforms are the platforms of those games. The user chooses no runner: a session without an emulator gets the runner that fits the launched game\'s source and platform. A runner with no releases is part of the Gamer image. A tool lists the runners it works with in its own runners field, beside emulators; a tool that lists neither works with all. A session has either emulator_id or runner_id.'
             }
 
             collection FirmwareFiles {

@@ -44,8 +44,10 @@ class Tool(MongoDocument):
     default_version: str | None = None
     # Matched against an arcade's `os`, which is what its sessions run on, and not against its `host_os`.
     host_os: list[HostOS]
-    # Empty means every emulator or every platform.
+    # The emulators and the runners the tool works with. A tool that lists neither works with every emulator and every runner. A tool that lists any works only with those, so a tool with emulators and no runners is refused in a PC game's session.
     emulators: list[str] = []
+    runners: list[str] = []
+    # Empty means every platform.
     platforms: list[str] = []
     # JSON Schema for the options the user sets in Tools Selection. For example,
     # timekeeper's options choose whether to use the save slot's fake time.
