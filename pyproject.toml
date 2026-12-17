@@ -9,7 +9,7 @@ dependencies = [
 ]
 
 [tool.uv.workspace]
-members = ["services/backend/gamer_shared"]
+members = ["services/backend/gamer_shared", "services/backend/saves_api"]
 
 [tool.uv.sources]
 gamer-shared = { workspace = true }
