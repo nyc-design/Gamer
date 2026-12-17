@@ -3,7 +3,7 @@ model {
         api CredentialsAPI {
             title 'Credentials API'
             technology 'Python, FastAPI'
-            description 'Holds the credentials for each storage provider a user connects. Only the Storage API reads them. Its routes are not mapped yet.'
+            description 'Holds the credentials a user gives once: those of each storage provider the user connects, which the Storage API reads, and the user\'s Steam login and Tailscale credential, which the Arcade API reads so that no arcade asks for either. Its routes are not mapped yet.'
         }
     }
 }

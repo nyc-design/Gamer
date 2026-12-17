@@ -69,7 +69,7 @@ async def claim_commands(
 
     # Sign the UTF-8 bytes of each envelope text with the Ed25519 command signing key, and send that same text unchanged as `envelope`, with `command_signing_key_id` as `key_id`
 
-    # Add each command's secrets, which are outside the envelope: for a mount command the session's WebDAV token from `issue_webdav_token`, which is valid for as long as the session is
+    # Add each command's secrets, which are outside the envelope: for a mount command the session's WebDAV token from `issue_webdav_token`, which is valid for as long as the session is For a network command, add `tailscale_auth_key` from `get_tailscale_auth_key` when the Credentials API has one for the arcade's user. For an install command of a "steam" game, and for the launch command of such a session, add `steam_token` from `get_steam_token`. Neither is stored on the command or logged.
 
     # Return the signed commands, together with the IDs of the claimed commands whose `cancel_requested` is set, which the agent kills and reports as cancelled
 
