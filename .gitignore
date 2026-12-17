@@ -36,7 +36,9 @@ build/
 .env.production.local
 
 # IDE
-.vscode/
+.vscode/*
+# The file explorer scopes per service are shared; other editor settings stay local.
+!.vscode/scopes.json
 .idea/
 *.swp
 *.swo
