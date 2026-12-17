@@ -44,11 +44,11 @@ async def store_new_session(session: Session) -> Command | None:
 async def queue_start_commands(
     session: Session, unfinished_shutdown: Command | None
 ) -> list[Command]:
-    """Queues the eight commands that start a session on its arcade, each with its procedure, such as "mount@1", and the session's values as that procedure's parameters (`app/models/contracts/procedure_contracts.py`). Returns the stored commands in the order boot, network, mount, cache, configure, stream, apply, launch.
+    """Queues the commands that start a session on its arcade, each with its procedure, such as "mount@1", and the session's values as that procedure's parameters (`app/models/contracts/procedure_contracts.py`). Returns the stored commands in the order boot, network, mount, cache, configure, stream, apply, launch, with install before launch when the launched game's source is "repack" or "steam". So a session starts with eight commands, or nine with install.
 
-    `session` is the stored session. The emulator, the release, the tools, the configurations and the save slot that the parameters are built from are read from the IDs on it. `unfinished_shutdown` is the arcade's "shutdown" command that has not reached a final status, from `store_new_session`. When it is None the boot command is stored as "released" with the `claim_deadline_at` that `claim_deadline_for` gives, and otherwise boot is stored as "queued" and waits until that shutdown ends.
+    `session` is the stored session. The emulator or the runner, the release, the tools, the configurations and the save slot that the parameters are built from are read from the IDs on it. `unfinished_shutdown` is the arcade's "shutdown" command that has not reached a final status, from `store_new_session`. When it is None the boot command is stored as "released" with the `claim_deadline_at` that `claim_deadline_for` gives, and otherwise boot is stored as "queued" and waits until that shutdown ends.
 
-    Every other command is stored as "queued" and depends on the commands before it: network and mount on boot, cache, configure and stream on mount, apply on stream, and launch on cache, configure and apply. Nothing depends on network.
+    Every other command is stored as "queued" and depends on the commands before it: network and mount on boot, cache, configure and stream on mount, apply on stream, install on cache and stream, and launch on cache, configure, apply and install. Install waits for stream because the user logs in to Steam in the stream the first time. Nothing depends on network.
     """
 
     # Build `BootParameters` with the release manifest's URL and SHA-256 from the settings, which is how the server decides which Gamer image and VM runtime the arcade runs.
@@ -57,17 +57,21 @@ async def queue_start_commands(
 
     # Build `MountParameters` with the session's WebDAV URL, the folders of the native save paths in `session.saves`, the emulator's state folder for the session's platform and "/outputs/captures" as the synced folders, and the platform's `save_upload_delay_seconds` as the write-back time. The WebDAV token is not stored on the command. The claim endpoint adds it as a secret.
 
-    # Build `CacheParameters` with one `CachePackage` for the emulator release's package for the arcade's `os` and `arch`, one for each selected tool's package, one for each file of each of the session's games, and one for each firmware file that the session's platform uses. A game file that is an ordinary ROM is included too, so a later session on the arcade does not download it again. A package's `install` of "extract" sets `extract`, and "run_from_cache" sets `executable`. A game file that is delivered as an archive sets `extract`. `store_budget_gb` is the arcade's `cache_budget_gb`. This step needs the Library API to give a SHA-256 for each game file, which is not confirmed. Saves, states, configurations and captures are never packages, because they change.
+    # Build `CacheParameters` with one `CachePackage` for the package of the emulator's or the runner's release for the arcade's `os` and `arch`, which a runner that is part of the Gamer image does not have, one for each selected tool's package, one for each file of each of the session's games, and one for each firmware file that the session's platform uses. A game file that is an ordinary ROM is included too, so a later session on the arcade does not download it again. A package's `install` of "extract" sets `extract`, and "run_from_cache" sets `executable`. A game file that is delivered as an archive sets `extract`, as a "portable" game is. A "steam" game has no file. `store_budget_gb` is the arcade's `cache_budget_gb`. This step needs the Library API to give a SHA-256 for each game file, which is not confirmed. Saves, states, configurations and captures are never packages, because they change.
 
     # Build `ConfigureParameters` with one file for each config file that the session's emulator configuration generates, from its path under /configs to the path where the emulator reads it under /users.
+
+    # Build `ConfigureParameters` with no files for a session that has a runner, because only emulators have generated config files.
 
     # Build `StreamParameters` with the script's default pairing time.
 
     # Build `ApplyParameters` with the session's controller configuration and hotkeys configuration as one `PadMapping`, and `replay_buffer_seconds` from the settings as `replay_seconds`. The appearance is left out, because the launch command carries it.
 
-    # Build `LaunchParameters` by filling the release's `LaunchSpec` for the session: each argument group and environment variable whose placeholders all have a value is kept, with paths written as {mount}/… and the emulator's package as {package:<sha256>}. The launched game and the firmware files are also written as {package:<sha256>}, because the cache command stored them. This needs the launch procedure to accept a cached file that is not an archive, which Gamer-Arcade has not confirmed. A "wraps_emulator" tool's arguments go before the emulator's command. When the session has an appearance configuration, its shader preset becomes `appearance`, with `opengl` set for an emulator that presents with OpenGL.
+    # When the launched game's source is "repack", build `InstallParameters` with the game's installer as {package:<sha256>} and the runner's package. When the source is "steam", build them with the game's `steam_app_id`. Both get the arcade's `cache_budget_gb`. No install command is queued for another source. The install script does not exist in Gamer-Arcade yet, so these parameters are provisional.
 
-    # Store the eight commands in one insert with the dependencies above, each with a new ID that fits `UNIT_SAFE_ID_PATTERN`, and return them in order.
+    # Build `LaunchParameters` by filling the release's `LaunchSpec` for the session: each argument group and environment variable whose placeholders all have a value is kept, with paths written as {mount}/… and the emulator's package as {package:<sha256>}. The launched game and the firmware files are also written as {package:<sha256>}, because the cache command stored them. This needs the launch procedure to accept a cached file that is not an archive, which Gamer-Arcade has not confirmed. A "wraps_emulator" tool's arguments go before the emulator's command. When the session has an appearance configuration, its shader preset becomes `appearance`, with `opengl` set for an emulator that presents with OpenGL. For a session that has a runner, {rom} is the game's executable inside the stored or installed folder, or the Steam app ID, and how a runner's `LaunchSpec` names those is open until Gamer-Arcade has a launch for PC games.
+
+    # Store the eight or nine commands in one insert with the dependencies above, each with a new ID that fits `UNIT_SAFE_ID_PATTERN`, and return them in order.
 
     raise NotImplementedError
 
@@ -126,6 +130,8 @@ def build_session_details(session: Session, commands: list[Command]) -> SessionD
         platform=session.platform,
         emulator_id=session.emulator_id,
         emulator_version=session.emulator_version,
+        runner_id=session.runner_id,
+        runner_version=session.runner_version,
         save_slot_ids=[save.slot_id for save in session.saves],
         configurations=session.configurations,
         stages=[

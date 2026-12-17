@@ -11,6 +11,7 @@ from app.models.database.configuration_models import (
     StoredConfiguration,
 )
 from app.models.database.emulator_models import Emulator, FirmwareFile
+from app.models.database.runner_models import Runner
 from app.models.database.session_models import Arcade, Command, Session
 from app.models.database.tool_models import Tool
 
@@ -33,6 +34,10 @@ class ArcadeRuntime(ServiceRuntime):
     @cached_property
     def emulators(self) -> MongoCollection[Emulator]:
         return self.database.collection("emulators", Emulator)
+
+    @cached_property
+    def runners(self) -> MongoCollection[Runner]:
+        return self.database.collection("runners", Runner)
 
     @cached_property
     def tools(self) -> MongoCollection[Tool]:

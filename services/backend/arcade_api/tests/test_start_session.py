@@ -16,6 +16,7 @@ from app.models.database.emulator_models import (
     EmulatorCapabilities,
     PlatformSupport,
 )
+from app.models.database.runner_models import Runner
 from app.models.database.session_models import Arcade, Session
 from app.models.database.shared_models import Release, ReleasePackage
 from app.services.clients.library_client import LibraryGame
@@ -90,6 +91,9 @@ class World:
     released: list[str] = field(default_factory=list)
     stored: list[Session] = field(default_factory=list)
     nudged: list[str] = field(default_factory=list)
+    runners: list[Runner] = field(default_factory=list)
+    firmware_checks: int = 0
+    sigil_emulators: list[str | None] = field(default_factory=list)
 
 
 @pytest.fixture
@@ -153,10 +157,22 @@ def world(monkeypatch: pytest.MonkeyPatch) -> World:
         return world.slots.get(save_slot_id)
 
     async def check_firmware_requirements(*arguments: Any) -> FirmwareCheck:
+        world.firmware_checks += 1
+
         return world.firmware
 
+    async def find_runner(source: str, platform: str) -> Runner | None:
+        return next(
+            (
+                runner
+                for runner in world.runners
+                if source in runner.sources and platform in runner.platforms
+            ),
+            None,
+        )
+
     async def fill_configuration_defaults(
-        user_id: str, requested: Any, emulator_id: str, platform: str
+        user_id: str, requested: Any, emulator_id: str | None, platform: str
     ) -> Any:
         return requested
 
@@ -171,6 +187,7 @@ def world(monkeypatch: pytest.MonkeyPatch) -> World:
             return None
 
         world.checked_out.append(save_slot_id)
+        world.sigil_emulators.append(sigil_emulator)
 
         return SaveCheckout(
             base_version_id=f"{save_slot_id}-v3",
@@ -202,6 +219,8 @@ def world(monkeypatch: pytest.MonkeyPatch) -> World:
             platform=session.platform,
             emulator_id=session.emulator_id,
             emulator_version=session.emulator_version,
+            runner_id=session.runner_id,
+            runner_version=session.runner_version,
             save_slot_ids=[save.slot_id for save in session.saves],
             configurations=session.configurations,
             stages=[],
@@ -215,6 +234,7 @@ def world(monkeypatch: pytest.MonkeyPatch) -> World:
         get_games,
         get_save_slot,
         check_firmware_requirements,
+        find_runner,
         fill_configuration_defaults,
         check_out_save_slot,
         release_save_checkout,
@@ -361,3 +381,78 @@ def test_a_failure_after_the_checkout_fails_the_session_and_frees_its_slots(
 
     assert session_updates[0][1]["$set"]["status"] == "failed"
     assert world.runtime.commands.updates[0][1]["$set"]["status"] == "cancelled"  # type: ignore[attr-defined]
+
+
+def add_pc_game(world: World, source: str = "repack") -> None:
+    """Adds the PC game "pc-game" for Windows with the save slot "slot-pc", and the Proton runner, which is part of the Gamer image and starts "portable" and "repack" games. `source` is the game's source."""
+
+    world.games.append(
+        LibraryGame(game_id="pc-game", platform="win", source=source)  # type: ignore[arg-type]
+    )
+    world.slots["slot-pc"] = SaveSlotSummary(
+        slot_id="slot-pc", kind="save", game_id="pc-game"
+    )
+    world.runners.append(
+        Runner(
+            id="proton",
+            created_at=NOW,
+            updated_at=NOW,
+            name="Proton",
+            sources=["portable", "repack"],
+            platforms=["win"],
+        )
+    )
+
+
+def start_pc_game(**changes: Any):
+    return start(
+        **(
+            {"game_ids": ["pc-game"], "emulator_id": None, "save_slot_ids": ["slot-pc"]}
+            | changes
+        )
+    )
+
+
+def test_a_pc_game_starts_with_the_runner_for_its_source(world: World) -> None:
+    add_pc_game(world)
+
+    response = start_pc_game()
+
+    assert response.status_code == 201
+    assert response.json()["runner_id"] == "proton"
+    assert response.json()["emulator_id"] is None
+
+    session = world.stored[0]
+
+    assert session.launched_game_id == "pc-game"
+    assert session.platform == "win"
+    assert session.runner_version is None
+    assert world.firmware_checks == 0
+    assert world.sigil_emulators == [None]
+
+
+def test_a_session_without_an_emulator_needs_a_pc_game(world: World) -> None:
+    response = start(emulator_id=None)
+
+    assert response.status_code == 422
+    assert "None of the chosen games is a PC game" in response.json()["detail"]
+
+
+def test_a_pc_game_without_a_runner_is_refused(world: World) -> None:
+    add_pc_game(world, source="steam")
+
+    response = start_pc_game()
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == "No runner starts steam games for win."
+    assert world.checked_out == []
+
+
+def test_a_state_slot_is_refused_for_a_pc_game(world: World) -> None:
+    add_pc_game(world)
+    world.slots["slot-pc"].kind = "state"
+
+    response = start_pc_game()
+
+    assert response.status_code == 422
+    assert "the runner proton has no save states on win" in response.json()["detail"]

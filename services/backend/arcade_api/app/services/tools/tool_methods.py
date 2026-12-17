@@ -15,13 +15,13 @@ from app.services.shared.release_lookup import find_package, find_release
 def check_tool_selection(
     tool: Tool,
     selection: ToolSelection,
-    emulator_id: str,
+    emulator_id: str | None,
     platform: str,
     arcade: Arcade,
 ) -> str | None:
     """Checks one selected tool against the session it is selected for. Returns None when the tool can run in the session, and otherwise one sentence that says why it cannot, e.g. "The tool timekeeper does not support the emulator melonds."
 
-    `tool` is the tool record that the selection names. `selection` holds the version the user chose, where None means the tool's `default_version`, and the options, which must fit the tool's `options_schema`. `emulator_id` and `platform` are the session's emulator and platform, which the tool must support. `arcade` is the arcade the session plays on: the tool must list the arcade's `os`, and a tool that has releases must have a package of the chosen release for the arcade's `os` and `arch`.
+    `tool` is the tool record that the selection names. `selection` holds the version the user chose, where None means the tool's `default_version`, and the options, which must fit the tool's `options_schema`. `emulator_id` and `platform` are the session's emulator and platform, which the tool must support. `emulator_id` is None when the session plays a PC game, which only a tool that lists no emulators supports. `arcade` is the arcade the session plays on: the tool must list the arcade's `os`, and a tool that has releases must have a package of the chosen release for the arcade's `os` and `arch`.
     """
 
     # Return a sentence that names the tool when the tool is disabled.
@@ -30,6 +30,9 @@ def check_tool_selection(
         return f"The tool {tool.id} is disabled."
 
     # Return a sentence when the tool lists emulators and `emulator_id` is not one of them, and likewise for its platforms and `platform`. An empty list means every emulator or every platform.
+
+    if tool.emulators and emulator_id is None:
+        return f"The tool {tool.id} works only in an emulator, and the session plays a PC game."
 
     if tool.emulators and emulator_id not in tool.emulators:
         return f"The tool {tool.id} does not support the emulator {emulator_id}."

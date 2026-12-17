@@ -15,17 +15,18 @@ A checked row approves the logic of that step, not its implementation. The detai
 - [x] Ask Redis through [find_online_arcades()] whether the arcade's agent is subscribed to its channel. Answer 409 if it is not, and 503 if Redis cannot be asked.
 - [ ] Changed: fetch the games from the Library API with [get_games()]. Answer 404 if the user lacks one. The games may be on any platforms.
 - [ ] Changed: load the emulator from the database. Answer 404 if it is missing and 422 if it is disabled. Take the first game for whose platform [find_platform_support()] finds an entry, and answer 422 if there is none. That game is launched, and its platform is the session's platform.
+- [ ] New: when the request names no emulator, the session plays a PC game. Take the first game whose source is not "rom", and answer 422 if there is none. Ask `find_runner()` (`app/services/runners/runner_methods.py`) for the enabled runner that starts games of that source and platform, and answer 422 if there is none. The user chooses no runner.
 - [ ] Changed: fetch each chosen save slot from the Saves API with [get_save_slot()]. Answer 404 if one is missing. Answer 422 if a slot belongs to a game that is not in the request, if two slots belong to one game, or for a state slot on an emulator that does not support states.
-- [ ] Changed: choose the emulator version: the requested one, otherwise the emulator's `default_version`, which is its latest release.
-- [x] Find that release with [find_release()] and its package for the arcade's OS and CPU with [find_package()]. Answer 422 if either is missing.
-- [ ] Changed: check the firmware for the session's platform with [check_firmware_requirements()]. It compares what RetroBIOS says the emulator needs with what was stored about each of the user's files at upload. Answer 409 naming the files that are missing or not accepted.
+- [ ] Changed: choose the emulator version: the requested one, otherwise the emulator's `default_version`, which is its latest release. A runner always gets its `default_version`, which is None for a runner that is part of the Gamer image.
+- [ ] Changed (a runner with no releases skips this step): find that release with [find_release()] and its package for the arcade's OS and CPU with [find_package()]. Answer 422 if either is missing.
+- [ ] Changed (skipped for a PC game): check the firmware for the session's platform with [check_firmware_requirements()]. It compares what RetroBIOS says the emulator needs with what was stored about each of the user's files at upload. Answer 409 naming the files that are missing or not accepted.
 - [x] Load each chosen tool from the database. Answer 404 if one is missing, and 422 with the reason that [check_tool_selection()] gives.
 - [x] Fill each configuration kind the request left unset with the user's default, through [fill_configuration_defaults()].
 - [x] Load each named configuration from the database. Answer 404 if one is missing, and 422 with the reason that [check_session_configuration()] gives.
 - [ ] Changed: lock each save slot through the Saves API with [check_out_save_slot()], which returns the ID and hash of the slot's current version and the save's native paths from Sigil. If another session holds one of the slots, release the slots locked so far with [release_save_checkout()] and answer 409. Every check above comes first.
 - [ ] Changed: store the session as "starting", with each checkout's base version, hash and native paths, through [store_new_session()]. It also returns the arcade's shutdown command that has not finished, if there is one. The WebDAV Route later serves each save at its native paths, and the base version and hash go back to the Saves API at finalize.
 - [ ] If storing or a later step fails, release every slot with [release_save_checkout()] and set the session to "failed" before the error is returned.
-- [ ] Queue the eight start commands with [queue_start_commands()]: boot, network, mount, cache, configure, stream, apply and launch. Only boot can be claimed at once, and it waits for an unfinished shutdown.
+- [ ] Queue the start commands with [queue_start_commands()]: boot, network, mount, cache, configure, stream, apply and launch, with install before launch for a "repack" or "steam" game. Only boot can be claimed at once, and it waits for an unfinished shutdown.
 - [x] Publish a nudge on the arcade's Redis channel with [publish_nudge()]. If the agent has gone away, boot expires at its claim deadline and the session fails then.
 - [x] Return the session through [build_session_details()], with one stage per command and a connection that is still empty.
 
@@ -46,6 +47,8 @@ The endpoint is implemented under its outline comments, at the user's instructio
 - [ ] `default_version` stays a stored field that Gamer sets to the latest release, instead of the newest release being worked out at each start. A stored field lets Gamer hold back a broken release.
 - [ ] Firmware uses RetroBIOS's data files with Gamer's own adapter and RomM's upload steps. How the data files reach the Arcade API (a pinned copy in the image, or a download at build time) is not chosen.
 - [ ] The cache command gets one package for each game file and firmware file, not only for archives, with the arcade's `cache_budget_gb` as the store's budget. The rule is agreed. It needs a SHA-256 for each game file from the Library API, and a launch procedure that accepts a stored file that is not an archive. Neither is confirmed.
+- [ ] PC games are sessions without an emulator. The Library game's `source` ("portable", "repack" or "steam") and platform decide the runner, a record in the new `runners` collection. Installing is its own command, "install", queued only for "repack" and "steam" games. Its parameters are provisional, because Gamer-Arcade has no install script. A tool that lists emulators, an emulator configuration and a state slot are refused in a PC session.
+- [ ] The user logs in to Steam on the arcade, in the stream, the first time, and Steam keeps the login on the arcade's data disk. The server holds no Steam credential. This is a proposal, and the same way Tailscale joins the tailnet today.
 - [ ] Network is a start command of every session, and no other command waits for it.
 - [ ] The first apply is a start command, between stream and launch.
 

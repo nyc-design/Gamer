@@ -7,6 +7,7 @@ This file is a stand-in and will be deleted. Clients for Gamer's own APIs are ge
 `LibraryGame` is a provisional type that holds only what the Arcade API reads.
 """
 
+from gamer_shared.contracts.arcade_contracts import GameSource
 from pydantic import BaseModel
 
 
@@ -14,8 +15,12 @@ class LibraryGame(BaseModel):
     """Provisional: what the Arcade API reads of one game in a user's library."""
 
     game_id: str
-    # A universal platform slug shared with the Arcade, Games and Saves APIs, e.g. "nds".
+    # A universal platform slug shared with the Arcade, Games and Saves APIs, e.g. "nds". For a PC game it says what the game was built for, e.g. "win".
     platform: str
+    # How the game came into the library. Every source but "rom" is a PC game, which a runner starts and not an emulator.
+    source: GameSource = "rom"
+    # The game's ID in Steam, e.g. 1042550. Always set for a "steam" game. For another PC game it is set when the game is known to Steam, and the Saves API then uses it to look the game up in the Ludusavi Manifest.
+    steam_app_id: int | None = None
 
 
 # STUB: get_games

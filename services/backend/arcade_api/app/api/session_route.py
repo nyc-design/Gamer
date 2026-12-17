@@ -27,7 +27,10 @@ from gamer_shared.contracts.arcade_contracts import (
 
 from app.core.runtime import runtime
 from app.models.database.configuration_models import ConfigurationKind
+from app.models.database.emulator_models import Emulator
+from app.models.database.runner_models import Runner
 from app.models.database.session_models import Session, SessionSave
+from app.models.database.shared_models import Release
 from app.services.arcades.arcade_methods import find_online_arcades, publish_nudge
 from app.services.clients.library_client import get_games
 from app.services.clients.saves_client import (
@@ -42,6 +45,7 @@ from app.services.configurations.configuration_methods import (
 )
 from app.services.emulators.emulator_methods import find_platform_support
 from app.services.emulators.firmware_methods import check_firmware_requirements
+from app.services.runners.runner_methods import find_runner
 from app.services.sessions.session_methods import (
     build_session_details,
     queue_start_commands,
@@ -109,7 +113,9 @@ async def remove_arcade(arcade_id: str, user_id: UserId) -> None:
 # IMPLEMENTED: start_session
 @router.post("", status_code=201)
 async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDetails:
-    """Starts a session on one of the user's arcades: checks the choices, checks out the save slots, queues the start commands and nudges the Arcade Agent. Returns the new session with the status "starting". The arcade then carries out the commands, and the session becomes "running" later, when the launch command reports that the emulator is up.
+    """Starts a session on one of the user's arcades: checks the choices, checks out the save slots, queues the start commands and nudges the Arcade Agent. Returns the new session with the status "starting". The arcade then carries out the commands, and the session becomes "running" later, when the launch command reports that the emulator or the PC game is up.
+
+    A session plays a game in an emulator when `body.emulator_id` is set, and a PC game when it is None. For a PC game the user chooses no runner, because the game's source decides it.
 
     `body` holds what the Session Builder collected. `user_id` is the acting user, who must own the arcade and the save slots.
     """
@@ -145,37 +151,73 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
             detail=f"These games are not in the library: {', '.join(missing_games)}.",
         )
 
-    # Query the database for the emulator matching `body.emulator_id`, and return 404 if none matches. Return 422 if the emulator is disabled. Take the first game in `body.game_ids` for whose platform `find_platform_support` finds an entry, and return 422 if there is none. That game is the one launched, and its platform is the session's platform. The other games are served in the session's tree, and the user loads them from the emulator.
+    # When `body.emulator_id` is set, query the database for the emulator matching it, and return 404 if none matches. Return 422 if the emulator is disabled. Take the first game in `body.game_ids` for whose platform `find_platform_support` finds an entry, and return 422 if there is none. That game is the one launched, and its platform is the session's platform. The other games are served in the session's tree, and the user loads them from the emulator.
 
-    emulator = await runtime.emulators.find_one({"id": body.emulator_id})
+    emulator: Emulator | None = None
+    runner: Runner | None = None
+    # Whichever of the two the session has.
+    launcher: Emulator | Runner
+    launched_game_id: str | None = None
+    supports_states = False
 
-    if emulator is None:
-        raise HTTPException(status_code=404, detail="The emulator was not found.")
+    if body.emulator_id is not None:
+        emulator = await runtime.emulators.find_one({"id": body.emulator_id})
 
-    if not emulator.is_enabled:
-        raise HTTPException(
-            status_code=422, detail=f"The emulator {emulator.id} is disabled."
+        if emulator is None:
+            raise HTTPException(status_code=404, detail="The emulator was not found.")
+
+        if not emulator.is_enabled:
+            raise HTTPException(
+                status_code=422, detail=f"The emulator {emulator.id} is disabled."
+            )
+
+        launcher = emulator
+
+        for game_id in body.game_ids:
+            platform_support = find_platform_support(emulator, games[game_id].platform)
+
+            if platform_support is not None:
+                launched_game_id = game_id
+                supports_states = platform_support.capabilities.supports_states
+                break
+
+        if launched_game_id is None:
+            raise HTTPException(
+                status_code=422,
+                detail=f"The emulator {emulator.id} runs none of the platforms of the chosen games.",
+            )
+
+    # When `body.emulator_id` is None, the session plays a PC game. Take the first game in `body.game_ids` whose source is not "rom", and return 422 if there is none. That game is the one launched. Ask `find_runner` for the enabled runner that starts games of its source and platform, and return 422 if there is none. A runner has no save states.
+
+    else:
+        launched_game_id = next(
+            (game_id for game_id in body.game_ids if games[game_id].source != "rom"),
+            None,
         )
 
-    launched_game_id = None
-    platform_support = None
+        if launched_game_id is None:
+            raise HTTPException(
+                status_code=422,
+                detail="None of the chosen games is a PC game, so an emulator must be chosen.",
+            )
 
-    for game_id in body.game_ids:
-        platform_support = find_platform_support(emulator, games[game_id].platform)
+        launched_game = games[launched_game_id]
+        runner = await find_runner(launched_game.source, launched_game.platform)
 
-        if platform_support is not None:
-            launched_game_id = game_id
-            break
+        if runner is None:
+            raise HTTPException(
+                status_code=422,
+                detail=f"No runner starts {launched_game.source} games for {launched_game.platform}.",
+            )
 
-    if launched_game_id is None or platform_support is None:
-        raise HTTPException(
-            status_code=422,
-            detail=f"The emulator {emulator.id} runs none of the platforms of the chosen games.",
-        )
+        launcher = runner
 
-    platform = platform_support.platform
+    platform = games[launched_game_id].platform
 
-    # Call the Saves API with `get_save_slot` for `user_id` and each of `body.save_slot_ids`, and return 404 if the user lacks one of the slots. Return 422 if a slot belongs to a game that is not one of `body.game_ids`, if two slots belong to the same game, or if a slot is a state slot and the emulator's entry for the session's platform does not support states.
+    # The words that name the emulator or the runner in an answer, e.g. "emulator melonds" or "runner proton".
+    launcher_name = f"{'emulator' if emulator is not None else 'runner'} {launcher.id}"
+
+    # Call the Saves API with `get_save_slot` for `user_id` and each of `body.save_slot_ids`, and return 404 if the user lacks one of the slots. Return 422 if a slot belongs to a game that is not one of `body.game_ids`, if two slots belong to the same game, or if a slot is a state slot and the emulator's entry for the session's platform does not support states, which is always so with a runner.
 
     save_slots: list[SaveSlotSummary] = []
     games_with_a_slot: set[str] = set()
@@ -203,52 +245,57 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
 
             games_with_a_slot.add(save_slot.game_id)
 
-        if (
-            save_slot.kind == "state"
-            and not platform_support.capabilities.supports_states
-        ):
+        if save_slot.kind == "state" and not supports_states:
             raise HTTPException(
                 status_code=422,
-                detail=f"The save slot {save_slot_id} holds a save state, and the emulator {emulator.id} has no save states on {platform}.",
+                detail=f"The save slot {save_slot_id} holds a save state, and the {launcher_name} has no save states on {platform}.",
             )
 
         save_slots.append(save_slot)
 
-    # Choose the emulator version: `body.emulator_version` when it is set, and otherwise the emulator's `default_version`, which is its latest release.
+    # Choose the version. For an emulator it is `body.emulator_version` when it is set, and otherwise the emulator's `default_version`, which is its latest release. For a runner it is the runner's `default_version`, which is None for a runner that is part of the Gamer image.
 
-    emulator_version = body.emulator_version or emulator.default_version
+    if emulator is not None:
+        version = body.emulator_version or emulator.default_version
+    else:
+        version = launcher.default_version
 
-    # Look up that version among the emulator's releases with `find_release`, and its package for the arcade's `os` and `arch` with `find_package`. Return 422 if either finds nothing. The arcade's `os` is what its sessions run on, and not the machine's own `host_os`.
+    # Look up that version among the releases with `find_release`, and its package for the arcade's `os` and `arch` with `find_package`. Return 422 if either finds nothing. The arcade's `os` is what its sessions run on, and not the machine's own `host_os`. A runner with no releases is part of the Gamer image, so there is nothing to look up.
 
-    release = find_release(emulator.releases, emulator_version)
-
-    if release is None:
-        raise HTTPException(
-            status_code=422,
-            detail=f"The emulator {emulator.id} has no version {emulator_version}.",
+    if launcher.releases:
+        release: Release | None = (
+            find_release(launcher.releases, version) if version is not None else None
         )
 
-    if find_package(release, arcade.os, arcade.arch) is None:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Version {emulator_version} of the emulator {emulator.id} has no package for {arcade.os} on {arcade.arch}.",
-        )
+        if release is None:
+            raise HTTPException(
+                status_code=422,
+                detail=f"The {launcher_name} has no version {version}.",
+            )
 
-    # Check the firmware with `check_firmware_requirements` for the session's platform. It compares what RetroBIOS says the emulator needs with what was stored about each of the user's firmware files when the file was uploaded, so no file is downloaded or hashed here. Return 409 naming the files that are missing or that the emulator does not accept.
+        if find_package(release, arcade.os, arcade.arch) is None:
+            raise HTTPException(
+                status_code=422,
+                detail=f"Version {version} of the {launcher_name} has no package for {arcade.os} on {arcade.arch}.",
+            )
 
-    firmware = await check_firmware_requirements(user_id, emulator, platform)
+    # For an emulator, check the firmware with `check_firmware_requirements` for the session's platform. It compares what RetroBIOS says the emulator needs with what was stored about each of the user's firmware files when the file was uploaded, so no file is downloaded or hashed here. Return 409 naming the files that are missing or that the emulator does not accept. A PC game needs no firmware.
 
-    if firmware.missing or firmware.rejected:
-        problems = [f"{file_name} is missing" for file_name in firmware.missing] + [
-            f"{file_name} is not a file the emulator accepts"
-            for file_name in firmware.rejected
-        ]
+    if emulator is not None:
+        firmware = await check_firmware_requirements(user_id, emulator, platform)
 
-        raise HTTPException(
-            status_code=409, detail=f"Firmware for {platform}: {'; '.join(problems)}."
-        )
+        if firmware.missing or firmware.rejected:
+            problems = [f"{file_name} is missing" for file_name in firmware.missing] + [
+                f"{file_name} is not a file the emulator accepts"
+                for file_name in firmware.rejected
+            ]
 
-    # Query the database for each tool in `body.tools`, and return 404 if one does not exist. Return 422 with the reason `check_tool_selection` gives when a tool is disabled, does not support this emulator, this platform or the arcade's `os`, its options do not fit its `options_schema`, or its chosen release has no package for the arcade's `os` and `arch`.
+            raise HTTPException(
+                status_code=409,
+                detail=f"Firmware for {platform}: {'; '.join(problems)}.",
+            )
+
+    # Query the database for each tool in `body.tools`, and return 404 if one does not exist. Return 422 with the reason `check_tool_selection` gives when a tool is disabled, does not support this emulator, this platform or the arcade's `os`, works only in an emulator while the session plays a PC game, its options do not fit its `options_schema`, or its chosen release has no package for the arcade's `os` and `arch`.
 
     for selection in body.tools:
         tool = await runtime.tools.find_one({"id": selection.tool_id})
@@ -258,18 +305,20 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
                 status_code=404, detail=f"The tool {selection.tool_id} was not found."
             )
 
-        refusal = check_tool_selection(tool, selection, emulator.id, platform, arcade)
+        refusal = check_tool_selection(
+            tool, selection, body.emulator_id, platform, arcade
+        )
 
         if refusal is not None:
             raise HTTPException(status_code=422, detail=refusal)
 
-    # Replace each configuration kind that `body.configurations` leaves as None with the user's default of that kind, through `fill_configuration_defaults`, which reads the user's ConfigurationDefaults from the database.
+    # Replace each configuration kind that `body.configurations` leaves as None with the user's default of that kind, through `fill_configuration_defaults`, which reads the user's ConfigurationDefaults from the database. A session that plays a PC game gets no default emulator configuration.
 
     configurations = await fill_configuration_defaults(
-        user_id, body.configurations, emulator.id, platform
+        user_id, body.configurations, body.emulator_id, platform
     )
 
-    # Query the database for each configuration that is now named, among the user's own and Gamer's shared ones, and return 404 if one does not exist. Return 422 with the reason `check_session_configuration` gives when the emulator configuration is for another emulator, or the controller or appearance configuration does not fit the session's platform.
+    # Query the database for each configuration that is now named, among the user's own and Gamer's shared ones, and return 404 if one does not exist. Return 422 with the reason `check_session_configuration` gives when the emulator configuration is for another emulator or the session plays a PC game, or the controller or appearance configuration does not fit the session's platform.
 
     for kind in get_args(ConfigurationKind):
         configuration_id = getattr(configurations, f"{kind}_configuration_id")
@@ -288,19 +337,25 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
                 detail=f"The configuration {configuration_id} was not found.",
             )
 
-        refusal = check_session_configuration(stored.root, kind, emulator.id, platform)
+        refusal = check_session_configuration(
+            stored.root, kind, body.emulator_id, platform
+        )
 
         if refusal is not None:
             raise HTTPException(status_code=422, detail=refusal)
 
-    # Check out each save slot for this session through the Saves API with `check_out_save_slot`. A checkout locks the slot and returns the ID and hash of the slot's current version, and the native paths at which the emulator expects the save's files, which Sigil works out. If another session already holds one of the slots, release the slots checked out so far with `release_save_checkout` and return 409. Every check above comes before this step, so a request that is refused never leaves a slot locked.
+    # Check out each save slot for this session through the Saves API with `check_out_save_slot`. A checkout locks the slot and returns the ID and hash of the slot's current version, and the native paths at which the emulator or the PC game expects the save's files. The Saves API works them out with Sigil for an emulator, and from the Ludusavi Manifest for a PC game. If another session already holds one of the slots, release the slots checked out so far with `release_save_checkout` and return 409. Every check above comes before this step, so a request that is refused never leaves a slot locked.
 
     session_id = uuid4().hex
     saves: list[SessionSave] = []
 
     for save_slot in save_slots:
         checkout = await check_out_save_slot(
-            user_id, save_slot.slot_id, session_id, arcade.id, emulator.sigil_emulator
+            user_id,
+            save_slot.slot_id,
+            session_id,
+            arcade.id,
+            emulator.sigil_emulator if emulator is not None else None,
         )
 
         if checkout is None:
@@ -332,8 +387,10 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
         game_ids=body.game_ids,
         launched_game_id=launched_game_id,
         platform=platform,
-        emulator_id=emulator.id,
-        emulator_version=emulator_version,
+        emulator_id=emulator.id if emulator is not None else None,
+        emulator_version=version if emulator is not None else None,
+        runner_id=runner.id if runner is not None else None,
+        runner_version=version if runner is not None else None,
         saves=saves,
         tools=body.tools,
         configurations=configurations,
@@ -342,7 +399,7 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
     try:
         unfinished_shutdown = await store_new_session(session)
 
-        # Queue the eight start commands with `queue_start_commands`: boot, network, mount, cache, configure, stream, apply and launch. Pass it the unfinished shutdown command that `store_new_session` found, which the boot command must wait for. Only boot can be claimed at once. Each of the others is released when the commands it depends on have succeeded.
+        # Queue the start commands with `queue_start_commands`: boot, network, mount, cache, configure, stream, apply and launch, with install before launch when the launched game's source is "repack" or "steam". Pass it the unfinished shutdown command that `store_new_session` found, which the boot command must wait for. Only boot can be claimed at once. Each of the others is released when the commands it depends on have succeeded.
         commands = await queue_start_commands(session, unfinished_shutdown)
 
         # Publish a nudge on the arcade's Redis channel with `publish_nudge`, so the agent claims the boot command now. If the agent went away since the check at the top, the boot command expires at its claim deadline and the session fails then.

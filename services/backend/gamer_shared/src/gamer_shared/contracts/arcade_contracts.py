@@ -36,9 +36,14 @@ from pydantic import BaseModel, Field
 HostOS = Literal["windows", "macos", "linux"]
 HostArch = Literal["x86_64", "arm64"]
 
-# What a command's script does. A session starts with boot, network, mount, cache, configure, stream, apply and launch, and ends with stop, flush and unmount (docs/arcade-architecture.md, Flows).
+# How a game came into the user's library, which the user states when adding the game. The Library API stores it on the game, and this type moves to that API's contracts once it has them.
+# "rom": a game file for an emulator. "portable": a PC game uploaded as a folder or archive that runs as it is. "repack": a PC game uploaded as an installer, which the arcade runs once. "steam": a game in the user's Steam library, which has no uploaded file because Steam downloads it on the arcade.
+GameSource = Literal["rom", "portable", "repack", "steam"]
+
+# What a command's script does. A session starts with boot, network, mount, cache, configure, stream, apply and launch, with install before launch for a "repack" or "steam" game, and ends with stop, flush and unmount (docs/arcade-architecture.md, Flows).
 # "boot": starts the Gamer environment that all of an arcade's sessions share, if it is not already running, and waits until it answers. Every session queues one, so it is the first loading stage. "shutdown": stops that environment once no session of the arcade needs it. It belongs to the arcade and not to a session.
 # "network": joins the Gamer environment to the user's own tailnet with Tailscale and reports the arcade's address there. Every session queues one after boot. It finishes at once on an arcade the user has approved before, and no other command waits for it, because a player on the arcade's own network does not need the tailnet.
+# "install": makes a PC game ready to launch and keeps the result on the arcade for later sessions. It runs a "repack" game's installer, or has Steam download a "steam" game. A session of any other game queues none.
 # "apply": makes the session use its controller mapping, hotkeys, replay buffer and appearance, on the arcade. Every session queues one after stream, and a change during play queues another. "action": something the user asked a tool or the emulator to do during play, such as the recorder tool's "save_replay" or the emulator's "save_state".
 CommandKind = Literal[
     "boot",
@@ -47,6 +52,7 @@ CommandKind = Literal[
     "cache",
     "configure",
     "stream",
+    "install",
     "launch",
     "stop",
     "flush",
@@ -152,8 +158,10 @@ class StartSessionRequest(BaseModel):
     arcade_id: str
     game_ids: list[str] = Field(
         min_length=1
-    )  # Library API game IDs, on any platforms. The game launched is the first one whose platform the emulator runs
-    emulator_id: str
+    )  # Library API game IDs, on any platforms. With an emulator, the game launched is the first one whose platform the emulator runs. Without one, it is the first PC game
+    emulator_id: str | None = (
+        None  # None: the session plays a PC game, and the server chooses the runner from that game's source
+    )
     emulator_version: str | None = (
         None  # None: the emulator's default_version, which is its latest release
     )
@@ -195,8 +203,12 @@ class SessionDetails(BaseModel):
     arcade_id: str
     game_ids: list[str]
     platform: str
-    emulator_id: str
-    emulator_version: str
+    # Set when the session plays a game in an emulator.
+    emulator_id: str | None = None
+    emulator_version: str | None = None
+    # Set when the session plays a PC game. `runner_version` stays None for a runner that is part of the Gamer image.
+    runner_id: str | None = None
+    runner_version: str | None = None
     save_slot_ids: list[str]
     configurations: (
         SessionConfigurations  # what the session uses now, after any change during play
