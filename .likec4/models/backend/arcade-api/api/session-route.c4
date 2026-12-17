@@ -7,6 +7,7 @@ model {
             -> Backend.LibraryAPI.LibraryRoute 'checks the requested games'
             -> Backend.SavesAPI.SavesRoute 'checks out and finalizes save'
             -> Database.ArcadeDatabase.Emulators 'reads the emulator and its release'
+            -> Database.ArcadeDatabase.Runners 'finds the runner for a PC game'
             -> Database.ArcadeDatabase.FirmwareFiles 'checks the required firmware'
             -> Database.ArcadeDatabase.CommandQueue 'queues session commands'
             -> Database.ArcadeDatabase.Sessions 'stores sessions'

@@ -119,3 +119,17 @@ def test_a_tool_with_releases_and_no_default_needs_a_chosen_version() -> None:
 
     assert "no default version" in (check(timekeeper) or "")
     assert check(timekeeper, version="1.0") is None
+
+
+def test_a_tool_for_emulators_is_refused_in_a_pc_game_session() -> None:
+    selection = ToolSelection(tool_id="timekeeper")
+
+    refusal = check_tool_selection(
+        tool(emulators=["melonds"]), selection, None, "win", ARCADE
+    )
+
+    assert (
+        refusal
+        == "The tool timekeeper works only in an emulator, and the session plays a PC game."
+    )
+    assert check_tool_selection(tool(), selection, None, "win", ARCADE) is None

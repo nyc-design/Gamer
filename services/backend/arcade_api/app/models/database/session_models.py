@@ -83,12 +83,15 @@ class Session(MongoDocument):
     arcade_id: str
     # Library API game IDs, on any platforms.
     game_ids: list[str]
-    # The game that is launched: the first of `game_ids` whose platform the emulator runs. `platform` is that game's platform.
+    # The game that is launched. With an emulator it is the first of `game_ids` whose platform the emulator runs, and without one it is the first PC game. `platform` is that game's platform.
     launched_game_id: str
     platform: str
-    emulator_id: str
-    # The release that was chosen when the session started, never None.
-    emulator_version: str
+    # A session has either an emulator or a runner. The emulator and the release that was chosen when the session started, when the session plays a game in an emulator.
+    emulator_id: str | None = None
+    emulator_version: str | None = None
+    # The runner that the server chose for the launched game, when the session plays a PC game. `runner_version` is None for a runner that is part of the Gamer image.
+    runner_id: str | None = None
+    runner_version: str | None = None
     # The save slots this session holds checked out until its saves are finalized, at most one for each game.
     saves: list[SessionSave] = []
     tools: list[ToolSelection] = []

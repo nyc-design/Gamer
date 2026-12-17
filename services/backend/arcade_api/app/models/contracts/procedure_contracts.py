@@ -25,6 +25,7 @@ PROCEDURE_VERSIONS: dict[str, int] = {
     "cache": 1,
     "configure": 1,
     "stream": 1,
+    "install": 1,
     "launch": 1,
     "apply": 1,
     "action": 1,
@@ -117,6 +118,25 @@ class CachePackage(BaseModel):
 class CacheParameters(BaseModel):
     packages: list[CachePackage]
     # How large the package store may grow. None: the script's default, 40.
+    store_budget_gb: int | None = None
+
+
+# --- install@1 ---
+
+
+class InstallParameters(BaseModel):
+    """Provisional: Gamer-Arcade has no install script yet, so these are the values the Arcade API can give one, and the script's author settles the names.
+
+    Makes a PC game ready to launch and keeps the result on the arcade's data disk, so a later session of the same game finds it there and the command finishes at once. Exactly one of `installer` and `steam_app_id` is set.
+    """
+
+    # A "repack" game: the installer that the cache command stored, written as {package:<sha256>}. The installed folder is kept under that SHA-256.
+    installer: str | None = None
+    # A "steam" game: the game's ID in Steam, which Steam downloads into its library folder on the arcade's data disk. The user logs in to Steam on the arcade, in the stream, the first time.
+    steam_app_id: int | None = None
+    # The runner's package, written as {package:<sha256>}, when the runner is delivered and not part of the Gamer image. A "repack" installer runs under it.
+    runner: str | None = None
+    # The same budget as the cache command's `store_budget_gb`, because installed games count toward it.
     store_budget_gb: int | None = None
 
 

@@ -63,7 +63,9 @@ class ArcadeClient:
 
 
     async def start_session(self, body: StartSessionRequest, *, on_behalf_of: str | None = None, idempotency_key: str | None = None) -> SessionDetails:
-        """``POST /api/sessions``: Starts a session on one of the user's arcades: checks the choices, checks out the save slots, queues the start commands and nudges the Arcade Agent. Returns the new session with the status "starting". The arcade then carries out the commands, and the session becomes "running" later, when the launch command reports that the emulator is up.
+        """``POST /api/sessions``: Starts a session on one of the user's arcades: checks the choices, checks out the save slots, queues the start commands and nudges the Arcade Agent. Returns the new session with the status "starting". The arcade then carries out the commands, and the session becomes "running" later, when the launch command reports that the emulator or the PC game is up.
+
+A session plays a game in an emulator when `body.emulator_id` is set, and a PC game when it is None. For a PC game the user chooses no runner, because the game's source decides it.
 
 `body` holds what the Session Builder collected. `user_id` is the acting user, who must own the arcade and the save slots.
         """

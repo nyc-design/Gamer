@@ -21,7 +21,7 @@ model {
 
             collection Sessions {
                 title 'sessions'
-                description 'One play session on an arcade. Fields: user_id, arcade_id, game_ids, launched_game_id, platform, emulator_id, emulator_version, saves (one per checked-out save slot: slot_id, base_version_id, base_hash and native_paths, the paths at which the emulator expects the save\'s files), tools, configurations (emulator_configuration_id, hotkeys_configuration_id, controller_configuration_id and appearance_configuration_id, each optional, with the user\'s defaults filled in at start), status (starting, running, stopping, ended, failed), error, ended_at. The session WebDAV tree is worked out from these choices and not stored.'
+                description 'One play session on an arcade. Fields: user_id, arcade_id, game_ids, launched_game_id, platform, emulator_id, emulator_version, runner_id, runner_version, saves (one per checked-out save slot: slot_id, base_version_id, base_hash and native_paths, the paths at which the emulator expects the save\'s files), tools, configurations (emulator_configuration_id, hotkeys_configuration_id, controller_configuration_id and appearance_configuration_id, each optional, with the user\'s defaults filled in at start), status (starting, running, stopping, ended, failed), error, ended_at. The session WebDAV tree is worked out from these choices and not stored.'
             }
 
             collection Configurations {
@@ -37,6 +37,11 @@ model {
             collection Emulators {
                 title 'emulators'
                 description 'Emulators Gamer can deliver to arcades, keyed by slug. RomM keeps emulators in config, because its streaming containers have them installed; Gamer ships them through the session WebDAV, so they are records. Fields: name, platforms (platform slug, libretro core, capabilities such as save_shape, uses_memory_card, supports_states, closes_saves_after_write, save_upload_delay_seconds (how long a save must be untouched before rclone uploads it) and dual_screen,), releases (version; launch with argument groups and environment templated by placeholders such as {rom} and {state}, and one package per OS and CPU with storage_file_id, sha256, install mode, executable and an optional launch override), default_version, retrobios_emulator (the RetroBIOS profile that says which firmware the emulator needs), sigil_emulator, config_format, actions (what the user can ask the emulator to do during play, each a key that Gamer fixes in its config and that is pressed on the arcade, such as F5 for save_state), is_enabled.'
+            }
+
+            collection Runners {
+                title 'runners'
+                description 'What starts a PC game on an arcade, such as Proton or Steam, keyed by slug. Fields: name, homepage, sources, platforms, releases, default_version, actions, is_enabled. sources are the game sources the runner starts: portable, repack or steam. platforms are the platforms of those games. The user chooses no runner: a session without an emulator gets the runner that fits the launched game\'s source and platform. A runner with no releases is part of the Gamer image. A session has either emulator_id or runner_id.'
             }
 
             collection FirmwareFiles {

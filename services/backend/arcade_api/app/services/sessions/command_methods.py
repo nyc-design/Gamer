@@ -24,7 +24,7 @@ from gamer_shared.contracts.arcade_contracts import CommandKind
 def claim_deadline_for(kind: CommandKind, released_at: datetime) -> datetime | None:
     """Returns the time until which the Arcade Agent may claim a command, which is stored as the command's `claim_deadline_at` when the command becomes "released". Returns None for a command that has no deadline.
 
-    `kind` is the command's kind. The start kinds ("boot", "mount", "cache", "configure", "stream", "launch"), "apply" and "action" get `released_at` plus `command_claim_timeout_seconds`, because running one of them long after the user asked would be wrong: a session would start on a screen nobody is watching. The end kinds ("stop", "flush", "unmount") and "shutdown" get None, because they clean up, which is still right whenever the arcade comes back, and an expired clean-up would leave an emulator, an rclone or the environment running with no command left to end it.
+    `kind` is the command's kind. The start kinds ("boot", "mount", "cache", "configure", "stream", "install", "launch"), "apply" and "action" get `released_at` plus `command_claim_timeout_seconds`, because running one of them long after the user asked would be wrong: a session would start on a screen nobody is watching. The end kinds ("stop", "flush", "unmount") and "shutdown" get None, because they clean up, which is still right whenever the arcade comes back, and an expired clean-up would leave an emulator, an rclone or the environment running with no command left to end it.
 
     `released_at` is the moment the command becomes "released", and not the moment it was queued, so a command that waits for another one does not use up its time while it waits.
     """
