@@ -10,6 +10,7 @@ dependencies = [
     # HTTP/2 without TLS (h2c): Cloud Run caps an HTTP/1 request body at 32 MiB, and save uploads through the session WebDAV can be larger.
     "hypercorn>=0.18.0",
     "pyyaml>=6.0.5",
+    "jsonschema>=4.25",
 ]
 
 # Run from this directory as `app.main:app`; nothing here is installed as a package.

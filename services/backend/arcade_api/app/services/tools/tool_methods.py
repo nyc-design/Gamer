@@ -3,12 +3,15 @@
 """Whether a tool the user turned on in Tools Selection can run in a session."""
 
 from gamer_shared.contracts.arcade_contracts import ToolSelection
+from jsonschema.exceptions import best_match
+from jsonschema.validators import validator_for
 
 from app.models.database.session_models import Arcade
 from app.models.database.tool_models import Tool
+from app.services.shared.release_lookup import find_package, find_release
 
 
-# STUB: check_tool_selection
+# IMPLEMENTED: check_tool_selection
 def check_tool_selection(
     tool: Tool,
     selection: ToolSelection,
@@ -23,14 +26,46 @@ def check_tool_selection(
 
     # Return a sentence that names the tool when the tool is disabled.
 
+    if not tool.is_enabled:
+        return f"The tool {tool.id} is disabled."
+
     # Return a sentence when the tool lists emulators and `emulator_id` is not one of them, and likewise for its platforms and `platform`. An empty list means every emulator or every platform.
+
+    if tool.emulators and emulator_id not in tool.emulators:
+        return f"The tool {tool.id} does not support the emulator {emulator_id}."
+
+    if tool.platforms and platform not in tool.platforms:
+        return f"The tool {tool.id} does not support the platform {platform}."
 
     # Return a sentence when the arcade's `os` is not in the tool's `host_os`.
 
+    if arcade.os not in tool.host_os:
+        return f"The tool {tool.id} does not run on {arcade.os}, which is what the arcade {arcade.name} plays on."
+
     # Check `selection.options` against the tool's `options_schema` with the `jsonschema` package, and return the first validation message as a sentence when they do not fit. An empty schema accepts any options. The package is a new dependency of the Arcade API.
+
+    validator = validator_for(tool.options_schema)(tool.options_schema)
+    options_error = best_match(validator.iter_errors(selection.options))
+
+    if options_error is not None:
+        return f"The options for the tool {tool.id} do not fit at {options_error.json_path}: {options_error.message}."
 
     # For a tool that has releases, choose the version: `selection.version` when it is set, otherwise the tool's `default_version`. Look the release up with `find_release` and its package for the arcade's `os` and `arch` with `find_package`, and return a sentence when either finds nothing. A tool without releases needs no package, because the command scripts implement it.
 
+    if tool.releases:
+        version = selection.version or tool.default_version
+
+        if version is None:
+            return f"The tool {tool.id} has no default version, so a version must be chosen."
+
+        release = find_release(tool.releases, version)
+
+        if release is None:
+            return f"The tool {tool.id} has no version {version}."
+
+        if find_package(release, arcade.os, arcade.arch) is None:
+            return f"Version {version} of the tool {tool.id} has no package for {arcade.os} on {arcade.arch}."
+
     # Return None, because the tool can run in the session.
 
-    raise NotImplementedError
+    return None

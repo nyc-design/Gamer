@@ -23,7 +23,6 @@ START_SESSION_FUNCTIONS = [
     ("app.services.shared.release_lookup", "find_release"),
     ("app.services.shared.release_lookup", "find_package"),
     ("app.services.emulators.firmware_methods", "check_firmware_requirements"),
-    ("app.services.tools.tool_methods", "check_tool_selection"),
     (
         "app.services.configurations.configuration_methods",
         "fill_configuration_defaults",
