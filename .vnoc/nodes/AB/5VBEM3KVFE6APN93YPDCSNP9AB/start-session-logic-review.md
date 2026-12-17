@@ -45,6 +45,7 @@ The endpoint is implemented under its outline comments, at the user's instructio
 - [ ] The other games of a session are only served in the tree. The user loads them from the emulator, because the launch arguments name one game.
 - [ ] `default_version` stays a stored field that Gamer sets to the latest release, instead of the newest release being worked out at each start. A stored field lets Gamer hold back a broken release.
 - [ ] Firmware uses RetroBIOS's data files with Gamer's own adapter and RomM's upload steps. How the data files reach the Arcade API (a pinned copy in the image, or a download at build time) is not chosen.
+- [ ] The cache command gets one package for each game file and firmware file, not only for archives, with the arcade's `cache_budget_gb` as the store's budget. The rule is agreed. It needs a SHA-256 for each game file from the Library API, and a launch procedure that accepts a stored file that is not an archive. Neither is confirmed.
 - [ ] Network is a start command of every session, and no other command waits for it.
 - [ ] The first apply is a start command, between stream and launch.
 

@@ -103,7 +103,7 @@ class MountParameters(BaseModel):
 
 
 class CachePackage(BaseModel):
-    """One package for the arcade's package store, where it outlives the session and is shared by later sessions. It lands in the store under its SHA-256, and the launch parameters name it as {package:<sha256>}."""
+    """One file for the arcade's package store, where it outlives the session and is shared by later sessions. It lands in the store under its SHA-256, and the launch parameters name it as {package:<sha256>}. An emulator package, a tool package, a game file and a firmware file are each one of these, because each has a hash and never changes. Saves, states, configurations and captures are never stored here."""
 
     # Where the session WebDAV serves it, such as "/emulators/dolphin/2509/dolphin.tar.zst".
     path: str

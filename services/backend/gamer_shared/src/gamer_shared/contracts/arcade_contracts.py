@@ -97,6 +97,8 @@ class ArcadeSummary(BaseModel):
     # `agent_version` is what the agent sent at enrollment or at its last claim call. `last_seen_at` is None until the agent has asked for work once. `last_seen_at` is the last time the agent asked for work, which can be long ago for an arcade that is online and has had nothing to do.
     agent_version: str | None = None
     last_seen_at: datetime | None = None
+    # How many gigabytes of downloaded emulators, tools, games and firmware the arcade keeps for later sessions. None: the arcade's own default.
+    cache_budget_gb: int | None = None
     # The agent is subscribed to the arcade's Redis channel right now, so a nudge would reach it.
     is_online: bool
 

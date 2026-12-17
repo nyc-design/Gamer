@@ -57,7 +57,7 @@ async def queue_start_commands(
 
     # Build `MountParameters` with the session's WebDAV URL, the folders of the native save paths in `session.saves`, the emulator's state folder for the session's platform and "/outputs/captures" as the synced folders, and the platform's `save_upload_delay_seconds` as the write-back time. The WebDAV token is not stored on the command. The claim endpoint adds it as a secret.
 
-    # Build `CacheParameters` with one `CachePackage` for the emulator release's package for the arcade's `os` and `arch`, one for each selected tool's package, and one for each game file that is delivered as an archive. A package's `install` of "extract" sets `extract`, and "run_from_cache" sets `executable`.
+    # Build `CacheParameters` with one `CachePackage` for the emulator release's package for the arcade's `os` and `arch`, one for each selected tool's package, one for each file of each of the session's games, and one for each firmware file that the session's platform uses. A game file that is an ordinary ROM is included too, so a later session on the arcade does not download it again. A package's `install` of "extract" sets `extract`, and "run_from_cache" sets `executable`. A game file that is delivered as an archive sets `extract`. `store_budget_gb` is the arcade's `cache_budget_gb`. This step needs the Library API to give a SHA-256 for each game file, which is not confirmed. Saves, states, configurations and captures are never packages, because they change.
 
     # Build `ConfigureParameters` with one file for each config file that the session's emulator configuration generates, from its path under /configs to the path where the emulator reads it under /users.
 
@@ -65,7 +65,7 @@ async def queue_start_commands(
 
     # Build `ApplyParameters` with the session's controller configuration and hotkeys configuration as one `PadMapping`, and `replay_buffer_seconds` from the settings as `replay_seconds`. The appearance is left out, because the launch command carries it.
 
-    # Build `LaunchParameters` by filling the release's `LaunchSpec` for the session: each argument group and environment variable whose placeholders all have a value is kept, with paths written as {mount}/… and the emulator's package as {package:<sha256>}. A "wraps_emulator" tool's arguments go before the emulator's command. When the session has an appearance configuration, its shader preset becomes `appearance`, with `opengl` set for an emulator that presents with OpenGL.
+    # Build `LaunchParameters` by filling the release's `LaunchSpec` for the session: each argument group and environment variable whose placeholders all have a value is kept, with paths written as {mount}/… and the emulator's package as {package:<sha256>}. The launched game and the firmware files are also written as {package:<sha256>}, because the cache command stored them. This needs the launch procedure to accept a cached file that is not an archive, which Gamer-Arcade has not confirmed. A "wraps_emulator" tool's arguments go before the emulator's command. When the session has an appearance configuration, its shader preset becomes `appearance`, with `opengl` set for an emulator that presents with OpenGL.
 
     # Store the eight commands in one insert with the dependencies above, each with a new ID that fits `UNIT_SAFE_ID_PATTERN`, and return them in order.
 
