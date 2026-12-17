@@ -20,6 +20,8 @@ No Gamer service uses the ported code yet. Three differences from the Arcade API
 
 ## Contracts
 
+`src/gamer_shared/contracts/saves_contracts.py` defines both Saves and Captures contracts. The generated `SavesClient` takes `on_behalf_of` for the acting user. See the [Saves API](../saves_api/README.md) for examples and stub behavior.
+
 `src/gamer_shared/contracts/arcade_contracts.py` holds what the Arcade API's Session Route takes and returns. A route belongs here only when another Gamer API calls it. Each contracts module starts with a list of every method and path and its result.
 
 The sections below are the ported package's own documentation. Their examples name a `storage_api` and a `library_api`, which Gamer also has, but the routes and models in the examples are illustrations and not Gamer's.

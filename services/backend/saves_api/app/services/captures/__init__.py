@@ -1,0 +1,1 @@
+"""Screenshot and video metadata."""
