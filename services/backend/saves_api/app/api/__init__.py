@@ -2,8 +2,14 @@
 
 from typing import Annotated
 
-from fastapi import Header, Query
+from fastapi import Depends
+from gamer_shared.dependencies.auth.permissions import Permission
 
-UserId = Annotated[str, Header(alias="X-User-Id", min_length=1)]
-Limit = Annotated[int, Query(ge=1, le=100)]
-Offset = Annotated[int, Query(ge=0)]
+from app.core.runtime import runtime
+
+ReadUserId = Annotated[
+    str, Depends(runtime.auth.require_user_id(Permission.SAVES_READ))
+]
+WriteUserId = Annotated[
+    str, Depends(runtime.auth.require_user_id(Permission.SAVES_WRITE))
+]

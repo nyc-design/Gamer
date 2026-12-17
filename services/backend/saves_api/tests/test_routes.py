@@ -1,6 +1,9 @@
 import pytest
 from fastapi.testclient import TestClient
 from gamer_shared.clients.saves_client import SavesClient
+from gamer_shared.core.services import Service
+from gamer_shared.dependencies.auth.permissions import SERVICE_GRANTS, Permission
+from gamer_shared.pagination import MAX_LIMIT
 
 from app.main import app
 
@@ -23,7 +26,8 @@ CAPTURE = {
     "storage_file_id": "file",
     "size_bytes": 512,
 }
-HEADERS = {"X-User-Id": "user"}
+AUTH = {"Authorization": "Bearer test-token"}
+HEADERS = {**AUTH, "X-User-Id": "user"}
 
 
 @pytest.mark.parametrize(
@@ -74,8 +78,13 @@ HEADERS = {"X-User-Id": "user"}
         ("GET", "/captures/photo/download", "download_capture", None),
     ],
 )
-def test_stub_and_client(method, path, operation, body):
+def test_stub_and_client(method, path, operation, body, monkeypatch):
+    required = Permission.SAVES_READ if method == "GET" else Permission.SAVES_WRITE
     with TestClient(app) as client:
+        monkeypatch.setitem(SERVICE_GRANTS, Service.CLIENT_API, frozenset())
+        denied = client.request(method, f"/api{path}", headers=HEADERS, json=body)
+        assert denied.status_code == 403
+        monkeypatch.setitem(SERVICE_GRANTS, Service.CLIENT_API, frozenset({required}))
         response = client.request(method, f"/api{path}", headers=HEADERS, json=body)
         assert response.status_code == 501
         assert response.json() == {"detail": "Not implemented"}
@@ -96,9 +105,39 @@ def test_stub_and_client(method, path, operation, body):
         )
 
 
+def test_service_token_and_acting_user_are_both_required(verifier):
+    with TestClient(app) as client:
+        assert (
+            client.get("/api/saves", headers={"X-User-Id": "user"}).status_code == 401
+        )
+        assert client.get("/api/saves?user_id=user", headers=AUTH).status_code == 400
+        assert (
+            client.get("/api/saves", headers={**AUTH, "X-User-Id": " "}).status_code
+            == 400
+        )
+        verifier.return_value = {"sub": "unknown"}
+        assert client.get("/api/saves", headers=HEADERS).status_code == 401
+
+
+@pytest.mark.parametrize("path", ["saves", "saves/slot/versions", "captures"])
+def test_shared_pagination(path):
+    with TestClient(app, headers=HEADERS) as client:
+        assert client.get(f"/api/{path}?limit={MAX_LIMIT}").status_code == 501
+        assert client.get(f"/api/{path}?limit={MAX_LIMIT + 1}").status_code == 422
+        assert client.get(f"/api/{path}?offset=-1").status_code == 422
+
+
 def test_validation_precedes_stub():
     with TestClient(app) as client:
-        assert client.get("/api/saves").status_code == 422
+        assert (
+            client.get(
+                "/api/saves/slot/export?version_id=", headers=HEADERS
+            ).status_code
+            == 422
+        )
+        assert (
+            client.get("/api/saves?user_id=other", headers=HEADERS).status_code == 422
+        )
         assert client.get("/api/captures?limit=0", headers=HEADERS).status_code == 422
         assert (
             client.post(

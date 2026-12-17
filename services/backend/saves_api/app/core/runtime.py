@@ -1,0 +1,12 @@
+"""Shared service dependencies for the Saves API."""
+
+from gamer_shared.core.settings import SharedSettings
+from gamer_shared.runtime import ServiceRuntime
+from pydantic import Field
+
+
+class Settings(SharedSettings):
+    service_name: str = Field(default="saves-api", alias="SERVICE_NAME")
+
+
+runtime = ServiceRuntime(Settings())

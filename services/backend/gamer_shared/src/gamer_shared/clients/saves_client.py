@@ -9,7 +9,7 @@ its contract in ``saves_contracts``, then regenerate.
 
 from __future__ import annotations
 
-from gamer_shared.contracts.saves_contracts import CaptureSummary, CheckOutSaveSlotRequest, CheckoutWrite, CreateCaptureRequest, CreateFromWorkingFilesRequest, CreateSaveSlotRequest, Download, ImportSaveRequest, RecordWorkingFileRequest, SaveCheckout, SaveSlotSummary, SaveVersionSummary, UpdateCaptureRequest, UpdateSaveSlotRequest
+from gamer_shared.contracts.saves_contracts import CaptureSummary, CheckOutSaveSlotRequest, CreateCaptureRequest, CreateFromWorkingFilesRequest, CreateSaveSlotRequest, Download, FinalizeSaveSlotRequest, ImportSaveRequest, RecordWorkingFileRequest, SaveCheckout, SaveSlotSummary, SaveVersionSummary, UpdateCaptureRequest, UpdateSaveSlotRequest
 from gamer_shared.core.services import Service
 from gamer_shared.http.internal_transport import InternalTransport
 from gamer_shared.pagination import Page
@@ -21,10 +21,10 @@ class SavesClient:
         self.transport = transport
 
 
-    async def list_save_slots(self, *, game_id: str | None = None, emulator: str | None = None, limit: int = 50, offset: int = 0, on_behalf_of: str | None = None) -> Page[SaveSlotSummary]:
+    async def list_save_slots(self, *, limit: int = 50, offset: int = 0, game_id: str | None = None, emulator: str | None = None, on_behalf_of: str | None = None) -> Page[SaveSlotSummary]:
         """``GET /api/saves``: Lists slots owned by `user_id`. Optional `game_id` and `emulator` narrow the selection. Skip `offset` slots and return up to `limit`."""
 
-        response = await self.transport.get(Service.SAVES_API, "/api/saves", params={key: value for key, value in {"game_id": game_id, "emulator": emulator, "limit": limit, "offset": offset}.items() if value is not None}, on_behalf_of=on_behalf_of)
+        response = await self.transport.get(Service.SAVES_API, "/api/saves", params={key: value for key, value in {"limit": limit, "offset": offset, "game_id": game_id, "emulator": emulator}.items() if value is not None}, on_behalf_of=on_behalf_of)
 
         return TypeAdapter(Page[SaveSlotSummary]).validate_python(response.json())
 
@@ -129,10 +129,10 @@ class SavesClient:
         return SaveCheckout.model_validate(response.json())
 
 
-    async def finalize_save_slot(self, save_slot_id: str, body: CheckoutWrite, *, on_behalf_of: str | None = None, idempotency_key: str | None = None) -> SaveVersionSummary:
+    async def finalize_save_slot(self, save_slot_id: str, body: FinalizeSaveSlotRequest, *, on_behalf_of: str | None = None, idempotency_key: str | None = None) -> SaveVersionSummary:
         """``POST /api/saves/{save_slot_id}/finalize``: Finalizes flushed files for `save_slot_id` owned by `user_id` using the session and base version in `body`."""
 
-        response = await self.transport.post(Service.SAVES_API, f"/api/saves/{save_slot_id}/finalize", json=TypeAdapter(CheckoutWrite).dump_python(body, mode="json", exclude_unset=True), on_behalf_of=on_behalf_of, idempotency_key=idempotency_key)
+        response = await self.transport.post(Service.SAVES_API, f"/api/saves/{save_slot_id}/finalize", json=TypeAdapter(FinalizeSaveSlotRequest).dump_python(body, mode="json", exclude_unset=True), on_behalf_of=on_behalf_of, idempotency_key=idempotency_key)
 
         return SaveVersionSummary.model_validate(response.json())
 
@@ -157,10 +157,10 @@ class SavesClient:
         return SaveSlotSummary.model_validate(response.json())
 
 
-    async def list_captures(self, *, slot_id: str | None = None, session_id: str | None = None, limit: int = 50, offset: int = 0, on_behalf_of: str | None = None) -> Page[CaptureSummary]:
+    async def list_captures(self, *, limit: int = 50, offset: int = 0, slot_id: str | None = None, session_id: str | None = None, on_behalf_of: str | None = None) -> Page[CaptureSummary]:
         """``GET /api/captures``: Lists captures for `user_id`, optionally filtered by `slot_id` and `session_id`. Skip `offset` results and return up to `limit`."""
 
-        response = await self.transport.get(Service.SAVES_API, "/api/captures", params={key: value for key, value in {"slot_id": slot_id, "session_id": session_id, "limit": limit, "offset": offset}.items() if value is not None}, on_behalf_of=on_behalf_of)
+        response = await self.transport.get(Service.SAVES_API, "/api/captures", params={key: value for key, value in {"limit": limit, "offset": offset, "slot_id": slot_id, "session_id": session_id}.items() if value is not None}, on_behalf_of=on_behalf_of)
 
         return TypeAdapter(Page[CaptureSummary]).validate_python(response.json())
 
