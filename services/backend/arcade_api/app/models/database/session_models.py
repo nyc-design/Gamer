@@ -44,6 +44,8 @@ class Arcade(MongoDocument):
     # `agent_version` comes from enrollment and from every claim call. `last_seen_at` is None until the agent has asked for work once. It is the time of the agent's last claim call. It does not say whether the arcade is online, because an agent with nothing to do does not call.
     agent_version: str | None = None
     last_seen_at: datetime | None = None
+    # How many gigabytes the arcade's package store may hold. The store keeps every downloaded file that has a hash and never changes (emulator packages, tool packages, game files and firmware files), so a later session does not download it again. The cache procedure removes the files that were used longest ago when the store grows past this size. None: the cache procedure's own default.
+    cache_budget_gb: int | None = None
 
 
 class EnrollmentCode(MongoDocument):

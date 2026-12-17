@@ -61,6 +61,7 @@ The Arcade API is stateless, and nothing calls it on a timer. The design is in `
 The contract alignment left several items open. They were settled as follows, and each is a proposal until the route that uses it is reviewed.
 
 - A session starts with eight commands: boot, network, mount, cache, configure, stream, apply and launch. Network and mount wait for boot. Cache, configure and stream wait for mount. Apply waits for stream. Launch waits for cache, configure and apply. No command waits for network.
+- The cache command stores every downloaded file that has a hash and never changes in the arcade's package store, so a later session does not download it again: emulator packages, tool packages, game files (ordinary ROMs too) and firmware files. Saves, states, configurations and captures are never stored there. Each arcade has a budget, `cache_budget_gb`, and the files used longest ago are removed past it. Agreed on 2026-12-17. No route sets the budget yet.
 - An arcade can play several sessions at once, in one shared Gamer environment. The arcade side has not built or tested two sessions at once yet.
 - A session's games may be on any platforms. The game launched is the first one whose platform the emulator runs, and its platform is the session's platform.
 - A session can hold several save slots, at most one for each of its games.
