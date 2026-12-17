@@ -1,0 +1,160 @@
+"""Contracts for the Saves API. Paths are relative to /api.
+
+GET    /saves                                      Page[SaveSlotSummary]
+POST   /saves                                      SaveSlotSummary
+GET    /saves/{save_slot_id}                       SaveSlotSummary
+PATCH  /saves/{save_slot_id}                       SaveSlotSummary
+DELETE /saves/{save_slot_id}                       204
+GET    /saves/{save_slot_id}/versions              Page[SaveVersionSummary]
+GET    /saves/{save_slot_id}/versions/{version_id} SaveVersionSummary
+POST   /saves/{save_slot_id}/versions/{version_id}/restore  SaveVersionSummary
+DELETE /saves/{save_slot_id}/versions/{version_id} 204
+POST   /saves/{save_slot_id}/import                SaveVersionSummary
+GET    /saves/{save_slot_id}/export                Download
+POST   /saves/{save_slot_id}/checkout              SaveCheckout
+POST   /saves/{save_slot_id}/finalize              SaveVersionSummary
+DELETE /saves/{save_slot_id}/checkout/{session_id} 204
+PUT    /saves/{save_slot_id}/working-files         204
+POST   /saves/{save_slot_id}/from-working-files    SaveSlotSummary
+GET    /captures                                   Page[CaptureSummary]
+POST   /captures                                   CaptureSummary
+GET    /captures/{capture_id}                      CaptureSummary
+PATCH  /captures/{capture_id}                      CaptureSummary
+DELETE /captures/{capture_id}                      204
+GET    /captures/{capture_id}/download             Download
+"""
+
+from datetime import datetime
+from typing import Annotated, Literal
+
+from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, StringConstraints
+
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+SaveKind = Literal["save", "state"]
+CaptureKind = Literal["screenshot", "video"]
+
+
+class Request(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class GameSlot(Request):
+    scope: Literal["game"]
+    game_id: Name
+
+
+class EmulatorSlot(Request):
+    scope: Literal["emulator"]
+    emulator: Name
+
+
+class CreateSaveSlotRequest(Request):
+    name: Name
+    kind: SaveKind
+    target: GameSlot | EmulatorSlot = Field(discriminator="scope")
+    fake_time_epoch: datetime | None = None
+
+
+class UpdateSaveSlotRequest(Request):
+    name: Name | None = None
+    is_favorite: bool | None = None
+    tags: list[Name] | None = None
+    # Omitting the epoch preserves the clock. Explicit null disables it.
+    fake_time_epoch: datetime | None = None
+
+
+class SaveSlotSummary(BaseModel):
+    slot_id: str
+    name: str
+    kind: SaveKind
+    game_id: str | None = None
+    emulator: str | None = None
+    current_version_id: str | None = None
+    checked_out: bool
+    is_favorite: bool
+    tags: list[str]
+    play_time_seconds: int
+    last_played_at: datetime | None = None
+    fake_time_epoch: datetime | None = None
+    accumulated_seconds: int = 0
+
+
+class SaveVersionSummary(BaseModel):
+    version_id: str
+    slot_id: str
+    parent_version_id: str | None
+    source: Literal["session", "upload", "restore"]
+    created_at: datetime
+    content_digest: str
+    size_bytes: int
+    is_pinned: bool
+
+
+class ImportSaveRequest(Request):
+    storage_file_id: Name
+    emulator: Name | None = None
+
+
+class Download(BaseModel):
+    url: AnyHttpUrl
+    expires_at: datetime
+
+
+class CheckOutSaveSlotRequest(Request):
+    session_id: Name
+    arcade_id: Name
+    sigil_emulator: Name | None = None
+
+
+class SaveCheckout(BaseModel):
+    base_version_id: str | None
+    base_hash: str | None
+    native_paths: list[str]
+    storage_file_id: str | None
+    expires_at: datetime
+
+
+class CheckoutWrite(Request):
+    session_id: Name
+    # An empty slot starts with both values explicitly null.
+    base_version_id: Name | None
+    base_hash: Name | None
+
+
+class RecordWorkingFileRequest(CheckoutWrite):
+    path: Name
+    # A deletion has no stored file.
+    storage_file_id: Name | None
+    size_bytes: int = Field(ge=0)
+    written_at: datetime
+
+
+class CreateFromWorkingFilesRequest(CheckoutWrite):
+    name: Name
+    kind: SaveKind
+    paths: list[Name] = Field(min_length=1)
+
+
+class CreateCaptureRequest(Request):
+    slot_id: Name
+    session_id: Name
+    kind: CaptureKind
+    file_name: Name
+    storage_file_id: Name
+    size_bytes: int = Field(ge=0)
+    duration_seconds: float | None = Field(default=None, ge=0)
+
+
+class UpdateCaptureRequest(Request):
+    file_name: Name
+
+
+class CaptureSummary(BaseModel):
+    capture_id: str
+    slot_id: str
+    session_id: str
+    kind: CaptureKind
+    file_name: str
+    size_bytes: int
+    duration_seconds: float | None = None
+    created_at: datetime

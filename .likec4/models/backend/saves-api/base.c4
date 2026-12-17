@@ -1,0 +1,10 @@
+
+model {
+    extend gamerBackend {
+        api SavesAPI {
+            title 'Saves API'
+            technology 'FastAPI'
+            description 'The Saves Route manages slots, versions and checkouts. The Captures Route manages screenshots and clips independently of save finalization.'
+        }
+    }
+}
