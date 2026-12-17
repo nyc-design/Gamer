@@ -29,6 +29,8 @@ from typing import Annotated, Literal
 
 from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, StringConstraints
 
+from gamer_shared.pagination import DEFAULT_LIMIT, MAX_LIMIT
+
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 SaveKind = Literal["save", "state"]
 CaptureKind = Literal["screenshot", "video"]
@@ -36,6 +38,29 @@ CaptureKind = Literal["screenshot", "video"]
 
 class Request(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+class ListRequest(Request):
+    limit: int = Field(default=DEFAULT_LIMIT, ge=1, le=MAX_LIMIT)
+    offset: int = Field(default=0, ge=0)
+
+
+class ListSaveSlotsRequest(ListRequest):
+    game_id: Name | None = None
+    emulator: Name | None = None
+
+
+class ListSaveVersionsRequest(ListRequest):
+    """Select a page of the slot's history."""
+
+
+class ListCapturesRequest(ListRequest):
+    slot_id: Name | None = None
+    session_id: Name | None = None
+
+
+class ExportSaveRequest(Request):
+    version_id: Name | None = None
 
 
 class GameSlot(Request):
@@ -119,6 +144,10 @@ class CheckoutWrite(Request):
     # An empty slot starts with both values explicitly null.
     base_version_id: Name | None
     base_hash: Name | None
+
+
+class FinalizeSaveSlotRequest(CheckoutWrite):
+    """Identify the checkout and base version after the session flushes its files."""
 
 
 class RecordWorkingFileRequest(CheckoutWrite):
