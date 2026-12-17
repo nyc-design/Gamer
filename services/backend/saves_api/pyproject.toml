@@ -1,0 +1,23 @@
+[project]
+name = "gamer-saves-api"
+version = "0.1.0"
+description = "Save slots, versions and checkouts for Gamer"
+requires-python = ">=3.12,<4.0"
+dependencies = [
+    "gamer-shared",
+    "fastapi>=0.137.1",
+    "pydantic>=2.13.4",
+    "hypercorn>=0.18.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+gamer-shared = { workspace = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
