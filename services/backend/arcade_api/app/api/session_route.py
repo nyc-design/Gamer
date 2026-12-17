@@ -32,6 +32,7 @@ from app.models.database.runner_models import Runner
 from app.models.database.session_models import Session, SessionSave
 from app.models.database.shared_models import Release
 from app.services.arcades.arcade_methods import find_online_arcades, publish_nudge
+from app.services.clients.credentials_client import has_steam_login
 from app.services.clients.library_client import get_games
 from app.services.clients.saves_client import (
     SaveSlotSummary,
@@ -211,6 +212,14 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
             )
 
         launcher = runner
+
+        # A "steam" game is downloaded by Steam on the arcade with the user's Steam login, which the Credentials API holds. Ask `has_steam_login`, and return 409 if the user has none, so the session does not fail later at its install command.
+
+        if launched_game.source == "steam" and not await has_steam_login(user_id):
+            raise HTTPException(
+                status_code=409,
+                detail="Log in to Steam in the web app before playing a Steam game.",
+            )
 
     platform = games[launched_game_id].platform
 

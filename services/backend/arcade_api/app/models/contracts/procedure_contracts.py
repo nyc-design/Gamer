@@ -67,7 +67,7 @@ class BootResult(BaseModel):
 
 
 class NetworkParameters(BaseModel):
-    """Joins the environment to the user's own tailnet with Tailscale and reports its address there."""
+    """Joins the environment to the user's own tailnet with Tailscale and reports its address there. The command's secrets hold `tailscale_auth_key` when the user has stored a Tailscale credential, and the arcade then joins without the approval link. Provisional: the network script in Gamer-Arcade does not read that secret yet."""
 
     # The arcade's name in the tailnet, used when it joins.
     hostname: str | None = None
@@ -127,12 +127,12 @@ class CacheParameters(BaseModel):
 class InstallParameters(BaseModel):
     """Provisional: Gamer-Arcade has no install script yet, so these are the values the Arcade API can give one, and the script's author settles the names.
 
-    Makes a PC game ready to launch and keeps the result on the arcade's data disk, so a later session of the same game finds it there and the command finishes at once. Exactly one of `installer` and `steam_app_id` is set.
+    Makes a PC game ready to launch and keeps the result on the arcade's data disk, so a later session of the same game finds it there and the command finishes at once. Exactly one of `installer` and `steam_app_id` is set. For a "steam" game the command's secrets hold `steam_token`, the user's Steam refresh token, with which Steam signs in.
     """
 
     # A "repack" game: the installer that the cache command stored, written as {package:<sha256>}. The installed folder is kept under that SHA-256.
     installer: str | None = None
-    # A "steam" game: the game's ID in Steam, which Steam downloads into its library folder on the arcade's data disk. The user logs in to Steam on the arcade, in the stream, the first time.
+    # A "steam" game: the game's ID in Steam, which Steam downloads into its library folder on the arcade's data disk.
     steam_app_id: int | None = None
     # The runner's package, written as {package:<sha256>}, when the runner is delivered and not part of the Gamer image. A "repack" installer runs under it.
     runner: str | None = None

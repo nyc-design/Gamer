@@ -93,6 +93,7 @@ class World:
     nudged: list[str] = field(default_factory=list)
     runners: list[Runner] = field(default_factory=list)
     firmware_checks: int = 0
+    steam_login: bool = False
     sigil_emulators: list[str | None] = field(default_factory=list)
 
 
@@ -160,6 +161,9 @@ def world(monkeypatch: pytest.MonkeyPatch) -> World:
         world.firmware_checks += 1
 
         return world.firmware
+
+    async def has_steam_login(user_id: str) -> bool:
+        return world.steam_login
 
     async def find_runner(source: str, platform: str) -> Runner | None:
         return next(
@@ -235,6 +239,7 @@ def world(monkeypatch: pytest.MonkeyPatch) -> World:
         get_save_slot,
         check_firmware_requirements,
         find_runner,
+        has_steam_login,
         fill_configuration_defaults,
         check_out_save_slot,
         release_save_checkout,
@@ -384,7 +389,7 @@ def test_a_failure_after_the_checkout_fails_the_session_and_frees_its_slots(
 
 
 def add_pc_game(world: World, source: str = "repack") -> None:
-    """Adds the PC game "pc-game" for Windows with the save slot "slot-pc", and the Proton runner, which is part of the Gamer image and starts "portable" and "repack" games. `source` is the game's source."""
+    """Adds the PC game "pc-game" for Windows with the save slot "slot-pc", and the Proton runner, which is part of the Gamer image and starts every PC game here. `source` is the game's source."""
 
     world.games.append(
         LibraryGame(game_id="pc-game", platform="win", source=source)  # type: ignore[arg-type]
@@ -398,7 +403,7 @@ def add_pc_game(world: World, source: str = "repack") -> None:
             created_at=NOW,
             updated_at=NOW,
             name="Proton",
-            sources=["portable", "repack"],
+            sources=["portable", "repack", "steam"],
             platforms=["win"],
         )
     )
@@ -439,13 +444,28 @@ def test_a_session_without_an_emulator_needs_a_pc_game(world: World) -> None:
 
 
 def test_a_pc_game_without_a_runner_is_refused(world: World) -> None:
-    add_pc_game(world, source="steam")
+    add_pc_game(world)
+    world.runners.clear()
 
     response = start_pc_game()
 
     assert response.status_code == 422
-    assert response.json()["detail"] == "No runner starts steam games for win."
+    assert response.json()["detail"] == "No runner starts repack games for win."
     assert world.checked_out == []
+
+
+def test_a_steam_game_needs_a_steam_login(world: World) -> None:
+    add_pc_game(world, source="steam")
+
+    response = start_pc_game()
+
+    assert response.status_code == 409
+    assert "Log in to Steam" in response.json()["detail"]
+    assert world.checked_out == []
+
+    world.steam_login = True
+
+    assert start_pc_game().status_code == 201
 
 
 def test_a_state_slot_is_refused_for_a_pc_game(world: World) -> None:
