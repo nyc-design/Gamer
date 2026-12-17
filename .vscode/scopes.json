@@ -1,0 +1,113 @@
+{
+  "scopes": [
+    {
+      "id": "scope-client-api",
+      "name": "Client API",
+      "patterns": [
+        "Gamer/.likec4/models/backend/client-api/**",
+        "Gamer/.likec4/views/backend/client-api.c4",
+        "Gamer/services/backend/client_api/**",
+        "Gamer/services/backend/gamer_shared/**"
+      ]
+    },
+    {
+      "id": "scope-credentials-api",
+      "name": "Credentials API",
+      "patterns": [
+        "Gamer/.likec4/models/backend/credentials-api/**",
+        "Gamer/services/backend/credentials_api/**",
+        "Gamer/services/backend/gamer_shared/**"
+      ]
+    },
+    {
+      "id": "scope-games-api",
+      "name": "Games API",
+      "patterns": [
+        "Gamer/.likec4/models/backend/games-api/**",
+        "Gamer/services/backend/games_api/**",
+        "Gamer/services/backend/gamer_shared/**"
+      ]
+    },
+    {
+      "id": "scope-library-api",
+      "name": "Library API",
+      "patterns": [
+        "Gamer/.likec4/models/backend/library-api/**",
+        "Gamer/.likec4/views/backend/library-api.c4",
+        "Gamer/services/backend/library_api/**",
+        "Gamer/services/backend/gamer_shared/**"
+      ]
+    },
+    {
+      "id": "scope-romm-api",
+      "name": "RomM API",
+      "patterns": [
+        "Gamer/.likec4/models/backend/romm-api/**",
+        "Gamer/services/backend/romm_api/**",
+        "Gamer/docs/romm-reference.md",
+        "Gamer/services/backend/gamer_shared/**"
+      ]
+    },
+    {
+      "id": "scope-arcade-api",
+      "name": "Arcade API",
+      "patterns": [
+        "Gamer/.likec4/models/backend/arcade-api/**",
+        "Gamer/.likec4/models/database/arcade-database.c4",
+        "Gamer/.likec4/views/backend/arcade-api.c4",
+        "Gamer/.likec4/views/flows/arcade.c4",
+        "Gamer/.likec4/views/flows/session-start.c4",
+        "Gamer/services/backend/arcade_api/**",
+        "Gamer/docs/arcade-architecture.md",
+        "Gamer/services/backend/gamer_shared/**"
+      ]
+    },
+    {
+      "id": "scope-saves-api",
+      "name": "Saves API",
+      "patterns": [
+        "Gamer/.likec4/models/backend/saves-api/**",
+        "Gamer/.likec4/models/database/saves-database.c4",
+        "Gamer/.likec4/views/backend/saves-api.c4",
+        "Gamer/services/backend/saves_api/**",
+        "Gamer/services/backend/gamer_shared/**"
+      ]
+    },
+    {
+      "id": "scope-storage-api",
+      "name": "Storage API",
+      "patterns": [
+        "Gamer/.likec4/models/backend/storage-api/**",
+        "Gamer/.likec4/views/backend/storage-api.c4",
+        "Gamer/services/backend/storage_api/**",
+        "Gamer/services/backend/gamer_shared/**"
+      ]
+    },
+    {
+      "id": "scope-backend-shared-package",
+      "name": "Backend Shared Package",
+      "patterns": [
+        "Gamer/services/backend/gamer_shared/**",
+        "Gamer/pyproject.toml"
+      ]
+    },
+    {
+      "id": "scope-arcade-agent",
+      "name": "Arcade Agent",
+      "patterns": [
+        "Gamer/.likec4/models/host/**",
+        "Gamer/services/arcade/**",
+        "Gamer/docs/arcade-architecture.md"
+      ]
+    },
+    {
+      "id": "scope-web-app",
+      "name": "Web App",
+      "patterns": [
+        "Gamer/.likec4/models/frontend/web-app.c4",
+        "Gamer/services/frontend/**",
+        "Gamer/docs/user-flows.md"
+      ]
+    }
+  ]
+}
