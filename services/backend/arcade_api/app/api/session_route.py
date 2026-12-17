@@ -295,7 +295,7 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
                 detail=f"Firmware for {platform}: {'; '.join(problems)}.",
             )
 
-    # Query the database for each tool in `body.tools`, and return 404 if one does not exist. Return 422 with the reason `check_tool_selection` gives when a tool is disabled, does not support this emulator, this platform or the arcade's `os`, works only in an emulator while the session plays a PC game, its options do not fit its `options_schema`, or its chosen release has no package for the arcade's `os` and `arch`.
+    # Query the database for each tool in `body.tools`, and return 404 if one does not exist. Return 422 with the reason `check_tool_selection` gives when a tool is disabled, does not support this emulator or runner, this platform or the arcade's `os`, its options do not fit its `options_schema`, or its chosen release has no package for the arcade's `os` and `arch`.
 
     for selection in body.tools:
         tool = await runtime.tools.find_one({"id": selection.tool_id})
@@ -306,7 +306,12 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
             )
 
         refusal = check_tool_selection(
-            tool, selection, body.emulator_id, platform, arcade
+            tool,
+            selection,
+            body.emulator_id,
+            runner.id if runner is not None else None,
+            platform,
+            arcade,
         )
 
         if refusal is not None:

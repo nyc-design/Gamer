@@ -64,6 +64,7 @@ def check(checked_tool: Tool, **selection: Any) -> str | None:
         checked_tool,
         ToolSelection(tool_id=checked_tool.id, **selection),
         "melonds",
+        None,
         "nds",
         ARCADE,
     )
@@ -121,15 +122,27 @@ def test_a_tool_with_releases_and_no_default_needs_a_chosen_version() -> None:
     assert check(timekeeper, version="1.0") is None
 
 
-def test_a_tool_for_emulators_is_refused_in_a_pc_game_session() -> None:
+def test_a_pc_game_session_needs_a_tool_that_lists_its_runner_or_lists_nothing() -> (
+    None
+):
     selection = ToolSelection(tool_id="timekeeper")
 
-    refusal = check_tool_selection(
-        tool(emulators=["melonds"]), selection, None, "win", ARCADE
-    )
+    def check_for_proton(checked_tool: Tool) -> str | None:
+        return check_tool_selection(
+            checked_tool, selection, None, "proton", "win", ARCADE
+        )
 
+    assert check_for_proton(tool()) is None
+    assert check_for_proton(tool(runners=["proton"])) is None
     assert (
-        refusal
-        == "The tool timekeeper works only in an emulator, and the session plays a PC game."
+        check_for_proton(tool(emulators=["melonds"]))
+        == "The tool timekeeper does not support the runner proton."
     )
-    assert check_tool_selection(tool(), selection, None, "win", ARCADE) is None
+    assert "runner proton" in (check_for_proton(tool(runners=["steam"])) or "")
+
+
+def test_a_tool_for_runners_is_refused_in_an_emulator_session() -> None:
+    assert (
+        check(tool(runners=["proton"]))
+        == "The tool timekeeper does not support the emulator melonds."
+    )
