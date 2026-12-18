@@ -9,6 +9,7 @@ model {
             endpoint list_save_versions 'Saves: GET /api/saves/{save_slot_id}/versions'
             endpoint get_save_version 'Saves: GET /api/saves/{save_slot_id}/versions/{version_id}'
             endpoint restore_save_version 'Saves: POST /api/saves/{save_slot_id}/versions/{version_id}/restore'
+            endpoint update_save_version 'Saves: PATCH /api/saves/{save_slot_id}/versions/{version_id}'
             endpoint delete_save_version 'Saves: DELETE /api/saves/{save_slot_id}/versions/{version_id}'
             endpoint import_save 'Saves: POST /api/saves/{save_slot_id}/import'
             endpoint export_save 'Saves: GET /api/saves/{save_slot_id}/export'

@@ -8,6 +8,7 @@ DELETE /saves/{save_slot_id}                       204
 GET    /saves/{save_slot_id}/versions              Page[SaveVersionSummary]
 GET    /saves/{save_slot_id}/versions/{version_id} SaveVersionSummary
 POST   /saves/{save_slot_id}/versions/{version_id}/restore  SaveVersionSummary
+PATCH  /saves/{save_slot_id}/versions/{version_id} SaveVersionSummary
 DELETE /saves/{save_slot_id}/versions/{version_id} 204
 POST   /saves/{save_slot_id}/import                SaveVersionSummary
 GET    /saves/{save_slot_id}/export                Download
@@ -25,9 +26,17 @@ GET    /captures/{capture_id}/download             Download
 """
 
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import AnyHttpUrl, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import (
+    AnyHttpUrl,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StringConstraints,
+    model_validator,
+)
 
 from gamer_shared.pagination import DEFAULT_LIMIT, MAX_LIMIT
 
@@ -63,14 +72,25 @@ class ExportSaveRequest(Request):
     version_id: Name | None = None
 
 
+SaveVersionSource = Literal["initial", "session", "upload", "restore", "clock_change"]
+
+
+class FakeTime(BaseModel):
+    """The game resumes at epoch plus accumulated_seconds from this checkpoint."""
+
+    epoch: datetime
+    accumulated_seconds: int = Field(default=0, ge=0)
+
+
 class GameSlot(Request):
     scope: Literal["game"]
     game_id: Name
+    required_emulator: Name | None = None
 
 
 class EmulatorSlot(Request):
     scope: Literal["emulator"]
-    emulator: Name
+    required_emulator: Name
 
 
 class CreateSaveSlotRequest(Request):
@@ -78,6 +98,13 @@ class CreateSaveSlotRequest(Request):
     kind: SaveKind
     target: GameSlot | EmulatorSlot = Field(discriminator="scope")
     fake_time_epoch: datetime | None = None
+
+    @model_validator(mode="after")
+    def check_emulator(self) -> Self:
+        """Require a compatible emulator for a state, including an empty one."""
+        if self.kind == "state" and not self.target.required_emulator:
+            raise ValueError("State slots require an emulator")
+        return self
 
 
 class UpdateSaveSlotRequest(Request):
@@ -88,31 +115,39 @@ class UpdateSaveSlotRequest(Request):
     fake_time_epoch: datetime | None = None
 
 
-class SaveSlotSummary(BaseModel):
-    slot_id: str
-    name: str
-    kind: SaveKind
-    game_id: str | None = None
-    emulator: str | None = None
-    current_version_id: str | None = None
-    checked_out: bool
-    is_favorite: bool
-    tags: list[str]
-    play_time_seconds: int
-    last_played_at: datetime | None = None
-    fake_time_epoch: datetime | None = None
-    accumulated_seconds: int = 0
+class UpdateSaveVersionRequest(Request):
+    is_pinned: StrictBool
 
 
 class SaveVersionSummary(BaseModel):
     version_id: str
     slot_id: str
     parent_version_id: str | None
-    source: Literal["session", "upload", "restore"]
+    source: SaveVersionSource
     created_at: datetime
-    content_digest: str
+    content_digest: str | None
     size_bytes: int
+    emulator: str | None = None
+    emulator_version: str | None = None
+    core: str | None = None
+    fake_time: FakeTime | None = None
+    session_play_time_seconds: int = Field(ge=0)
     is_pinned: bool
+    deleted_at: datetime | None = None
+
+
+class SaveSlotSummary(BaseModel):
+    slot_id: str
+    name: str
+    kind: SaveKind
+    game_id: str | None = None
+    required_emulator: str | None = None
+    current_version: SaveVersionSummary
+    checked_out: bool
+    is_favorite: bool
+    tags: list[str]
+    total_play_time_seconds: int = Field(ge=0)
+    last_played_at: datetime | None = None
 
 
 class ImportSaveRequest(Request):
@@ -132,8 +167,9 @@ class CheckOutSaveSlotRequest(Request):
 
 
 class SaveCheckout(BaseModel):
-    base_version_id: str | None
+    base_version_id: str
     base_hash: str | None
+    fake_time: FakeTime | None = None
     native_paths: list[str]
     storage_file_id: str | None
     expires_at: datetime
@@ -141,8 +177,8 @@ class SaveCheckout(BaseModel):
 
 class CheckoutWrite(Request):
     session_id: Name
-    # An empty slot starts with both values explicitly null.
-    base_version_id: Name | None
+    # Even an empty slot has an initial version, but no content hash.
+    base_version_id: Name
     base_hash: Name | None
 
 

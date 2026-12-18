@@ -14,7 +14,7 @@ rclone uploads is recorded as a working file of the checkout. At session end,
 after the flush command confirms that rclone uploaded everything it had queued,
 finalizing runs Sigil over the working files and turns them into one version.
 
-Every version stores its save as one Sigil unit. Sigil packs a save that spans
+Each version with content references one Sigil unit. Sigil packs a save that spans
 several files or a folder into one zip, and stores it in the emulator-neutral
 form when Sigil defines one for the platform. When a session checks a slot out,
 the WebDAV Route serves the unit unpacked into the layout the session's
@@ -58,9 +58,10 @@ Collections:
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel
+from gamer_shared.contracts.saves_contracts import FakeTime, SaveVersionSource
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 # --- shared types ---
 
@@ -81,10 +82,6 @@ SaveShape = Literal["single", "multi", "folder"]
 # neutral form, e.g. a PS2 memory card or a Switch save folder (RomM SaveFormat).
 SaveFormat = Literal["neutral", "native"]
 
-# "session": finalized from a session's working files. "upload": the user
-# uploaded it in the web app. "restore": the user made an older version current
-# again, which copies it as a new version so history stays linear.
-SaveVersionSource = Literal["session", "upload", "restore"]
 
 # What a slot holds, fixed for its lifetime.
 # "save": the game's own save data, written when the player saves in game.
@@ -107,21 +104,10 @@ class SaveUnit(BaseModel):
     format: SaveFormat
     shape: SaveShape
     storage_file_id: str
-    size_bytes: int
+    size_bytes: int = Field(ge=0)
     # Hash of the stored bytes, to check the download. Two zips of the same save
     # can differ in timestamps, so version comparisons use content_digest instead.
     sha256: str
-
-
-class FakeTime(BaseModel):
-    """The in-game clock of a playthrough, for games such as Pokémon that read the real-time clock.
-
-    This is Gamer-only; RomM has no clock spoofing. A session starts the clock at
-    `epoch + accumulated_seconds`, and session end adds the session's play time.
-    """
-
-    epoch: datetime
-    accumulated_seconds: int = 0
 
 
 class SaveCheckout(BaseModel):
@@ -155,7 +141,7 @@ class SaveSlot(MongoDocument):
     emulator keeps saves on a memory card shared by every game.
 
     Unique: (user_id, game_key, platform, name) when scope is "game", and
-    (user_id, emulator, name) when scope is "emulator".
+    (user_id, required_emulator, name) when scope is "emulator".
     """
 
     user_id: str
@@ -171,19 +157,26 @@ class SaveSlot(MongoDocument):
     # A universal platform slug shared with the Library and Games APIs, as RomM
     # names platforms (utils/platform_slugs.py), e.g. "nds", "ngc", "switch".
     platform: str
-    # Required when scope is "emulator" or kind is "state"; a state slot can only
-    # be played with this emulator. For a save slot, the emulator that wrote the
-    # current version, so Session Builder can warn before switching.
-    emulator: str | None = None
-    current_version_id: str | None = None
+    model_config = ConfigDict(extra="forbid")
+
+    required_emulator: str | None = None
+    current_version_id: str = Field(min_length=1)
     checkout: SaveCheckout | None = None
-    fake_time: FakeTime | None = None
-    play_time_seconds: int = 0
+    total_play_time_seconds: int = Field(default=0, ge=0)
     last_played_at: datetime | None = None
     # Owner-only annotations, as in RomM: favourites sort first, and tags tell
     # runs apart where a name and a date cannot (a route, a seed, a challenge).
     is_favorite: bool = False
     tags: list[str] = []
+
+    @model_validator(mode="after")
+    def check_emulator(self) -> Self:
+        """Keep emulator compatibility independent of the writer of the current version."""
+        if (
+            self.scope == "emulator" or self.kind == "state"
+        ) and not self.required_emulator:
+            raise ValueError("Shared cards and states require an emulator")
+        return self
 
 
 # --- save_versions ---
@@ -195,29 +188,44 @@ class SaveVersion(MongoDocument):
     Index: (slot_id, created_at) for history, newest first.
     """
 
+    model_config = ConfigDict(extra="forbid")
+
     slot_id: str
-    user_id: str
-    parent_version_id: str | None
+    parent_version_id: str | None = None
     source: SaveVersionSource
     session_id: str | None = None
     emulator: str | None = None
     emulator_version: str | None = None
     # The libretro core that wrote it, when the emulator is RetroArch.
     core: str | None = None
-    unit: SaveUnit
+    unit: SaveUnit | None = None
     # SHA-256 over the unit's member files (each path and its content, sorted by
     # path), not over the zip's bytes, so two identical saves always match.
-    content_digest: str
-    # Sigil's hash of a save without its clock (and, on Pokémon carts, its
-    # scratch RAM); None in a state slot. Finalizing skips a new version when
-    # this hash, or in a state slot the content_digest, equals the parent's,
-    # because the session made no progress. RomM answers "unchanged" the same way.
+    content_digest: str | None = None
+    # Sigil ignores clock and scratch data when checking for game progress.
     identity_hash: str | None = None
-    # The slot's clock and the session's play time when this version was made.
     fake_time: FakeTime | None = None
-    play_time_seconds: int = 0
-    # A pinned version is never pruned (RomM: SnapshotPin).
+    session_play_time_seconds: int = Field(default=0, ge=0)
+    # Only retention metadata changes. Deleted versions keep their parent and file metadata.
     is_pinned: bool = False
+    deleted_at: datetime | None = None
+
+    @model_validator(mode="after")
+    def check_checkpoint(self) -> Self:
+        """Reject incomplete file references and invalid empty checkpoints."""
+        if (self.unit is None) != (self.content_digest is None):
+            raise ValueError("Save unit and digest must be present together")
+        if self.source == "initial" and (
+            self.unit is not None or self.parent_version_id is not None
+        ):
+            raise ValueError("The initial version is empty and has no parent")
+        if self.unit is None and (
+            self.source in {"session", "upload"} or self.identity_hash is not None
+        ):
+            raise ValueError("Saved content requires a save unit")
+        if self.deleted_at is not None and self.is_pinned:
+            raise ValueError("A deleted version cannot be pinned")
+        return self
 
 
 # --- save_working_files ---
