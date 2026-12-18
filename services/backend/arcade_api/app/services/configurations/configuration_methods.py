@@ -1,6 +1,8 @@
 # arcade_api/app/services/configurations/configuration_methods.py
 
-"""The configurations a session uses: filling in the user's defaults, and checking that a chosen configuration fits the session."""
+"""The configurations a session uses: filling in Gamer's defaults, and checking that a chosen configuration fits the session."""
+
+from typing import get_args
 
 from gamer_shared.contracts.arcade_contracts import SessionConfigurations
 
@@ -16,37 +18,44 @@ from app.models.database.configuration_models import (
 
 # IMPLEMENTED: fill_configuration_defaults
 async def fill_configuration_defaults(
-    user_id: str,
     requested: SessionConfigurations,
     emulator_id: str | None,
     platform: str,
 ) -> SessionConfigurations:
-    """Returns the session's configurations, with every kind that the request left as None replaced by the user's default of that kind. A kind stays None when the user has no default for it, which means nothing of that kind is applied.
+    """Returns the session's configurations, with every kind that the request left as None replaced by Gamer's own default of that kind. A kind stays None when Gamer has no default that fits the session, which means nothing of that kind is applied.
 
-    `user_id` is the user whose `ConfigurationDefaults` record is read. `requested` holds the configuration IDs the request named, which are returned unchanged. `emulator_id` selects the user's default emulator configuration, which is stored per emulator. With None the session plays a PC game, and no default emulator configuration is filled in. `platform` selects the user's default controller and appearance configurations, which are stored per platform.
+    `requested` holds the configuration IDs the request named, which are returned unchanged. A user's own preferred configurations are not looked up here, because the Client API keeps them and the Session Builder puts them into the request. `emulator_id` and `platform` are the session's emulator and platform, which a default must fit as `check_session_configuration` says. With an `emulator_id` of None the session plays a PC game, and no default emulator configuration is filled in.
     """
 
-    # Read the user's defaults. A user who never set a default has no record, which is the same as a record with no defaults.
-    defaults = await runtime.configuration_defaults.find_one({"user_id": user_id})
+    # Return the request as it is when it names all four kinds, so a complete request reads nothing.
+    missing_kinds = [
+        kind
+        for kind in get_args(ConfigurationKind)
+        if getattr(requested, f"{kind}_configuration_id") is None
+    ]
 
-    if defaults is None:
+    if not missing_kinds:
         return requested
 
-    # Keep each ID the request named, and fill each kind it left as None from the defaults. Hotkeys have one default, the emulator configuration has one for each emulator, and the controller and appearance configurations have one for each platform.
-    return SessionConfigurations(
-        emulator_configuration_id=requested.emulator_configuration_id
-        or (
-            defaults.emulator_configuration_ids.get(emulator_id)
-            if emulator_id is not None
-            else None
-        ),
-        hotkeys_configuration_id=requested.hotkeys_configuration_id
-        or defaults.hotkeys_configuration_id,
-        controller_configuration_id=requested.controller_configuration_id
-        or defaults.controller_configuration_ids.get(platform),
-        appearance_configuration_id=requested.appearance_configuration_id
-        or defaults.appearance_configuration_ids.get(platform),
+    # Read Gamer's default configurations of the missing kinds, in the order of their IDs so the choice is the same every time.
+    system_defaults = await runtime.configurations.find_many(
+        {"user_id": None, "is_system_default": True, "kind": {"$in": missing_kinds}},
+        sort=[("id", 1)],
     )
+
+    # Fill each missing kind with the first default of that kind that fits the session's emulator and platform.
+    filled = requested.model_copy()
+
+    for kind in missing_kinds:
+        for stored in system_defaults:
+            if (
+                check_session_configuration(stored.root, kind, emulator_id, platform)
+                is None
+            ):
+                setattr(filled, f"{kind}_configuration_id", stored.root.id)
+                break
+
+    return filled
 
 
 # IMPLEMENTED: check_session_configuration

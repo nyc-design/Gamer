@@ -185,7 +185,7 @@ def world(monkeypatch: pytest.MonkeyPatch) -> World:
         )
 
     async def fill_configuration_defaults(
-        user_id: str, requested: Any, emulator_id: str | None, platform: str
+        requested: Any, emulator_id: str | None, platform: str
     ) -> Any:
         return requested
 

@@ -7,7 +7,6 @@ from gamer_shared.runtime import ServiceRuntime
 
 from app.core.settings import settings
 from app.models.database.configuration_models import (
-    ConfigurationDefaults,
     StoredConfiguration,
 )
 from app.models.database.emulator_models import Emulator, FirmwareFile
@@ -46,10 +45,6 @@ class ArcadeRuntime(ServiceRuntime):
     @cached_property
     def configurations(self) -> MongoCollection[StoredConfiguration]:
         return self.database.collection("configurations", StoredConfiguration)
-
-    @cached_property
-    def configuration_defaults(self) -> MongoCollection[ConfigurationDefaults]:
-        return self.database.collection("configuration_defaults", ConfigurationDefaults)
 
     @cached_property
     def firmware_files(self) -> MongoCollection[FirmwareFile]:
