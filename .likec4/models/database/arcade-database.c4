@@ -31,7 +31,7 @@ model {
 
             collection ConfigurationDefaults {
                 title 'configuration_defaults'
-                description 'One document per user: the configuration of each kind that a session gets when its request names none. Fields: hotkeys_configuration_id, emulator_configuration_ids by emulator, controller_configuration_ids by platform, appearance_configuration_ids by platform. Kept apart from the configurations because a default can be one that Gamer offers to everyone.'
+                description 'One document per user: the configuration of each kind that a session gets when its request names none. Fields: user_id (unique), hotkeys_configuration_id, emulator_configuration_ids by emulator, controller_configuration_ids by platform, appearance_configuration_ids by platform. Kept apart from the configurations because a default can be one that Gamer offers to everyone.'
             }
 
             collection Emulators {
