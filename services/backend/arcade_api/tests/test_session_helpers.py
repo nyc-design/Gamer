@@ -162,6 +162,10 @@ class FakeDefaults:
         self.record = record
 
     async def find_one(self, filter: dict[str, Any]) -> ConfigurationDefaults | None:
+        # The record is found by its user, as the real collection finds it.
+        if self.record is None or filter != {"user_id": self.record.user_id}:
+            return None
+
         return self.record
 
 
@@ -174,7 +178,8 @@ async def test_defaults_fill_only_the_kinds_the_request_left_out(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     defaults = ConfigurationDefaults(
-        id="user-1",
+        id="defaults-1",
+        user_id="user-1",
         hotkeys_configuration_id="keys",
         emulator_configuration_ids={"melonds": "fast", "mgba": "other"},
         controller_configuration_ids={"nds": "pad"},

@@ -144,11 +144,14 @@ class StoredConfiguration(RootModel[AnyConfiguration]):
 
 
 class ConfigurationDefaults(MongoDocument):
-    """The configuration of each kind that a user's session gets when its request names none. `id` is the user's ID.
+    """The configuration of each kind that a user's session gets when its request names none. A user has at most one record.
 
     The defaults are kept apart from the configurations, because a user's default can be one that Gamer offers to everyone, which the user cannot mark. A kind with no default here means the emulator's own defaults apply.
+
+    Index: (user_id), unique.
     """
 
+    user_id: str
     hotkeys_configuration_id: str | None = None
     # By emulator ID, e.g. {"mgba": "mgba-performance"}.
     emulator_configuration_ids: dict[str, str] = {}

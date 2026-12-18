@@ -27,7 +27,7 @@ async def fill_configuration_defaults(
     """
 
     # Read the user's defaults. A user who never set a default has no record, which is the same as a record with no defaults.
-    defaults = await runtime.configuration_defaults.find_one({"id": user_id})
+    defaults = await runtime.configuration_defaults.find_one({"user_id": user_id})
 
     if defaults is None:
         return requested
