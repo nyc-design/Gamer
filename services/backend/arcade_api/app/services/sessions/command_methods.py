@@ -10,7 +10,9 @@ A claim deadline only limits how long an unclaimed command stays valid. It does 
 
 The text of the procedure scripts that the Arcade API sends to arcades.
 
-The scripts are in `app/procedures/` of this service, one file per procedure and version, named `<kind>@<version>.py`, such as `mount@1.py`. `gamer_lib.py` beside them holds the helpers every script shares. A script starts those helpers with the line `from gamer_lib import *`, and `load_procedure_script` puts the text of `gamer_lib.py` in place of that line, so the arcade gets one self-contained file. So a deployed Arcade API always sends scripts that were reviewed with it, and needs no network call to get them. A changed procedure gets a new version number and a new file, and the old file stays for the commands that are already queued with it.
+The scripts are in `app/procedures/` of this service, one file for each command kind, such as `mount.py`. `gamer_lib.py` beside them holds the helpers every script shares. A script starts those helpers with the line `from gamer_lib import *`, and `load_procedure_script` puts the text of `gamer_lib.py` in place of that line, so the arcade gets one self-contained file.
+
+The scripts have no versions. The Arcade API owns them and sends a script's text with every command, so an arcade never has a script of its own that could be older or newer. A command that is claimed after a deploy gets the script as it is then.
 
 The scripts were copied on 2026-12-17 from the Gamer-Arcade repository (`nyc-design/Gamer-Arcade`, `procedures/`, commit aaaa5e8), where they were written and tested. They are changed here from now on, and Gamer-Arcade will test with these files. No "install" script exists yet.
 """
@@ -58,29 +60,27 @@ async def expire_unclaimed_commands(arcade_id: str) -> bool:
 
 # IMPLEMENTED: load_procedure_script
 @cache
-def load_procedure_script(procedure: str) -> str:
-    """Returns the whole Python file of a procedure, which becomes `SignedCommand.script`. The text of `gamer_lib.py` stands in it in place of the script's `from gamer_lib import *` line, so the file runs on the arcade by itself. The result is kept in memory, because the files do not change while the service runs.
+def load_procedure_script(kind: CommandKind) -> str:
+    """Returns the whole Python file of the procedure for a command kind, which becomes `SignedCommand.script`. The text of `gamer_lib.py` stands in it in place of the script's `from gamer_lib import *` line, so the file runs on the arcade by itself. The result is kept in memory, because the files do not change while the service runs.
 
-    `procedure` is the name and version stored on a command, such as "mount@1". Raises `LookupError` when this service has no file for it, which means a command was queued for a procedure that has no script here.
+    `kind` is the command's kind, such as "mount", which is also the script's file name. Raises `LookupError` when this service has no script for it, as for "install" today.
     """
 
-    # Refuse a name that is not `<kind>@<version>`, so a name can never point at a file outside the procedures folder.
-    kind, separator, version = procedure.partition("@")
-
-    if not (kind.isidentifier() and separator and version.isdecimal()):
-        raise LookupError(f"{procedure} is not a procedure name.")
+    # Refuse a name that is not a plain word, so a name can never point at a file outside the procedures folder.
+    if not kind.isidentifier() or kind == "gamer_lib":
+        raise LookupError(f"{kind} is not a command kind.")
 
     # Read the script, and raise `LookupError` when there is no file for it.
-    script_file = PROCEDURES_FOLDER / f"{procedure}.py"
+    script_file = PROCEDURES_FOLDER / f"{kind}.py"
 
     if not script_file.is_file():
-        raise LookupError(f"There is no script for the procedure {procedure}.")
+        raise LookupError(f"There is no script for the command kind {kind}.")
 
     script = script_file.read_text()
 
     # Put the shared helpers in place of the line that imports them.
     if SHARED_HELPERS_LINE not in script:
-        raise LookupError(f"The script of {procedure} does not import gamer_lib.")
+        raise LookupError(f"The script of {kind} does not import gamer_lib.")
 
     shared_helpers = (PROCEDURES_FOLDER / "gamer_lib.py").read_text()
 

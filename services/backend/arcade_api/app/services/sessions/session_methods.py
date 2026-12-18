@@ -44,7 +44,7 @@ async def store_new_session(session: Session) -> Command | None:
 async def queue_start_commands(
     session: Session, unfinished_shutdown: Command | None
 ) -> list[Command]:
-    """Queues the commands that start a session on its arcade, each with its procedure, such as "mount@1", and the session's values as that procedure's parameters (`app/models/contracts/procedure_contracts.py`). Returns the stored commands in the order boot, network, mount, cache, configure, stream, apply, launch, with install before launch when the launched game's source is "repack" or "steam". So a session starts with eight commands, or nine with install.
+    """Queues the commands that start a session on its arcade, each with the session's values as the parameters of its kind's procedure (`app/models/contracts/procedure_contracts.py`). Returns the stored commands in the order boot, network, mount, cache, configure, stream, apply, launch, with install before launch when the launched game's source is "repack" or "steam". So a session starts with eight commands, or nine with install.
 
     `session` is the stored session. The emulator or the runner, the release, the tools, the configurations and the save slot that the parameters are built from are read from the IDs on it. `unfinished_shutdown` is the arcade's "shutdown" command that has not reached a final status, from `store_new_session`. When it is None the boot command is stored as "released" with the `claim_deadline_at` that `claim_deadline_for` gives, and otherwise boot is stored as "queued" and waits until that shutdown ends.
 

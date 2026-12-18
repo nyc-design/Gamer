@@ -52,6 +52,8 @@ class PlatformSupport(BaseModel):
     platform: str
     # The libretro core for this platform, when the emulator is RetroArch.
     core: str | None = None
+    # This emulator is Gamer's default for the platform, and one emulator is for each platform. A save of a game that a session serves but does not launch is placed where the default emulator of the game's platform expects it, so the save's path does not depend on which emulator the session runs.
+    is_default: bool = False
     capabilities: EmulatorCapabilities
 
 

@@ -23,7 +23,7 @@ A checked row approves the logic of that step, not its implementation. The detai
 - [x] Load each chosen tool from the database. Answer 404 if one is missing, and 422 with the reason that [check_tool_selection()] gives.
 - [x] Fill each configuration kind the request left unset with the user's default, through [fill_configuration_defaults()].
 - [x] Load each named configuration from the database. Answer 404 if one is missing, and 422 with the reason that [check_session_configuration()] gives.
-- [ ] Changed: lock each save slot through the Saves API with [check_out_save_slot()], which returns the ID and hash of the slot's current version and the save's native paths from Sigil. If another session holds one of the slots, release the slots locked so far with [release_save_checkout()] and answer 409. Every check above comes first.
+- [ ] Changed: lock each save slot through the Saves API with [check_out_save_slot()], which returns the ID and hash of the slot's current version and the save's native paths. A slot of the launch game is checked out for the session's emulator, a slot of another game for the default emulator of that game's platform (`find_default_emulator()` in `app/services/emulators/emulator_methods.py`), and a slot of a PC game for no emulator. If another session holds one of the slots, release the slots locked so far with [release_save_checkout()] and answer 409. Every check above comes first.
 - [ ] Changed: store the session as "starting", with each checkout's base version, hash and native paths, through [store_new_session()]. It also returns the arcade's shutdown command that has not finished, if there is one. The WebDAV Route later serves each save at its native paths, and the base version and hash go back to the Saves API at finalize.
 - [ ] If storing or a later step fails, release every slot with [release_save_checkout()] and set the session to "failed" before the error is returned.
 - [ ] Queue the start commands with [queue_start_commands()]: boot, network, mount, cache, configure, stream, apply and launch, with install before launch for a "repack" or "steam" game. Only boot can be claimed at once, and it waits for an unfinished shutdown.
@@ -42,7 +42,9 @@ The endpoint is implemented under its outline comments, at the user's instructio
 
 ## Unresolved decisions
 
-- [ ] The request names the launch game in `launch_game_id`, apart from `other_game_ids`. Only the launch game decides between a runner and an emulator and is checked against it. The other games are not checked, so a PC game beside an emulator's launch game is served in the tree and nothing starts it.
+- [ ] The request names the launch game in `launch_game_id`, apart from `other_game_ids`. Only the launch game decides between a runner and an emulator and is checked against it. The other games are only served in the tree, and a PC game among them is neither installed nor started.
+- [ ] A save of another game is placed at the native path of the default emulator of that game's platform, whatever emulator the session runs, so a save's path never changes. "Default emulator" is a new `is_default` flag on an emulator's `PlatformSupport`, which is my reading of "the default emulator for the game". A state slot is checked against the session's emulator only when it belongs to the launch game.
+- [ ] The procedure scripts have no versions. A command's kind names its script (`app/procedures/<kind>.py`), `Command.procedure` is gone, and the envelope's `procedure` field holds the kind.
 - [ ] The request holds a list of save slots, at most one for each game, instead of one slot.
 - [ ] The other games of a session are only served in the tree. The user loads them from the emulator, because the launch arguments name one game.
 - [ ] `default_version` stays a stored field that Gamer sets to the latest release, instead of the newest release being worked out at each start. A stored field lets Gamer hold back a broken release.
@@ -53,20 +55,20 @@ The endpoint is implemented under its outline comments, at the user's instructio
 - [ ] Network is a start command of every session, and no other command waits for it.
 - [ ] The first apply is a start command, between stream and launch.
 
-[start_session()]: ../../../../services/backend/arcade_api/app/api/session_route.py#L111
+[start_session()]: ../../../../services/backend/arcade_api/app/api/session_route.py#L119
 [find_online_arcades()]: ../../../../services/backend/arcade_api/app/services/arcades/arcade_methods.py#L18
-[get_games()]: ../../../../services/backend/arcade_api/app/services/clients/library_client.py#L22
-[find_platform_support()]: ../../../../services/backend/arcade_api/app/services/emulators/emulator_methods.py#L9
+[get_games()]: ../../../../services/backend/arcade_api/app/services/clients/library_client.py#L27
+[find_platform_support()]: ../../../../services/backend/arcade_api/app/services/emulators/emulator_methods.py#L10
 [get_save_slot()]: ../../../../services/backend/arcade_api/app/services/clients/saves_client.py#L36
 [find_release()]: ../../../../services/backend/arcade_api/app/services/shared/release_lookup.py#L11
 [find_package()]: ../../../../services/backend/arcade_api/app/services/shared/release_lookup.py#L21
 [check_firmware_requirements()]: ../../../../services/backend/arcade_api/app/services/emulators/firmware_methods.py#L49
 [check_tool_selection()]: ../../../../services/backend/arcade_api/app/services/tools/tool_methods.py#L15
 [fill_configuration_defaults()]: ../../../../services/backend/arcade_api/app/services/configurations/configuration_methods.py#L18
-[check_session_configuration()]: ../../../../services/backend/arcade_api/app/services/configurations/configuration_methods.py#L46
+[check_session_configuration()]: ../../../../services/backend/arcade_api/app/services/configurations/configuration_methods.py#L53
 [check_out_save_slot()]: ../../../../services/backend/arcade_api/app/services/clients/saves_client.py#L46
 [store_new_session()]: ../../../../services/backend/arcade_api/app/services/sessions/session_methods.py#L22
 [release_save_checkout()]: ../../../../services/backend/arcade_api/app/services/clients/saves_client.py#L62
 [queue_start_commands()]: ../../../../services/backend/arcade_api/app/services/sessions/session_methods.py#L44
 [publish_nudge()]: ../../../../services/backend/arcade_api/app/services/arcades/arcade_methods.py#L44
-[build_session_details()]: ../../../../services/backend/arcade_api/app/services/sessions/session_methods.py#L76
+[build_session_details()]: ../../../../services/backend/arcade_api/app/services/sessions/session_methods.py#L80

@@ -92,6 +92,7 @@ class World:
     stored: list[Session] = field(default_factory=list)
     nudged: list[str] = field(default_factory=list)
     runners: list[Runner] = field(default_factory=list)
+    default_sigil_emulators: dict[str, str] = field(default_factory=dict)
     firmware_checks: int = 0
     steam_login: bool = False
     sigil_emulators: list[str | None] = field(default_factory=list)
@@ -161,6 +162,14 @@ def world(monkeypatch: pytest.MonkeyPatch) -> World:
         world.firmware_checks += 1
 
         return world.firmware
+
+    async def find_default_emulator(platform: str) -> Any:
+        sigil_emulator = world.default_sigil_emulators.get(platform)
+
+        if sigil_emulator is None:
+            return None
+
+        return melonds.model_copy(update={"sigil_emulator": sigil_emulator})
 
     async def has_steam_login(user_id: str) -> bool:
         return world.steam_login
@@ -239,6 +248,7 @@ def world(monkeypatch: pytest.MonkeyPatch) -> World:
         get_save_slot,
         check_firmware_requirements,
         find_runner,
+        find_default_emulator,
         has_steam_login,
         fill_configuration_defaults,
         check_out_save_slot,
@@ -520,3 +530,32 @@ def test_a_state_slot_is_refused_for_a_pc_game(world: World) -> None:
 
     assert response.status_code == 422
     assert "the runner proton has no save states on win" in response.json()["detail"]
+
+
+def test_a_save_of_another_game_is_checked_out_for_its_platforms_default_emulator(
+    world: World,
+) -> None:
+    add_pc_game(world)
+    world.default_sigil_emulators["gba"] = "mgba"
+
+    response = start(
+        other_game_ids=["gba-game", "pc-game"],
+        save_slot_ids=["slot-nds", "slot-gba", "slot-pc"],
+    )
+
+    assert response.status_code == 201
+    # The launch game's slot uses the session's emulator, the GBA game's slot the default emulator for GBA, and the PC game's slot none.
+    assert world.sigil_emulators == ["melonds", "mgba", None]
+
+
+def test_a_state_slot_of_another_game_is_not_checked_against_the_runner(
+    world: World,
+) -> None:
+    add_pc_game(world)
+    world.slots["slot-nds"].kind = "state"
+
+    response = start_pc_game(
+        other_game_ids=["nds-game"], save_slot_ids=["slot-pc", "slot-nds"]
+    )
+
+    assert response.status_code == 201

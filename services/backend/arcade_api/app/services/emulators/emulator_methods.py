@@ -2,6 +2,7 @@
 
 """Which platforms an emulator runs. What firmware it needs there is in `app/services/emulators/firmware_methods.py`."""
 
+from app.core.runtime import runtime
 from app.models.database.emulator_models import Emulator, PlatformSupport
 
 
@@ -15,4 +16,19 @@ def find_platform_support(emulator: Emulator, platform: str) -> PlatformSupport 
     return next(
         (support for support in emulator.platforms if support.platform == platform),
         None,
+    )
+
+
+# IMPLEMENTED: find_default_emulator
+async def find_default_emulator(platform: str) -> Emulator | None:
+    """Returns the enabled emulator that is Gamer's default for a platform, or None when the platform has none. For example, "gba" may give mGBA.
+
+    `platform` is a universal platform slug. The default is the emulator whose entry for that platform has `is_default` set.
+    """
+
+    return await runtime.emulators.find_one(
+        {
+            "platforms": {"$elemMatch": {"platform": platform, "is_default": True}},
+            "is_enabled": True,
+        }
     )
