@@ -1,8 +1,10 @@
 """Tests for load_procedure_script, which gives the text of a procedure script that is sent to an arcade."""
 
-import pytest
+from typing import get_args
 
-from app.models.contracts.procedure_contracts import PROCEDURE_VERSIONS
+import pytest
+from gamer_shared.contracts.arcade_contracts import CommandKind
+
 from app.services.sessions.command_methods import load_procedure_script
 
 # The command kinds that have no script yet.
@@ -10,12 +12,7 @@ KINDS_WITHOUT_A_SCRIPT = {"install"}
 
 
 @pytest.mark.parametrize(
-    "procedure",
-    [
-        f"{kind}@{version}"
-        for kind, version in PROCEDURE_VERSIONS.items()
-        if kind not in KINDS_WITHOUT_A_SCRIPT
-    ],
+    "procedure", sorted(set(get_args(CommandKind)) - KINDS_WITHOUT_A_SCRIPT)
 )
 def test_every_queued_procedure_has_a_self_contained_script(procedure: str) -> None:
     script = load_procedure_script(procedure)
@@ -29,7 +26,7 @@ def test_every_queued_procedure_has_a_self_contained_script(procedure: str) -> N
 
 
 @pytest.mark.parametrize(
-    "procedure", ["mount@99", "install@1", "mount", "../main@1", "gamer_lib"]
+    "procedure", ["install", "mount@1", "../main", "gamer_lib", "unknown"]
 )
 def test_a_procedure_without_a_script_is_a_lookup_error(procedure: str) -> None:
     with pytest.raises(LookupError):

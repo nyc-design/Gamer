@@ -63,9 +63,9 @@ async def claim_commands(
 
     # Give each claimed command its `runs_on` from its kind: "host" for the kinds in `HOST_KINDS`, which start and stop the Gamer environment, and "environment" for every other kind
 
-    # Read the script text of each claimed command's `procedure`, such as "mount@1", with `load_procedure_script`
+    # Read the script text for each claimed command's `kind`, such as "mount", with `load_procedure_script`
 
-    # Build each claimed command's envelope as one JSON text: the command ID, the arcade ID, the session ID, the kind, `runs_on`, the procedure, the SHA-256 of the script, the command's `parameters`, the current time as `issued_at` and `command_expiry_seconds` later as `expires_at`
+    # Build each claimed command's envelope as one JSON text: the command ID, the arcade ID, the session ID, the kind, `runs_on`, the kind again as `procedure`, the SHA-256 of the script, the command's `parameters`, the current time as `issued_at` and `command_expiry_seconds` later as `expires_at`
 
     # Sign the UTF-8 bytes of each envelope text with the Ed25519 command signing key, and send that same text unchanged as `envelope`, with `command_signing_key_id` as `key_id`
 

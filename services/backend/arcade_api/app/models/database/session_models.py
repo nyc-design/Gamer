@@ -128,8 +128,6 @@ class Command(MongoDocument):
     kind: CommandKind
     # Set only when kind is "action".
     action: CommandAction | None = None
-    # Name and version of the procedure script, such as "mount@1". The script's text is not stored on the command.
-    procedure: str
     # The values the script gets, as the procedure's parameters model writes them (`app/models/contracts/procedure_contracts.py`). They go into the signed envelope. A secret, such as the session's WebDAV token, is not stored here. It is made at the claim.
     parameters: dict[str, Any] = {}
     # IDs of the commands that must succeed before this one is released.

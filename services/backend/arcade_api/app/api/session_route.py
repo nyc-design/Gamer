@@ -44,7 +44,10 @@ from app.services.configurations.configuration_methods import (
     check_session_configuration,
     fill_configuration_defaults,
 )
-from app.services.emulators.emulator_methods import find_platform_support
+from app.services.emulators.emulator_methods import (
+    find_default_emulator,
+    find_platform_support,
+)
 from app.services.emulators.firmware_methods import check_firmware_requirements
 from app.services.runners.runner_methods import find_runner
 from app.services.sessions.session_methods import (
@@ -219,7 +222,7 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
     # The words that name the emulator or the runner in an answer, e.g. "emulator melonds" or "runner proton".
     launcher_name = f"{'emulator' if emulator is not None else 'runner'} {launcher.id}"
 
-    # Call the Saves API with `get_save_slot` for `user_id` and each of `body.save_slot_ids`, and return 404 if the user lacks one of the slots. Return 422 if a slot belongs to a game that is neither the launch game nor one of `body.other_game_ids`, if two slots belong to the same game, or if a slot is a state slot and the emulator's entry for the session's platform does not support states, which is always so with a runner.
+    # Call the Saves API with `get_save_slot` for `user_id` and each of `body.save_slot_ids`, and return 404 if the user lacks one of the slots. Return 422 if a slot belongs to a game that is neither the launch game nor one of `body.other_game_ids`, if two slots belong to the same game, or if a slot of the launch game is a state slot and the emulator's entry for the session's platform does not support states, which is always so with a runner. A slot of another game is not checked for states, because the session only places its files.
 
     save_slots: list[SaveSlotSummary] = []
     games_with_a_slot: set[str] = set()
@@ -247,7 +250,11 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
 
             games_with_a_slot.add(save_slot.game_id)
 
-        if save_slot.kind == "state" and not supports_states:
+        if (
+            save_slot.kind == "state"
+            and save_slot.game_id in (None, launched_game_id)
+            and not supports_states
+        ):
             raise HTTPException(
                 status_code=422,
                 detail=f"The save slot {save_slot_id} holds a save state, and the {launcher_name} has no save states on {platform}.",
@@ -349,18 +356,35 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
         if refusal is not None:
             raise HTTPException(status_code=422, detail=refusal)
 
-    # Check out each save slot for this session through the Saves API with `check_out_save_slot`. A checkout locks the slot and returns the ID and hash of the slot's current version, and the native paths at which the emulator or the PC game expects the save's files. The Saves API works them out with Sigil for an emulator, and from the Ludusavi Manifest for a PC game. If another session already holds one of the slots, release the slots checked out so far with `release_save_checkout` and return 409. Every check above comes before this step, so a request that is refused never leaves a slot locked.
+    # Check out each save slot for this session through the Saves API with `check_out_save_slot`. A checkout locks the slot and returns the ID and hash of the slot's current version, and the save's native paths, at which the session's tree serves the save's files and at which changes to the save are watched. If another session already holds one of the slots, release the slots checked out so far with `release_save_checkout` and return 409. Every check above comes before this step, so a request that is refused never leaves a slot locked.
+
+    # The native paths depend on the Sigil emulator that is named in the checkout. For a slot of the launch game it is the session's emulator. For a slot of another game it is the default emulator of that game's platform, from `find_default_emulator`, even though the session does not run that emulator, so the save always lands at the same path and the user can import it by hand. For a slot of a PC game no Sigil emulator is named, and the Saves API takes the paths from the Ludusavi Manifest.
 
     session_id = uuid4().hex
     saves: list[SessionSave] = []
+    # The Sigil emulator for each platform of the other games, looked up once for each platform.
+    default_sigil_emulators: dict[str, str | None] = {}
 
     for save_slot in save_slots:
+        slot_game = games.get(save_slot.game_id) if save_slot.game_id else launched_game
+        sigil_emulator: str | None = None
+
+        if slot_game is None or slot_game.game_id == launched_game_id:
+            sigil_emulator = emulator.sigil_emulator if emulator is not None else None
+
+        elif slot_game.source == "rom":
+            if slot_game.platform not in default_sigil_emulators:
+                default_emulator = await find_default_emulator(slot_game.platform)
+                default_sigil_emulators[slot_game.platform] = (
+                    default_emulator.sigil_emulator
+                    if default_emulator is not None
+                    else None
+                )
+
+            sigil_emulator = default_sigil_emulators[slot_game.platform]
+
         checkout = await check_out_save_slot(
-            user_id,
-            save_slot.slot_id,
-            session_id,
-            arcade.id,
-            emulator.sigil_emulator if emulator is not None else None,
+            user_id, save_slot.slot_id, session_id, arcade.id, sigil_emulator
         )
 
         if checkout is None:
@@ -544,7 +568,7 @@ async def start_action(
 
     # Answer 409 if the session's status is not "running", because a tool or an emulator that is not up cannot act
 
-    # For a tool action, find the tool among the session's selected tools and the action among the tool's `actions` for the session's platform; answer 404 if the session does not use that tool or the tool has no such action, and 422 if the action has no `key`, because version 1 of the action procedure cannot run a tool's own script
+    # For a tool action, find the tool among the session's selected tools and the action among the tool's `actions` for the session's platform; answer 404 if the session does not use that tool or the tool has no such action, and 422 if the action has no `key`, because the action procedure cannot run a tool's own script
 
     # When `tool_id` is None, find the action among the session emulator's `actions` for the session's platform, and otherwise among `SESSION_ACTIONS`, the actions every session has; answer 404 if neither has it
 

@@ -116,7 +116,7 @@ def test_a_configuration_change_tells_left_out_from_turned_off() -> None:
 # The claim answer of version 1 of the arcade contract, as Gamer-Arcade's mock backend writes it.
 CONTRACT_ENVELOPE = (
     '{"command_id": "c-1", "arcade_id": "a1", "session_id": "s1", "kind": "mount", "runs_on": "environment", '
-    '"procedure": "mount@1", "script_sha256": "9f86d081", "parameters": {"webdav_url": "https://example.test"}, '
+    '"procedure": "mount", "script_sha256": "9f86d081", "parameters": {"webdav_url": "https://example.test"}, '
     '"issued_at": 1797076500, "expires_at": 1797076800}'
 )
 
@@ -138,7 +138,7 @@ def test_a_claim_answer_of_the_arcade_contract_is_accepted() -> None:
     )
     envelope = CommandEnvelope.model_validate_json(result.commands[0].envelope)
 
-    assert envelope.procedure == "mount@1"
+    assert envelope.procedure == "mount"
     assert envelope.runs_on == "environment"
 
 

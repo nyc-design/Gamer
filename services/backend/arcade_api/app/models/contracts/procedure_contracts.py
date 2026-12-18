@@ -2,7 +2,7 @@
 
 """What each procedure takes as `parameters` in a command's envelope, and what the result marker of some procedures holds.
 
-A procedure is a fixed Python script in `app/procedures/<kind>@<version>.py`, named in a command as `<kind>@<version>`. The scripts were copied from the Gamer-Arcade repository (`nyc-design/Gamer-Arcade`, `procedures/`) on 2026-12-17 and are changed here from now on. These models copy the parameters that each script's own description lists at version 1, as of Gamer-Arcade pull request 17. Change a model only together with its script.
+A procedure is a fixed Python script in `app/procedures/<kind>.py`, one for each command kind, such as `mount.py`. The scripts have no versions, because the Arcade API owns them and sends the script's text with every command, so an arcade never runs a script from anywhere else. The scripts were copied from the Gamer-Arcade repository (`nyc-design/Gamer-Arcade`, `procedures/`) on 2026-12-17 and are changed here from now on. These models copy the parameters that each script's own description lists. Change a model only together with its script.
 
 A path in a parameter that starts with "/" is a path inside the session's mount, such as "/configs/dolphin/Dolphin.ini". The launch parameters can also hold three placeholders that the script fills in: {mount}, the session's mount; {work}, the session's work folder; and {package:<sha256>}, a package the cache procedure stored, which is the extracted folder or the file itself.
 
@@ -17,25 +17,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-# The procedure version the Arcade API queues for each command kind.
-PROCEDURE_VERSIONS: dict[str, int] = {
-    "boot": 1,
-    "network": 1,
-    "mount": 1,
-    "cache": 1,
-    "configure": 1,
-    "stream": 1,
-    "install": 1,
-    "launch": 1,
-    "apply": 1,
-    "action": 1,
-    "stop": 1,
-    "flush": 1,
-    "unmount": 1,
-    "shutdown": 1,
-}
-
-# --- boot@1, runs on the host ---
+# --- boot, runs on the host ---
 
 
 class BootParameters(BaseModel):
@@ -63,7 +45,7 @@ class BootResult(BaseModel):
     stream_address: str | None = None
 
 
-# --- network@1 ---
+# --- network ---
 
 
 class NetworkParameters(BaseModel):
@@ -87,7 +69,7 @@ class NetworkResult(BaseModel):
     url: str | None = None
 
 
-# --- mount@1 ---
+# --- mount ---
 
 
 class MountParameters(BaseModel):
@@ -100,7 +82,7 @@ class MountParameters(BaseModel):
     write_back_seconds: int | None = None
 
 
-# --- cache@1 ---
+# --- cache ---
 
 
 class CachePackage(BaseModel):
@@ -121,7 +103,7 @@ class CacheParameters(BaseModel):
     store_budget_gb: int | None = None
 
 
-# --- install@1 ---
+# --- install ---
 
 
 class InstallParameters(BaseModel):
@@ -140,7 +122,7 @@ class InstallParameters(BaseModel):
     store_budget_gb: int | None = None
 
 
-# --- configure@1 ---
+# --- configure ---
 
 
 class ConfigureFile(BaseModel):
@@ -157,7 +139,7 @@ class ConfigureParameters(BaseModel):
     files: list[ConfigureFile]
 
 
-# --- stream@1 ---
+# --- stream ---
 
 
 class StreamParameters(BaseModel):
@@ -175,7 +157,7 @@ class StreamResult(BaseModel):
     port: int
 
 
-# --- launch@1 ---
+# --- launch ---
 
 
 class LaunchAppearance(BaseModel):
@@ -208,7 +190,7 @@ class LaunchResult(BaseModel):
     exit_code: int
 
 
-# --- apply@1 ---
+# --- apply ---
 
 
 class PadHotkey(BaseModel):
@@ -261,9 +243,9 @@ class ApplyParameters(BaseModel):
     audio: ApplyAudio | None = None
 
 
-# --- action@1 ---
+# --- action ---
 
-# What the action procedure can do at version 1.
+# What the action procedure can do.
 # "screenshot": saves a PNG of the stream's picture. "save_replay": saves what the replay buffer holds as a video; `apply` must have started the buffer.
 # "shortcut": presses a key in the emulator's window. "list_windows": reports the devices' screens and the open windows. "place_window": puts one window on one screen.
 ProcedureAction = Literal[
@@ -302,7 +284,7 @@ class ActionResult(BaseModel):
     windows: list[dict[str, Any]] = []
 
 
-# --- stop@1 ---
+# --- stop ---
 
 
 class StopParameters(BaseModel):
@@ -317,7 +299,7 @@ class StopResult(BaseModel):
     status: Literal["exited", "running"]
 
 
-# --- flush@1 ---
+# --- flush ---
 
 
 class FlushParameters(BaseModel):
@@ -327,7 +309,7 @@ class FlushParameters(BaseModel):
     timeout_seconds: int | None = None
 
 
-# --- unmount@1 ---
+# --- unmount ---
 
 
 class UnmountParameters(BaseModel):
@@ -337,7 +319,7 @@ class UnmountParameters(BaseModel):
     discard_pending: bool | None = None
 
 
-# --- shutdown@1, runs on the host ---
+# --- shutdown, runs on the host ---
 
 
 class ShutdownParameters(BaseModel):

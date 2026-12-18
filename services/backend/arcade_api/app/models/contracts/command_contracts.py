@@ -86,7 +86,7 @@ class CommandEnvelope(BaseModel):
     kind: CommandKind
     # The signature covers it, so a script written for the environment cannot be made to run on the host.
     runs_on: RunsOn
-    # Name and version of the procedure script, such as "mount@1". The agent only logs it.
+    # The name of the procedure script, which is the command's kind, such as "mount". The agent only logs it. `script_sha256` says exactly which text the script has.
     procedure: str
     # Hex SHA-256 of the UTF-8 bytes of `SignedCommand.script`.
     script_sha256: str

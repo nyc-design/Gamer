@@ -31,7 +31,6 @@ def command(kind: str, status: str = "queued", **fields: Any) -> Command:
         arcade_id="arcade-1",
         session_id="session-1",
         kind=kind,
-        procedure=f"{kind}@1",
         status=status,
         **STAMPS,
         **fields,
