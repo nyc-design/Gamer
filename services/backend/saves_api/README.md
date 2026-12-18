@@ -1,6 +1,6 @@
 # Saves API
 
-`app/api/saves_route.py` declares 16 operations for slots, version history, file transfers and session checkouts. `app/api/captures_route.py` declares six operations for screenshots and videos. Captures belong to a playthrough but do not require save finalization. The database models are in `app/models/database_models.py`.
+`app/api/saves_route.py` declares 17 operations for slots, version history, file transfers and session checkouts. `app/api/captures_route.py` declares six operations for screenshots and videos. Captures belong to a playthrough but do not require save finalization. The database models are in `app/models/database_models.py`.
 
 Both routers are stubs. Authorized, valid calls return HTTP 501 with `{"detail":"Not implemented"}`. No request reads or writes save storage.
 
@@ -18,7 +18,17 @@ For example, send `POST /api/saves` with `Authorization: Bearer <service-token>`
 
 Use `GET /api/captures?slot_id=slot-1` with the same headers to list captures. List operations accept `limit` (1–200, default 50) and `offset` (default 0).
 
-`app/services` reserves space for slot management, versions, checkouts, captures and the Sigil and Ludusavi adapters. None of these integrations run yet.
+## Checkpoints and retention
+
+`SaveSlot.current_version_id` always identifies a checkpoint. An empty playthrough starts with an `initial` checkpoint with no file or digest. A checkout still supplies its version ID. `SaveVersion` owns the clock, writer and session duration. The slot owns lifetime playtime and any required emulator. The slot summary embeds `current_version` for callers.
+
+A `clock_change` can reference the previous file. A restore copies the selected checkpoint’s file and clock but uses the previous current version as its parent. `parent_version_id` never changes, even when that parent is pruned. `deleted_at` marks an unavailable checkpoint without removing its MongoDB document. The recorded file metadata describes the original checkpoint, not permission to read a deleted file.
+
+`PATCH /api/saves/slot-1/versions/version-1` accepts `{"is_pinned":true}` to protect a version or `false` to unpin it. This route is a stub like the other save operations.
+
+`app/services/versions/retention.py` implements `plan_retention(slot, versions, settings, deleted_at)`. Pass the complete history for one slot, including deleted parents. A broken chain raises `ValueError`. The planner returns updated records and candidate file IDs, not database writes or storage requests. It protects the current version, pinned versions and the newest `SAVE_MIN_VERSIONS` live versions (default 3). It selects the oldest remaining versions until at most `SAVE_MAX_VERSIONS` (100) and `SAVE_MAX_STORAGE_BYTES` (1,000,000,000) remain, counting each stored file once. Protected versions can exceed either limit.
+
+The future commit path must persist the deletion marks and verify that no live references remain across slots before requesting object deletion. The Storage API client and save persistence are not connected yet.
 
 Run `uv sync --all-packages` from the repository root. From `services/backend/saves_api`, run `uv run hypercorn app.main:app` to start the service or `uv run pytest` to run the tests.
 

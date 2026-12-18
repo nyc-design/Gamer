@@ -9,7 +9,7 @@ its contract in ``saves_contracts``, then regenerate.
 
 from __future__ import annotations
 
-from gamer_shared.contracts.saves_contracts import CaptureSummary, CheckOutSaveSlotRequest, CreateCaptureRequest, CreateFromWorkingFilesRequest, CreateSaveSlotRequest, Download, FinalizeSaveSlotRequest, ImportSaveRequest, RecordWorkingFileRequest, SaveCheckout, SaveSlotSummary, SaveVersionSummary, UpdateCaptureRequest, UpdateSaveSlotRequest
+from gamer_shared.contracts.saves_contracts import CaptureSummary, CheckOutSaveSlotRequest, CreateCaptureRequest, CreateFromWorkingFilesRequest, CreateSaveSlotRequest, Download, FinalizeSaveSlotRequest, ImportSaveRequest, RecordWorkingFileRequest, SaveCheckout, SaveSlotSummary, SaveVersionSummary, UpdateCaptureRequest, UpdateSaveSlotRequest, UpdateSaveVersionRequest
 from gamer_shared.core.services import Service
 from gamer_shared.http.internal_transport import InternalTransport
 from gamer_shared.pagination import Page
@@ -91,14 +91,22 @@ class SavesClient:
         return SaveVersionSummary.model_validate(response.json())
 
 
+    async def update_save_version(self, save_slot_id: str, version_id: str, body: UpdateSaveVersionRequest, *, on_behalf_of: str | None = None, idempotency_key: str | None = None) -> SaveVersionSummary:
+        """``PATCH /api/saves/{save_slot_id}/versions/{version_id}``: Pins or unpins `version_id` in `save_slot_id` for `user_id` using `body`. Deleted versions cannot be pinned."""
+
+        response = await self.transport.patch(Service.SAVES_API, f"/api/saves/{save_slot_id}/versions/{version_id}", json=TypeAdapter(UpdateSaveVersionRequest).dump_python(body, mode="json", exclude_unset=True), on_behalf_of=on_behalf_of, idempotency_key=idempotency_key)
+
+        return SaveVersionSummary.model_validate(response.json())
+
+
     async def delete_save_version(self, save_slot_id: str, version_id: str, *, on_behalf_of: str | None = None, idempotency_key: str | None = None) -> None:
-        """``DELETE /api/saves/{save_slot_id}/versions/{version_id}``: Removes `version_id` from the history of `save_slot_id` owned by `user_id`."""
+        """``DELETE /api/saves/{save_slot_id}/versions/{version_id}``: Marks an unpinned, non-current `version_id` deleted in `save_slot_id` owned by `user_id`. Keeps its history record."""
 
         await self.transport.delete(Service.SAVES_API, f"/api/saves/{save_slot_id}/versions/{version_id}", on_behalf_of=on_behalf_of, idempotency_key=idempotency_key)
 
 
     async def restore_save_version(self, save_slot_id: str, version_id: str, *, on_behalf_of: str | None = None, idempotency_key: str | None = None) -> SaveVersionSummary:
-        """``POST /api/saves/{save_slot_id}/versions/{version_id}/restore``: Creates a new current version from `version_id` in `save_slot_id` owned by `user_id`."""
+        """``POST /api/saves/{save_slot_id}/versions/{version_id}/restore``: Restores the files and clock of live `version_id` into a new checkpoint in `save_slot_id` owned by `user_id`."""
 
         response = await self.transport.post(Service.SAVES_API, f"/api/saves/{save_slot_id}/versions/{version_id}/restore", on_behalf_of=on_behalf_of, idempotency_key=idempotency_key)
 

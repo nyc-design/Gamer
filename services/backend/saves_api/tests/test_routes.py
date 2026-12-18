@@ -16,7 +16,7 @@ def test_health_check_is_available_but_not_in_the_client_schema():
         assert "/healthz" not in client.get("/openapi.json").json()["paths"]
 
 
-BASE = {"session_id": "session", "base_version_id": None, "base_hash": None}
+BASE = {"session_id": "session", "base_version_id": "initial", "base_hash": None}
 SLOT = {"name": "First", "kind": "save", "target": {"scope": "game", "game_id": "game"}}
 CAPTURE = {
     "slot_id": "slot",
@@ -41,6 +41,12 @@ HEADERS = {**AUTH, "X-User-Id": "user"}
         ("GET", "/saves/slot/versions", "list_save_versions", None),
         ("GET", "/saves/slot/versions/version", "get_save_version", None),
         ("POST", "/saves/slot/versions/version/restore", "restore_save_version", None),
+        (
+            "PATCH",
+            "/saves/slot/versions/version",
+            "update_save_version",
+            {"is_pinned": True},
+        ),
         ("DELETE", "/saves/slot/versions/version", "delete_save_version", None),
         ("POST", "/saves/slot/import", "import_save", {"storage_file_id": "file"}),
         ("GET", "/saves/slot/export", "export_save", None),

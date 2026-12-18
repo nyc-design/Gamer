@@ -18,6 +18,7 @@ from gamer_shared.contracts.saves_contracts import (
     SaveSlotSummary,
     SaveVersionSummary,
     UpdateSaveSlotRequest,
+    UpdateSaveVersionRequest,
 )
 from gamer_shared.pagination import Page
 
@@ -92,12 +93,24 @@ async def get_save_version(
     raise HTTPException(status_code=501, detail="Not implemented")
 
 
+# STUB: update_save_version
+@router.patch("/{save_slot_id}/versions/{version_id}")
+async def update_save_version(
+    save_slot_id: str,
+    version_id: str,
+    body: UpdateSaveVersionRequest,
+    user_id: WriteUserId,
+) -> SaveVersionSummary:
+    """Pins or unpins `version_id` in `save_slot_id` for `user_id` using `body`. Deleted versions cannot be pinned."""
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
 # STUB: restore_save_version
 @router.post("/{save_slot_id}/versions/{version_id}/restore", status_code=201)
 async def restore_save_version(
     user_id: WriteUserId, save_slot_id: str, version_id: str
 ) -> SaveVersionSummary:
-    """Creates a new current version from `version_id` in `save_slot_id` owned by `user_id`."""
+    """Restores the files and clock of live `version_id` into a new checkpoint in `save_slot_id` owned by `user_id`."""
     raise HTTPException(status_code=501, detail="Not implemented")
 
 
@@ -106,7 +119,7 @@ async def restore_save_version(
 async def delete_save_version(
     user_id: WriteUserId, save_slot_id: str, version_id: str
 ) -> None:
-    """Removes `version_id` from the history of `save_slot_id` owned by `user_id`."""
+    """Marks an unpinned, non-current `version_id` deleted in `save_slot_id` owned by `user_id`. Keeps its history record."""
     raise HTTPException(status_code=501, detail="Not implemented")
 
 
