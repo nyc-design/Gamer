@@ -13,9 +13,9 @@ A checked row approves the logic of that step, not its implementation. The detai
 
 - [x] Load the arcade by `arcade_id` and user from the database. Answer 404 if none matches.
 - [x] Ask Redis through [find_online_arcades()] whether the arcade's agent is subscribed to its channel. Answer 409 if it is not, and 503 if Redis cannot be asked.
-- [ ] Changed: fetch the games from the Library API with [get_games()]. Answer 404 if the user lacks one. The games may be on any platforms.
-- [ ] Changed: load the emulator from the database. Answer 404 if it is missing and 422 if it is disabled. Take the first game for whose platform [find_platform_support()] finds an entry, and answer 422 if there is none. That game is launched, and its platform is the session's platform.
-- [ ] New: when the request names no emulator, the session plays a PC game. Take the first game whose source is not "rom", and answer 422 if there is none. Ask `find_runner()` (`app/services/runners/runner_methods.py`) for the enabled runner that starts games of that source and platform, and answer 422 if there is none. The user chooses no runner.
+- [ ] Changed: fetch the launch game and the other games from the Library API with [get_games()]. Answer 404 if the user lacks one. The other games may be on any platforms.
+- [ ] New, and checked first: when the launch game's source is not "rom", the session plays a PC game, and the request's emulator is ignored. Ask `find_runner()` (`app/services/runners/runner_methods.py`) for the enabled runner that starts games of that source and platform, and answer 422 if there is none. Answer 409 for a "steam" game when the user has no Steam login.
+- [ ] Changed: otherwise the launch game runs in an emulator. Answer 422 if the request names none. Load the emulator from the database. Answer 404 if it is missing, and 422 if it is disabled or if [find_platform_support()] finds no entry for the launch game's platform. That platform is the session's platform.
 - [ ] Changed: fetch each chosen save slot from the Saves API with [get_save_slot()]. Answer 404 if one is missing. Answer 422 if a slot belongs to a game that is not in the request, if two slots belong to one game, or for a state slot on an emulator that does not support states.
 - [ ] Changed: choose the emulator version: the requested one, otherwise the emulator's `default_version`, which is its latest release. A runner always gets its `default_version`, which is None for a runner that is part of the Gamer image.
 - [ ] Changed (a runner with no releases skips this step): find that release with [find_release()] and its package for the arcade's OS and CPU with [find_package()]. Answer 422 if either is missing.
@@ -42,6 +42,7 @@ The endpoint is implemented under its outline comments, at the user's instructio
 
 ## Unresolved decisions
 
+- [ ] The request names the launch game in `launch_game_id`, apart from `other_game_ids`. Only the launch game decides between a runner and an emulator and is checked against it. The other games are not checked, so a PC game beside an emulator's launch game is served in the tree and nothing starts it.
 - [ ] The request holds a list of save slots, at most one for each game, instead of one slot.
 - [ ] The other games of a session are only served in the tree. The user loads them from the emulator, because the launch arguments name one game.
 - [ ] `default_version` stays a stored field that Gamer sets to the latest release, instead of the newest release being worked out at each start. A stored field lets Gamer hold back a broken release.

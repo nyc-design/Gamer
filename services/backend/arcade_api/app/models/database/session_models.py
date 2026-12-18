@@ -81,9 +81,9 @@ class Session(MongoDocument):
 
     user_id: str
     arcade_id: str
-    # Library API game IDs, on any platforms.
+    # Library API game IDs: the launch game first, then the request's other games, which may be on any platforms.
     game_ids: list[str]
-    # The game that is launched. With an emulator it is the first of `game_ids` whose platform the emulator runs, and without one it is the first PC game. `platform` is that game's platform.
+    # The game that is launched, which the request named as its launch game. It is also the first of `game_ids`. `platform` is that game's platform.
     launched_game_id: str
     platform: str
     # A session has either an emulator or a runner. The emulator and the release that was chosen when the session started, when the session plays a game in an emulator.

@@ -156,12 +156,12 @@ class StartSessionRequest(BaseModel):
     """What the Session Builder collected."""
 
     arcade_id: str
-    game_ids: list[str] = Field(
-        min_length=1
-    )  # Library API game IDs, on any platforms. With an emulator, the game launched is the first one whose platform the emulator runs. Without one, it is the first PC game
-    emulator_id: str | None = (
-        None  # None: the session plays a PC game, and the server chooses the runner from that game's source
-    )
+    # The Library API ID of the game the session starts with. A PC game is started by the runner that fits its source, and `emulator_id` is then ignored. Any other game is started in the emulator that `emulator_id` names.
+    launch_game_id: str
+    # More games of the user, on any platforms, that the session's tree also serves, so the user can load them from the emulator during play.
+    other_game_ids: list[str] = []
+    # Required when the launch game is not a PC game. The emulator must run the launch game's platform.
+    emulator_id: str | None = None
     emulator_version: str | None = (
         None  # None: the emulator's default_version, which is its latest release
     )
