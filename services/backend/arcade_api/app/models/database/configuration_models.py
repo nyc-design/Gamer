@@ -1,4 +1,4 @@
-"""The four kinds of configuration a session selects, and each user's defaults.
+"""The four kinds of configuration a session selects.
 
 A session names one configuration of each kind (SessionConfigurations in the Arcade contracts). The kinds are independent, so one hotkeys configuration serves every emulator and one appearance serves every emulator of a platform.
 
@@ -9,8 +9,9 @@ All four kinds live in one collection and are told apart by `kind`, so a configu
 Moving overlays, such as an FPS counter or an on-screen controller, are not configurations. They are tools (tool_models.py), because they are drawn by their own process and not by the shader pipeline.
 
 Collections:
-    configurations          EmulatorConfiguration, HotkeysConfiguration, ControllerConfiguration, AppearanceConfiguration
-    configuration_defaults  ConfigurationDefaults
+    configurations  EmulatorConfiguration, HotkeysConfiguration, ControllerConfiguration, AppearanceConfiguration
+
+Which configuration a user prefers is not stored here. That is a user preference, which the Client API keeps and the Session Builder fills into the request. A request that leaves a kind out gets Gamer's own default of that kind, a configuration with `is_system_default`.
 """
 
 from __future__ import annotations
@@ -33,6 +34,8 @@ class Configuration(MongoDocument):
     # None for a configuration that Gamer offers to every user, e.g. the hotkeys configuration "gamer-default". A user cannot change one of those, only copy it.
     user_id: str | None = None
     name: str
+    # Gamer's own default of its kind, which a session gets when its request names no configuration of that kind. Only a configuration that Gamer offers to every user can be one. There is at most one that fits a session: one hotkeys configuration, one emulator configuration for each emulator, and one controller and one appearance configuration for each platform.
+    is_system_default: bool = False
 
 
 # --- emulator ---
@@ -120,7 +123,7 @@ class AppearanceConfiguration(Configuration):
     kind: Literal["appearance"] = "appearance"
     # Empty means every platform.
     platforms: list[str] = []
-    # None: no shader, which only makes sense for a configuration that exists to turn the user's default off.
+    # None: no shader, which only makes sense for a configuration that exists to turn the default appearance off.
     package: ShaderPackage | None = None
     # Values for the preset's own parameters, by the name the preset gives them, e.g. {"SCANLINE_STRENGTH": 0.4}.
     parameters: dict[str, float] = {}
@@ -138,24 +141,3 @@ AnyConfiguration = Annotated[
 
 class StoredConfiguration(RootModel[AnyConfiguration]):
     """One document of the configurations collection, read as the model its `kind` names. `root` is that model. It exists because a collection is read through one model class."""
-
-
-# --- defaults ---
-
-
-class ConfigurationDefaults(MongoDocument):
-    """The configuration of each kind that a user's session gets when its request names none. A user has at most one record.
-
-    The defaults are kept apart from the configurations, because a user's default can be one that Gamer offers to everyone, which the user cannot mark. A kind with no default here means the emulator's own defaults apply.
-
-    Index: (user_id), unique.
-    """
-
-    user_id: str
-    hotkeys_configuration_id: str | None = None
-    # By emulator ID, e.g. {"mgba": "mgba-performance"}.
-    emulator_configuration_ids: dict[str, str] = {}
-    # By platform, e.g. {"gba": "xbox-gba"}.
-    controller_configuration_ids: dict[str, str] = {}
-    # By platform, e.g. {"gba": "gba-authentic"}.
-    appearance_configuration_ids: dict[str, str] = {}

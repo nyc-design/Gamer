@@ -326,10 +326,10 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
         if refusal is not None:
             raise HTTPException(status_code=422, detail=refusal)
 
-    # Replace each configuration kind that `body.configurations` leaves as None with the user's default of that kind, through `fill_configuration_defaults`, which reads the user's ConfigurationDefaults from the database. A session that plays a PC game gets no default emulator configuration.
+    # Replace each configuration kind that `body.configurations` leaves as None with Gamer's own default of that kind, through `fill_configuration_defaults`. The user's preferred configurations are already in the request, because the Client API keeps them and the Session Builder fills them in. A session that plays a PC game gets no default emulator configuration.
 
     configurations = await fill_configuration_defaults(
-        user_id, body.configurations, emulator_id, platform
+        body.configurations, emulator_id, platform
     )
 
     # Query the database for each configuration that is now named, among the user's own and Gamer's shared ones, and return 404 if one does not exist. Return 422 with the reason `check_session_configuration` gives when the emulator configuration is for another emulator or the session plays a PC game, or the controller or appearance configuration does not fit the session's platform.

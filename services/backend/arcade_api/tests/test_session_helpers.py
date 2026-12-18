@@ -8,10 +8,10 @@ from gamer_shared.contracts.arcade_contracts import SessionConfigurations
 
 from app.models.database.configuration_models import (
     AppearanceConfiguration,
-    ConfigurationDefaults,
     ControllerConfiguration,
     EmulatorConfiguration,
     HotkeysConfiguration,
+    StoredConfiguration,
 )
 from app.models.database.session_models import Command, Session, SessionSave
 from app.services.configurations import configuration_methods
@@ -157,56 +157,96 @@ def test_a_configuration_is_checked_against_the_session(
     assert (refusal is None) == fits
 
 
-class FakeDefaults:
-    def __init__(self, record: ConfigurationDefaults | None) -> None:
-        self.record = record
+class FakeConfigurations:
+    def __init__(self, records: list[Any]) -> None:
+        self.records = records
+        self.reads = 0
 
-    async def find_one(self, filter: dict[str, Any]) -> ConfigurationDefaults | None:
-        # The record is found by its user, as the real collection finds it.
-        if self.record is None or filter != {"user_id": self.record.user_id}:
-            return None
+    async def find_many(self, filter: dict[str, Any], **options: Any) -> list[Any]:
+        self.reads += 1
 
-        return self.record
+        return [
+            StoredConfiguration(record)
+            for record in sorted(self.records, key=lambda record: record.id)
+            if record.user_id is None
+            and record.is_system_default
+            and record.kind in filter["kind"]["$in"]
+        ]
 
 
 class FakeRuntime:
-    def __init__(self, record: ConfigurationDefaults | None) -> None:
-        self.configuration_defaults = FakeDefaults(record)
+    def __init__(self, records: list[Any]) -> None:
+        self.configurations = FakeConfigurations(records)
 
 
-async def test_defaults_fill_only_the_kinds_the_request_left_out(
+SYSTEM_DEFAULTS = [
+    HotkeysConfiguration(id="keys", name="Keys", is_system_default=True, **STAMPS),
+    EmulatorConfiguration(
+        id="mgba-fast",
+        name="Fast",
+        emulator_id="mgba",
+        is_system_default=True,
+        **STAMPS,
+    ),
+    EmulatorConfiguration(
+        id="melonds-fast",
+        name="Fast",
+        emulator_id="melonds",
+        is_system_default=True,
+        **STAMPS,
+    ),
+    ControllerConfiguration(
+        id="pad-gba", name="Pad", platform="gba", is_system_default=True, **STAMPS
+    ),
+    ControllerConfiguration(
+        id="pad-nds", name="Pad", platform="nds", is_system_default=True, **STAMPS
+    ),
+    # Not a default, and a user's own configuration is never one.
+    AppearanceConfiguration(id="plain", name="Plain", **STAMPS),
+    AppearanceConfiguration(
+        id="mine", name="Mine", user_id="user-1", is_system_default=True, **STAMPS
+    ),
+]
+
+
+async def test_system_defaults_fill_only_the_kinds_the_request_left_out(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    defaults = ConfigurationDefaults(
-        id="defaults-1",
-        user_id="user-1",
-        hotkeys_configuration_id="keys",
-        emulator_configuration_ids={"melonds": "fast", "mgba": "other"},
-        controller_configuration_ids={"nds": "pad"},
-        **STAMPS,
-    )
-    monkeypatch.setattr(configuration_methods, "runtime", FakeRuntime(defaults))
+    monkeypatch.setattr(configuration_methods, "runtime", FakeRuntime(SYSTEM_DEFAULTS))
 
     filled = await fill_configuration_defaults(
-        "user-1",
-        SessionConfigurations(hotkeys_configuration_id="my-keys"),
-        "melonds",
-        "nds",
+        SessionConfigurations(hotkeys_configuration_id="my-keys"), "melonds", "nds"
     )
 
     assert filled.hotkeys_configuration_id == "my-keys"
-    assert filled.emulator_configuration_id == "fast"
-    assert filled.controller_configuration_id == "pad"
+    assert filled.emulator_configuration_id == "melonds-fast"
+    assert filled.controller_configuration_id == "pad-nds"
     assert filled.appearance_configuration_id is None
 
 
-async def test_a_user_without_defaults_keeps_the_request(
+async def test_a_pc_game_session_gets_no_default_emulator_configuration(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setattr(configuration_methods, "runtime", FakeRuntime(None))
-    requested = SessionConfigurations(hotkeys_configuration_id="my-keys")
+    monkeypatch.setattr(configuration_methods, "runtime", FakeRuntime(SYSTEM_DEFAULTS))
 
-    assert (
-        await fill_configuration_defaults("user-1", requested, "melonds", "nds")
-        == requested
+    filled = await fill_configuration_defaults(SessionConfigurations(), None, "win")
+
+    assert filled.hotkeys_configuration_id == "keys"
+    assert filled.emulator_configuration_id is None
+    assert filled.controller_configuration_id is None
+
+
+async def test_a_complete_request_is_kept_and_reads_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake_runtime = FakeRuntime(SYSTEM_DEFAULTS)
+    monkeypatch.setattr(configuration_methods, "runtime", fake_runtime)
+    requested = SessionConfigurations(
+        emulator_configuration_id="a",
+        hotkeys_configuration_id="b",
+        controller_configuration_id="c",
+        appearance_configuration_id="d",
     )
+
+    assert await fill_configuration_defaults(requested, "melonds", "nds") == requested
+    assert fake_runtime.configurations.reads == 0

@@ -95,7 +95,7 @@ class Session(MongoDocument):
     # The save slots this session holds checked out until its saves are finalized, at most one for each game.
     saves: list[SessionSave] = []
     tools: list[ToolSelection] = []
-    # The request's choices with every omitted kind already replaced by the user's default at start, so changing a default later does not change this session. The hotkeys, controller and appearance choices can change during play.
+    # The request's choices with every omitted kind already replaced by Gamer's default at start, so changing a default later does not change this session. The hotkeys, controller and appearance choices can change during play.
     configurations: SessionConfigurations = Field(default_factory=SessionConfigurations)
     status: SessionStatus = "starting"
     # Which command failed and the end of its log, when status is "failed".

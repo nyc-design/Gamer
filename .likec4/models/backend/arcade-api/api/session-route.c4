@@ -16,7 +16,6 @@ model {
             -> Database.ArcadeDatabase.EnrollmentCodes 'creates enrollment codes'
             -> Database.ArcadeDatabase.Tools 'reads the actions of the session\'s tools'
             -> Database.ArcadeDatabase.Configurations 'checks the selected configurations'
-            -> Database.ArcadeDatabase.ConfigurationDefaults 'fills in the user\'s defaults'
             -[nudge]-> RedisPubSub 'publishes nudge'
             -> RedisPubSub 'asks whether an arcade\'s agent is subscribed'
         }

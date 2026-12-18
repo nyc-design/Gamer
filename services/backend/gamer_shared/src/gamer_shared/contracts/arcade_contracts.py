@@ -137,7 +137,7 @@ class SessionConfigurations(BaseModel):
 
     Only the emulator configuration reaches the emulator, as config files. The other three are applied on the arcade, outside the emulator: the controller mapping and the hotkeys where input arrives on the host, and the appearance as a shader pass over the picture before it is encoded. So they work the same whichever client plays the stream: the web app's player, the Punktfunk client or Moonlight. The emulator's own controls are fixed by Gamer and the user cannot change them. That is why those three can change during play, and why every emulator gets the same options.
 
-    Each field is the ID of a configuration of that kind from the Configurations Route. In a request, None means the user's default configuration of that kind. On a stored session, None means the user had no default, so nothing of that kind is applied: the emulator keeps its own settings, input passes through unmapped, there are no hotkeys, or there is no shader pass.
+    Each field is the ID of a configuration of that kind from the Configurations Route. The Session Builder fills in all four, using the user's preferred configurations, which the Client API keeps. In a request, None means Gamer's own default configuration of that kind. On a stored session, None means Gamer had no default that fits, so nothing of that kind is applied: the emulator keeps its own settings, input passes through unmapped, there are no hotkeys, or there is no shader pass.
 
     Moving overlays, such as an FPS counter or an on-screen controller, are not here. They are tools.
     """
