@@ -21,6 +21,7 @@ from gamer_shared.contracts.arcade_contracts import (
     SessionStatus,
     ToolSelection,
 )
+from gamer_shared.contracts.saves_contracts import FakeTime
 from pydantic import BaseModel, Field
 
 from app.models.database.shared_models import MongoDocument
@@ -64,9 +65,15 @@ class SessionSave(BaseModel):
     """One save slot that a session holds checked out, with what the Saves API answered at the checkout."""
 
     slot_id: str
-    # The slot's current version at the checkout, and the hash of that version's save. The session sends both back when the save is finalized, and the Saves API marks the new version as a branch when the slot's current version is by then another one. None when the slot had no version yet.
-    base_version_id: str | None = None
+    # The slot's current version at the checkout, and the hash of that version's save. The session sends both back when the save is finalized, and the Saves API marks the new version as a branch when the slot's current version is by then another one. `base_hash` is None for a slot that is still empty, because its first version has no file.
+    base_version_id: str
     base_hash: str | None = None
+    # The stored file of the save at the checkout, which the WebDAV Route serves. None for a slot that is still empty.
+    storage_file_id: str | None = None
+    # The in-game clock the game resumes at. None when the slot does not keep a clock.
+    fake_time: FakeTime | None = None
+    # When the Saves API ends the checkout by itself unless it is renewed.
+    checkout_expires_at: datetime | None = None
     # Where the emulator expects each file of the save, as Sigil gives it. The WebDAV Route serves the save's files at these paths in the session's tree.
     native_paths: list[str] = []
 

@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from typing import Annotated, get_args
 from uuid import uuid4
 
+import httpx
 from fastapi import APIRouter, Header, HTTPException
 from gamer_shared.cache.pubsub import PubSubUnavailableError
 from gamer_shared.contracts.arcade_contracts import (
@@ -24,6 +25,10 @@ from gamer_shared.contracts.arcade_contracts import (
     StartActionRequest,
     StartSessionRequest,
 )
+from gamer_shared.contracts.saves_contracts import (
+    CheckOutSaveSlotRequest,
+    SaveSlotSummary,
+)
 
 from app.core.runtime import runtime
 from app.models.database.configuration_models import ConfigurationKind
@@ -34,12 +39,6 @@ from app.models.database.shared_models import Release
 from app.services.arcades.arcade_methods import find_online_arcades, publish_nudge
 from app.services.clients.credentials_client import has_steam_login
 from app.services.clients.library_client import get_games
-from app.services.clients.saves_client import (
-    SaveSlotSummary,
-    check_out_save_slot,
-    get_save_slot,
-    release_save_checkout,
-)
 from app.services.configurations.configuration_methods import (
     check_session_configuration,
     fill_configuration_defaults,
@@ -228,12 +227,18 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
     games_with_a_slot: set[str] = set()
 
     for save_slot_id in dict.fromkeys(body.save_slot_ids):
-        save_slot = await get_save_slot(user_id, save_slot_id)
+        try:
+            save_slot = await runtime.saves_client.get_save_slot(
+                save_slot_id, on_behalf_of=user_id
+            )
 
-        if save_slot is None:
+        except httpx.HTTPStatusError as error:
+            if error.response.status_code != 404:
+                raise
+
             raise HTTPException(
                 status_code=404, detail=f"The save slot {save_slot_id} was not found."
-            )
+            ) from error
 
         if save_slot.game_id is not None:
             if save_slot.game_id not in games:
@@ -260,7 +265,31 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
                 detail=f"The save slot {save_slot_id} holds a save state, and the {launcher_name} has no save states on {platform}.",
             )
 
+        # A slot has a `required_emulator` when its save only works in one emulator, which is always so for a save state and for a memory card that every game of an emulator shares. Return 422 if a slot of the launch game requires an emulator other than the session's emulator, which is always so when the session plays a PC game. `required_emulator` is compared with the emulator's ID. A slot of another game is not checked, because the session only places its files.
+
+        if (
+            save_slot.required_emulator is not None
+            and save_slot.game_id in (None, launched_game_id)
+            and save_slot.required_emulator != emulator_id
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail=f"The save slot {save_slot_id} only works in the emulator {save_slot.required_emulator}, and the session uses the {launcher_name}.",
+            )
+
         save_slots.append(save_slot)
+
+    # Return 409 if another session already holds one of the slots, which the Saves API reports as `checked_out`. This is checked for every slot before any slot is checked out, so the usual refusal locks nothing. Two requests can still pass this check together, and the checkout below settles that case.
+
+    held_slot_ids = [
+        save_slot.slot_id for save_slot in save_slots if save_slot.checked_out
+    ]
+
+    if held_slot_ids:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Another session holds these save slots: {', '.join(held_slot_ids)}.",
+        )
 
     # Choose the version. For an emulator it is `body.emulator_version` when it is set, and otherwise the emulator's `default_version`, which is its latest release. For a runner it is the runner's `default_version`, which is None for a runner that is part of the Gamer image.
 
@@ -356,7 +385,7 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
         if refusal is not None:
             raise HTTPException(status_code=422, detail=refusal)
 
-    # Check out each save slot for this session through the Saves API with `check_out_save_slot`. A checkout locks the slot and returns the ID and hash of the slot's current version, and the save's native paths, at which the session's tree serves the save's files and at which changes to the save are watched. If another session already holds one of the slots, release the slots checked out so far with `release_save_checkout` and return 409. Every check above comes before this step, so a request that is refused never leaves a slot locked.
+    # Check out each save slot for this session through the Saves API with `check_out_save_slot`. A checkout locks the slot and returns the ID and hash of the slot's current version, and the save's native paths, at which the session's tree serves the save's files and at which changes to the save are watched. If a checkout fails, release the slots checked out so far with `release_save_slot`. Return 409 when the Saves API answered 409, which means that another session took the slot since the `checked_out` check above. Every check above comes before this step, so a request that is refused never leaves a slot locked.
 
     # The native paths depend on the Sigil emulator that is named in the checkout. For a slot of the launch game it is the session's emulator. For a slot of another game it is the default emulator of that game's platform, from `find_default_emulator`, even though the session does not run that emulator, so the save always lands at the same path and the user can import it by hand. For a slot of a PC game no Sigil emulator is named, and the Saves API takes the paths from the Ludusavi Manifest.
 
@@ -383,18 +412,33 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
 
             sigil_emulator = default_sigil_emulators[slot_game.platform]
 
-        checkout = await check_out_save_slot(
-            user_id, save_slot.slot_id, session_id, arcade.id, sigil_emulator
-        )
-
-        if checkout is None:
-            for held in saves:
-                await release_save_checkout(held.slot_id, session_id)
-
-            raise HTTPException(
-                status_code=409,
-                detail=f"Another session holds the save slot {save_slot.slot_id}.",
+        try:
+            checkout = await runtime.saves_client.check_out_save_slot(
+                save_slot.slot_id,
+                CheckOutSaveSlotRequest(
+                    session_id=session_id,
+                    arcade_id=arcade.id,
+                    sigil_emulator=sigil_emulator,
+                ),
+                on_behalf_of=user_id,
             )
+
+        except Exception as error:
+            for held in saves:
+                await runtime.saves_client.release_save_slot(
+                    held.slot_id, session_id, on_behalf_of=user_id
+                )
+
+            if (
+                isinstance(error, httpx.HTTPStatusError)
+                and error.response.status_code == 409
+            ):
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"Another session holds the save slot {save_slot.slot_id}.",
+                ) from error
+
+            raise
 
         saves.append(
             SessionSave(
@@ -402,6 +446,9 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
                 base_version_id=checkout.base_version_id,
                 base_hash=checkout.base_hash,
                 native_paths=checkout.native_paths,
+                storage_file_id=checkout.storage_file_id,
+                fake_time=checkout.fake_time,
+                checkout_expires_at=checkout.expires_at,
             )
         )
 
@@ -434,7 +481,7 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
         # Publish a nudge on the arcade's Redis channel with `publish_nudge`, so the agent claims the boot command now. If the agent went away since the check at the top, the boot command expires at its claim deadline and the session fails then.
         await publish_nudge(arcade.id)
 
-    # If this step or a later one fails, release every save slot through the Saves API with `release_save_checkout` and set the session to "failed" before answering with the error, so no slot is left locked.
+    # If this step or a later one fails, release every save slot through the Saves API with `release_save_slot` and set the session to "failed" before answering with the error, so no slot is left locked.
     except Exception as error:
         failed_at = datetime.now(UTC)
 
@@ -456,7 +503,9 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
         )
 
         for held in saves:
-            await release_save_checkout(held.slot_id, session_id)
+            await runtime.saves_client.release_save_slot(
+                held.slot_id, session_id, on_behalf_of=user_id
+            )
 
         raise
 
