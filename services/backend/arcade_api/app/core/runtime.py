@@ -2,6 +2,7 @@
 
 from functools import cached_property
 
+from gamer_shared.clients.saves_client import SavesClient
 from gamer_shared.database import MongoCollection
 from gamer_shared.runtime import ServiceRuntime
 
@@ -16,7 +17,7 @@ from app.models.database.tool_models import Tool
 
 
 class ArcadeRuntime(ServiceRuntime):
-    """The shared runtime plus the collections of the Arcade Database that the implemented endpoints read and write. The clients of the Library API and the Saves API are added here once they are generated into `gamer_shared.clients`."""
+    """The shared runtime plus the collections of the Arcade Database that the implemented endpoints read and write. The generated clients of other Gamer APIs are here as well. The client of the Library API is added once it is generated into `gamer_shared.clients`."""
 
     @cached_property
     def arcades(self) -> MongoCollection[Arcade]:
@@ -49,6 +50,11 @@ class ArcadeRuntime(ServiceRuntime):
     @cached_property
     def firmware_files(self) -> MongoCollection[FirmwareFile]:
         return self.database.collection("firmware_files", FirmwareFile)
+
+    @cached_property
+    def saves_client(self) -> SavesClient:
+        # Placeholder: `SavesClient` is copied from the Saves API's open pull request, and is regenerated when that pull request merges.
+        return SavesClient(self.internal_transport)
 
 
 runtime = ArcadeRuntime(settings)

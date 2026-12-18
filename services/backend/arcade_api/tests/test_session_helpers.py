@@ -46,7 +46,7 @@ SESSION = Session(
     platform="nds",
     emulator_id="melonds",
     emulator_version="1.1",
-    saves=[SessionSave(slot_id="slot-nds")],
+    saves=[SessionSave(slot_id="slot-nds", base_version_id="slot-nds-v3")],
     **STAMPS,
 )
 

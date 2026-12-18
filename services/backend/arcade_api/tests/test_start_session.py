@@ -1,13 +1,20 @@
-"""`start_session` with the database and every helper replaced, so each test shows one decision of the endpoint. The helpers that are still stubs, and the stand-ins for the Library API and Saves API clients, are replaced by functions that answer from the test's `World`."""
+"""`start_session` with the database and every helper replaced, so each test shows one decision of the endpoint. The helpers that are still stubs, the stand-in for the Library API client and the generated Saves API client are replaced by fakes that answer from the test's `World`."""
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from gamer_shared.cache.pubsub import PubSubUnavailableError
 from gamer_shared.contracts.arcade_contracts import SessionDetails
+from gamer_shared.contracts.saves_contracts import (
+    CheckOutSaveSlotRequest,
+    SaveCheckout,
+    SaveSlotSummary,
+    SaveVersionSummary,
+)
 
 from app.api import session_route
 from app.main import app
@@ -20,7 +27,6 @@ from app.models.database.runner_models import Runner
 from app.models.database.session_models import Arcade, Session
 from app.models.database.shared_models import Release, ReleasePackage
 from app.services.clients.library_client import LibraryGame
-from app.services.clients.saves_client import SaveCheckout, SaveSlotSummary
 from app.services.emulators.firmware_methods import FirmwareCheck
 
 NOW = datetime(2026, 12, 15, tzinfo=UTC)
@@ -50,10 +56,91 @@ class FakeCollection:
         return 1
 
 
+def save_slot(slot_id: str, game_id: str | None, **changes: Any) -> SaveSlotSummary:
+    """Returns a save slot as the Saves API describes it, with one empty version, held by no session. `slot_id` names the slot. `game_id` is the slot's game, or None for a memory card that every game of an emulator shares. `changes` replaces fields, e.g. `kind="state"`."""
+
+    fields: dict[str, Any] = {
+        "slot_id": slot_id,
+        "name": slot_id,
+        "kind": "save",
+        "game_id": game_id,
+        "current_version": SaveVersionSummary(
+            version_id=f"{slot_id}-v3",
+            slot_id=slot_id,
+            parent_version_id=None,
+            source="initial",
+            created_at=NOW,
+            content_digest=None,
+            size_bytes=0,
+            session_play_time_seconds=0,
+            is_pinned=False,
+        ),
+        "checked_out": False,
+        "is_favorite": False,
+        "tags": [],
+        "total_play_time_seconds": 0,
+    }
+
+    return SaveSlotSummary(**(fields | changes))
+
+
+def saves_api_error(status_code: int) -> httpx.HTTPStatusError:
+    """Returns the error that the generated client raises when the Saves API answers `status_code`."""
+
+    request = httpx.Request("GET", "http://saves-api")
+
+    return httpx.HTTPStatusError(
+        "refused",
+        request=request,
+        response=httpx.Response(status_code, request=request),
+    )
+
+
+class FakeSavesClient:
+    """Answers the three `SavesClient` calls that `start_session` makes from the test's `World`, and records them there."""
+
+    def __init__(self, world: "World") -> None:
+        self.world = world
+
+    async def get_save_slot(
+        self, save_slot_id: str, *, on_behalf_of: str
+    ) -> SaveSlotSummary:
+        if save_slot_id not in self.world.slots:
+            raise saves_api_error(404)
+
+        return self.world.slots[save_slot_id]
+
+    async def check_out_save_slot(
+        self, save_slot_id: str, body: CheckOutSaveSlotRequest, *, on_behalf_of: str
+    ) -> SaveCheckout:
+        if save_slot_id in self.world.held_slots:
+            raise saves_api_error(409)
+
+        if save_slot_id in self.world.failing_slots:
+            raise saves_api_error(503)
+
+        self.world.checked_out.append(save_slot_id)
+        self.world.sigil_emulators.append(body.sigil_emulator)
+
+        return SaveCheckout(
+            base_version_id=f"{save_slot_id}-v3",
+            base_hash="abc",
+            native_paths=[f"saves/{save_slot_id}.sav"],
+            storage_file_id=f"{save_slot_id}-file",
+            expires_at=NOW,
+        )
+
+    async def release_save_slot(
+        self, save_slot_id: str, session_id: str, *, on_behalf_of: str
+    ) -> None:
+        self.world.released.append(save_slot_id)
+
+
 @dataclass
 class FakeRuntime:
     arcades: FakeCollection
     emulators: FakeCollection
+    saves_client: FakeSavesClient
     tools: FakeCollection = field(default_factory=FakeCollection)
     configurations: FakeCollection = field(default_factory=FakeCollection)
     sessions: FakeCollection = field(default_factory=FakeCollection)
@@ -73,18 +160,15 @@ class World:
     )
     slots: dict[str, SaveSlotSummary] = field(
         default_factory=lambda: {
-            "slot-nds": SaveSlotSummary(
-                slot_id="slot-nds", kind="save", game_id="nds-game"
-            ),
-            "slot-gba": SaveSlotSummary(
-                slot_id="slot-gba", kind="save", game_id="gba-game"
-            ),
-            "slot-other": SaveSlotSummary(
-                slot_id="slot-other", kind="save", game_id="another-game"
-            ),
+            "slot-nds": save_slot("slot-nds", "nds-game"),
+            "slot-gba": save_slot("slot-gba", "gba-game"),
+            "slot-other": save_slot("slot-other", "another-game"),
         }
     )
+    # Slots that another session takes between the `checked_out` check and the checkout.
     held_slots: set[str] = field(default_factory=set)
+    # Slots whose checkout fails because the Saves API is unavailable.
+    failing_slots: set[str] = field(default_factory=set)
     firmware: FirmwareCheck = field(default_factory=FirmwareCheck)
     queue_fails: bool = False
     checked_out: list[str] = field(default_factory=list)
@@ -146,7 +230,9 @@ def world(monkeypatch: pytest.MonkeyPatch) -> World:
         sigil_emulator="melonds",
     )
     fake_runtime = FakeRuntime(
-        arcades=FakeCollection(arcade), emulators=FakeCollection(melonds)
+        arcades=FakeCollection(arcade),
+        emulators=FakeCollection(melonds),
+        saves_client=FakeSavesClient(world),
     )
 
     async def find_online_arcades(arcade_ids: list[str]) -> set[str]:
@@ -154,9 +240,6 @@ def world(monkeypatch: pytest.MonkeyPatch) -> World:
 
     async def get_games(user_id: str, game_ids: list[str]) -> list[LibraryGame]:
         return [game for game in world.games if game.game_id in game_ids]
-
-    async def get_save_slot(user_id: str, save_slot_id: str) -> SaveSlotSummary | None:
-        return world.slots.get(save_slot_id)
 
     async def check_firmware_requirements(*arguments: Any) -> FirmwareCheck:
         world.firmware_checks += 1
@@ -188,28 +271,6 @@ def world(monkeypatch: pytest.MonkeyPatch) -> World:
         requested: Any, emulator_id: str | None, platform: str
     ) -> Any:
         return requested
-
-    async def check_out_save_slot(
-        user_id: str,
-        save_slot_id: str,
-        session_id: str,
-        arcade_id: str,
-        sigil_emulator: str | None,
-    ) -> SaveCheckout | None:
-        if save_slot_id in world.held_slots:
-            return None
-
-        world.checked_out.append(save_slot_id)
-        world.sigil_emulators.append(sigil_emulator)
-
-        return SaveCheckout(
-            base_version_id=f"{save_slot_id}-v3",
-            base_hash="abc",
-            native_paths=[f"saves/{save_slot_id}.sav"],
-        )
-
-    async def release_save_checkout(save_slot_id: str, session_id: str) -> None:
-        world.released.append(save_slot_id)
 
     async def store_new_session(session: Session) -> None:
         world.stored.append(session)
@@ -245,14 +306,11 @@ def world(monkeypatch: pytest.MonkeyPatch) -> World:
     for replacement in (
         find_online_arcades,
         get_games,
-        get_save_slot,
         check_firmware_requirements,
         find_runner,
         find_default_emulator,
         has_steam_login,
         fill_configuration_defaults,
-        check_out_save_slot,
-        release_save_checkout,
         store_new_session,
         queue_start_commands,
         publish_nudge,
@@ -292,6 +350,7 @@ def test_a_session_starts_with_its_launch_game_in_the_emulator(world: World) -> 
     assert session.game_ids == ["nds-game", "gba-game"]
     assert session.saves[0].base_version_id == "slot-nds-v3"
     assert session.saves[0].native_paths == ["saves/slot-nds.sav"]
+    assert session.saves[0].storage_file_id == "slot-nds-file"
     assert world.nudged == ["arcade-1"]
     assert world.released == []
 
@@ -351,19 +410,67 @@ def test_a_save_slot_of_a_game_outside_the_session_is_refused(world: World) -> N
 
 
 def test_two_save_slots_of_one_game_are_refused(world: World) -> None:
-    world.slots["slot-nds-2"] = SaveSlotSummary(
-        slot_id="slot-nds-2", kind="save", game_id="nds-game"
-    )
+    world.slots["slot-nds-2"] = save_slot("slot-nds-2", "nds-game")
 
     assert start(save_slot_ids=["slot-nds", "slot-nds-2"]).status_code == 422
 
 
 def test_a_state_slot_needs_an_emulator_with_save_states(world: World) -> None:
-    world.slots["slot-nds"] = SaveSlotSummary(
-        slot_id="slot-nds", kind="state", game_id="nds-game"
+    world.slots["slot-nds"] = save_slot(
+        "slot-nds", "nds-game", kind="state", required_emulator="melonds"
     )
 
     assert start().status_code == 422
+
+
+def test_a_save_slot_the_user_does_not_have_is_not_found(world: World) -> None:
+    assert start(save_slot_ids=["unknown"]).status_code == 404
+
+
+def test_a_launch_game_slot_that_requires_another_emulator_is_refused(
+    world: World,
+) -> None:
+    world.slots["slot-nds"].required_emulator = "desmume"
+
+    response = start()
+
+    assert response.status_code == 422
+    assert "only works in the emulator desmume" in response.json()["detail"]
+    assert world.checked_out == []
+
+    world.slots["slot-nds"].required_emulator = "melonds"
+
+    assert start().status_code == 201
+
+
+def test_a_shared_memory_card_must_require_the_sessions_emulator(world: World) -> None:
+    world.slots["card"] = save_slot("card", None, required_emulator="desmume")
+
+    assert start(save_slot_ids=["slot-nds", "card"]).status_code == 422
+
+    world.slots["card"].required_emulator = "melonds"
+
+    assert start(save_slot_ids=["slot-nds", "card"]).status_code == 201
+
+
+def test_the_required_emulator_of_another_games_slot_is_not_checked(
+    world: World,
+) -> None:
+    world.slots["slot-gba"].required_emulator = "mgba"
+
+    assert start(save_slot_ids=["slot-nds", "slot-gba"]).status_code == 201
+
+
+def test_a_slot_that_is_already_checked_out_refuses_the_session(world: World) -> None:
+    world.slots["slot-gba"].checked_out = True
+
+    response = start(save_slot_ids=["slot-nds", "slot-gba"])
+
+    assert response.status_code == 409
+    assert "slot-gba" in response.json()["detail"]
+    # Nothing was locked, so there is nothing to release.
+    assert world.checked_out == []
+    assert world.released == []
 
 
 def test_a_version_the_emulator_does_not_have_is_refused(world: World) -> None:
@@ -386,6 +493,18 @@ def test_a_held_save_slot_releases_the_slots_already_checked_out(world: World) -
     response = start(save_slot_ids=["slot-nds", "slot-gba"])
 
     assert response.status_code == 409
+    assert world.released == ["slot-nds"]
+    assert world.stored == []
+
+
+def test_a_checkout_that_fails_releases_the_slots_already_checked_out(
+    world: World,
+) -> None:
+    world.failing_slots = {"slot-gba"}
+
+    response = start(save_slot_ids=["slot-nds", "slot-gba"])
+
+    assert response.status_code == 500
     assert world.released == ["slot-nds"]
     assert world.stored == []
 
@@ -413,9 +532,7 @@ def add_pc_game(world: World, source: str = "repack") -> None:
     world.games.append(
         LibraryGame(game_id="pc-game", platform="win", source=source)  # type: ignore[arg-type]
     )
-    world.slots["slot-pc"] = SaveSlotSummary(
-        slot_id="slot-pc", kind="save", game_id="pc-game"
-    )
+    world.slots["slot-pc"] = save_slot("slot-pc", "pc-game")
     world.runners.append(
         Runner(
             id="proton",
@@ -530,6 +647,18 @@ def test_a_state_slot_is_refused_for_a_pc_game(world: World) -> None:
 
     assert response.status_code == 422
     assert "the runner proton has no save states on win" in response.json()["detail"]
+
+
+def test_a_slot_that_requires_an_emulator_is_refused_for_a_pc_game(
+    world: World,
+) -> None:
+    add_pc_game(world)
+    world.slots["slot-pc"].required_emulator = "melonds"
+
+    response = start_pc_game(emulator_id="melonds")
+
+    assert response.status_code == 422
+    assert "the session uses the runner proton" in response.json()["detail"]
 
 
 def test_a_save_of_another_game_is_checked_out_for_its_platforms_default_emulator(
