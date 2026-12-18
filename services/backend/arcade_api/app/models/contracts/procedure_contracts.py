@@ -2,7 +2,7 @@
 
 """What each procedure takes as `parameters` in a command's envelope, and what the result marker of some procedures holds.
 
-A procedure is a fixed Python script from the Gamer-Arcade repository (`nyc-design/Gamer-Arcade`, `procedures/<kind>.py`), named in a command as `<kind>@<version>`. These models copy the parameters that each script's own description lists at version 1, as of Gamer-Arcade pull request 17. Change a model only together with its script.
+A procedure is a fixed Python script in `app/procedures/<kind>@<version>.py`, named in a command as `<kind>@<version>`. The scripts were copied from the Gamer-Arcade repository (`nyc-design/Gamer-Arcade`, `procedures/`) on 2026-12-17 and are changed here from now on. These models copy the parameters that each script's own description lists at version 1, as of Gamer-Arcade pull request 17. Change a model only together with its script.
 
 A path in a parameter that starts with "/" is a path inside the session's mount, such as "/configs/dolphin/Dolphin.ini". The launch parameters can also hold three placeholders that the script fills in: {mount}, the session's mount; {work}, the session's work folder; and {package:<sha256>}, a package the cache procedure stored, which is the extracted folder or the file itself.
 

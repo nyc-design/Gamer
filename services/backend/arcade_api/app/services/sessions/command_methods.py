@@ -10,14 +10,22 @@ A claim deadline only limits how long an unclaimed command stays valid. It does 
 
 The text of the procedure scripts that the Arcade API sends to arcades.
 
-The scripts are written and tested in the Gamer-Arcade repository (`nyc-design/Gamer-Arcade`, `procedures/`), whose build writes one self-contained file per procedure. Those built files are copied into `app/procedures/` of this service, named `<name>@<version>.py`, such as `mount@1.py`, and are committed here. So a deployed Arcade API always sends scripts that were reviewed with it, and needs no network call to get them. A changed procedure gets a new version number and a new file, and the old file stays for the commands that are already queued with it.
+The scripts are in `app/procedures/` of this service, one file per procedure and version, named `<kind>@<version>.py`, such as `mount@1.py`. `gamer_lib.py` beside them holds the helpers every script shares. A script starts those helpers with the line `from gamer_lib import *`, and `load_procedure_script` puts the text of `gamer_lib.py` in place of that line, so the arcade gets one self-contained file. So a deployed Arcade API always sends scripts that were reviewed with it, and needs no network call to get them. A changed procedure gets a new version number and a new file, and the old file stays for the commands that are already queued with it.
 
-No script file has been copied yet.
+The scripts were copied on 2026-12-17 from the Gamer-Arcade repository (`nyc-design/Gamer-Arcade`, `procedures/`, commit aaaa5e8), where they were written and tested. They are changed here from now on, and Gamer-Arcade will test with these files. No "install" script exists yet.
 """
 
 from datetime import datetime
+from functools import cache
+from pathlib import Path
 
 from gamer_shared.contracts.arcade_contracts import CommandKind
+
+# The folder of the procedure scripts, `app/procedures/`.
+PROCEDURES_FOLDER = Path(__file__).parents[2] / "procedures"
+
+# The line in a script that stands for the helpers in `gamer_lib.py`.
+SHARED_HELPERS_LINE = "from gamer_lib import *\n"
 
 
 # STUB: claim_deadline_for
@@ -48,11 +56,32 @@ async def expire_unclaimed_commands(arcade_id: str) -> bool:
     raise NotImplementedError
 
 
-# STUB: load_procedure_script
+# IMPLEMENTED: load_procedure_script
+@cache
 def load_procedure_script(procedure: str) -> str:
-    """Returns the whole Python file of a procedure, which becomes `SignedCommand.script`.
+    """Returns the whole Python file of a procedure, which becomes `SignedCommand.script`. The text of `gamer_lib.py` stands in it in place of the script's `from gamer_lib import *` line, so the file runs on the arcade by itself. The result is kept in memory, because the files do not change while the service runs.
 
-    `procedure` is the name and version stored on a command, such as "mount@1". Raises `LookupError` when this service has no file for it, which means a command was queued for a procedure that was never copied here.
+    `procedure` is the name and version stored on a command, such as "mount@1". Raises `LookupError` when this service has no file for it, which means a command was queued for a procedure that has no script here.
     """
 
-    raise NotImplementedError
+    # Refuse a name that is not `<kind>@<version>`, so a name can never point at a file outside the procedures folder.
+    kind, separator, version = procedure.partition("@")
+
+    if not (kind.isidentifier() and separator and version.isdecimal()):
+        raise LookupError(f"{procedure} is not a procedure name.")
+
+    # Read the script, and raise `LookupError` when there is no file for it.
+    script_file = PROCEDURES_FOLDER / f"{procedure}.py"
+
+    if not script_file.is_file():
+        raise LookupError(f"There is no script for the procedure {procedure}.")
+
+    script = script_file.read_text()
+
+    # Put the shared helpers in place of the line that imports them.
+    if SHARED_HELPERS_LINE not in script:
+        raise LookupError(f"The script of {procedure} does not import gamer_lib.")
+
+    shared_helpers = (PROCEDURES_FOLDER / "gamer_lib.py").read_text()
+
+    return script.replace(SHARED_HELPERS_LINE, shared_helpers, 1)

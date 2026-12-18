@@ -258,7 +258,8 @@ def world(monkeypatch: pytest.MonkeyPatch) -> World:
 def start(**changes: Any):
     body = {
         "arcade_id": "arcade-1",
-        "game_ids": ["gba-game", "nds-game"],
+        "launch_game_id": "nds-game",
+        "other_game_ids": ["gba-game"],
         "emulator_id": "melonds",
         "save_slot_ids": ["slot-nds"],
     } | changes
@@ -268,7 +269,7 @@ def start(**changes: Any):
     )
 
 
-def test_a_session_starts_with_the_first_game_the_emulator_runs(world: World) -> None:
+def test_a_session_starts_with_its_launch_game_in_the_emulator(world: World) -> None:
     response = start()
 
     assert response.status_code == 201
@@ -278,7 +279,7 @@ def test_a_session_starts_with_the_first_game_the_emulator_runs(world: World) ->
     session = world.stored[0]
 
     assert session.launched_game_id == "nds-game"
-    assert session.game_ids == ["gba-game", "nds-game"]
+    assert session.game_ids == ["nds-game", "gba-game"]
     assert session.saves[0].base_version_id == "slot-nds-v3"
     assert session.saves[0].native_paths == ["saves/slot-nds.sav"]
     assert world.nudged == ["arcade-1"]
@@ -291,7 +292,7 @@ def test_another_users_arcade_is_not_found(world: World) -> None:
         headers={"X-User-Id": "user-2"},
         json={
             "arcade_id": "arcade-1",
-            "game_ids": ["nds-game"],
+            "launch_game_id": "nds-game",
             "emulator_id": "melonds",
             "save_slot_ids": ["slot-nds"],
         },
@@ -319,11 +320,19 @@ def test_a_redis_outage_is_not_read_as_offline(
 
 
 def test_a_game_the_user_does_not_have_is_not_found(world: World) -> None:
-    assert start(game_ids=["nds-game", "unknown"]).status_code == 404
+    assert start(other_game_ids=["unknown"]).status_code == 404
+    assert start(launch_game_id="unknown").status_code == 404
 
 
-def test_games_the_emulator_runs_none_of_are_refused(world: World) -> None:
-    assert start(game_ids=["gba-game"], save_slot_ids=["slot-gba"]).status_code == 422
+def test_a_launch_game_the_emulator_does_not_run_is_refused(world: World) -> None:
+    response = start(
+        launch_game_id="gba-game",
+        other_game_ids=["nds-game"],
+        save_slot_ids=["slot-gba"],
+    )
+
+    assert response.status_code == 422
+    assert "does not run gba" in response.json()["detail"]
 
 
 def test_a_save_slot_of_a_game_outside_the_session_is_refused(world: World) -> None:
@@ -412,7 +421,12 @@ def add_pc_game(world: World, source: str = "repack") -> None:
 def start_pc_game(**changes: Any):
     return start(
         **(
-            {"game_ids": ["pc-game"], "emulator_id": None, "save_slot_ids": ["slot-pc"]}
+            {
+                "launch_game_id": "pc-game",
+                "other_game_ids": [],
+                "emulator_id": None,
+                "save_slot_ids": ["slot-pc"],
+            }
             | changes
         )
     )
@@ -436,11 +450,41 @@ def test_a_pc_game_starts_with_the_runner_for_its_source(world: World) -> None:
     assert world.sigil_emulators == [None]
 
 
-def test_a_session_without_an_emulator_needs_a_pc_game(world: World) -> None:
+def test_a_launch_game_that_is_not_a_pc_game_needs_an_emulator(world: World) -> None:
     response = start(emulator_id=None)
 
     assert response.status_code == 422
-    assert "None of the chosen games is a PC game" in response.json()["detail"]
+    assert "needs an emulator" in response.json()["detail"]
+
+
+def test_the_emulator_is_ignored_when_the_launch_game_is_a_pc_game(
+    world: World,
+) -> None:
+    add_pc_game(world)
+
+    response = start_pc_game(emulator_id="melonds", other_game_ids=["nds-game"])
+
+    assert response.status_code == 201
+    assert response.json()["runner_id"] == "proton"
+    assert response.json()["emulator_id"] is None
+
+    session = world.stored[0]
+
+    assert session.launched_game_id == "pc-game"
+    assert session.game_ids == ["pc-game", "nds-game"]
+    assert world.firmware_checks == 0
+
+
+def test_a_pc_game_beside_the_launch_game_does_not_change_the_emulator_session(
+    world: World,
+) -> None:
+    add_pc_game(world)
+
+    response = start(other_game_ids=["pc-game"])
+
+    assert response.status_code == 201
+    assert response.json()["emulator_id"] == "melonds"
+    assert world.stored[0].launched_game_id == "nds-game"
 
 
 def test_a_pc_game_without_a_runner_is_refused(world: World) -> None:

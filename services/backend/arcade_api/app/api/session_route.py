@@ -116,7 +116,7 @@ async def remove_arcade(arcade_id: str, user_id: UserId) -> None:
 async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDetails:
     """Starts a session on one of the user's arcades: checks the choices, checks out the save slots, queues the start commands and nudges the Arcade Agent. Returns the new session with the status "starting". The arcade then carries out the commands, and the session becomes "running" later, when the launch command reports that the emulator or the PC game is up.
 
-    A session plays a game in an emulator when `body.emulator_id` is set, and a PC game when it is None. For a PC game the user chooses no runner, because the game's source decides it.
+    `body.launch_game_id` names the game the session starts with. When that game is a PC game, the server chooses the runner from the game's source, and `body.emulator_id` is ignored. A launch game that is not a PC game runs in the emulator that `body.emulator_id` names.
 
     `body` holds what the Session Builder collected. `user_id` is the acting user, who must own the arcade and the save slots.
     """
@@ -141,10 +141,11 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
     if arcade.id not in online_arcades:
         raise HTTPException(status_code=409, detail="The arcade is not online.")
 
-    # Call the Library API with `get_games` for `user_id` and `body.game_ids`, and return 404 if the user does not have one of the games. The games may be on any platforms.
+    # Call the Library API with `get_games` for `user_id`, `body.launch_game_id` and `body.other_game_ids`, and return 404 if the user does not have one of the games. The other games may be on any platforms.
 
-    games = {game.game_id: game for game in await get_games(user_id, body.game_ids)}
-    missing_games = [game_id for game_id in body.game_ids if game_id not in games]
+    game_ids = list(dict.fromkeys([body.launch_game_id, *body.other_game_ids]))
+    games = {game.game_id: game for game in await get_games(user_id, game_ids)}
+    missing_games = [game_id for game_id in game_ids if game_id not in games]
 
     if missing_games:
         raise HTTPException(
@@ -152,57 +153,17 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
             detail=f"These games are not in the library: {', '.join(missing_games)}.",
         )
 
-    # When `body.emulator_id` is set, query the database for the emulator matching it, and return 404 if none matches. Return 422 if the emulator is disabled. Take the first game in `body.game_ids` for whose platform `find_platform_support` finds an entry, and return 422 if there is none. That game is the one launched, and its platform is the session's platform. The other games are served in the session's tree, and the user loads them from the emulator.
-
+    launched_game_id = body.launch_game_id
+    launched_game = games[launched_game_id]
     emulator: Emulator | None = None
     runner: Runner | None = None
     # Whichever of the two the session has.
     launcher: Emulator | Runner
-    launched_game_id: str | None = None
     supports_states = False
 
-    if body.emulator_id is not None:
-        emulator = await runtime.emulators.find_one({"id": body.emulator_id})
+    # When the launch game's source is not "rom", the session plays a PC game, and `body.emulator_id` is ignored. Ask `find_runner` for the enabled runner that starts games of the launch game's source and platform, and return 422 if there is none. A runner has no save states.
 
-        if emulator is None:
-            raise HTTPException(status_code=404, detail="The emulator was not found.")
-
-        if not emulator.is_enabled:
-            raise HTTPException(
-                status_code=422, detail=f"The emulator {emulator.id} is disabled."
-            )
-
-        launcher = emulator
-
-        for game_id in body.game_ids:
-            platform_support = find_platform_support(emulator, games[game_id].platform)
-
-            if platform_support is not None:
-                launched_game_id = game_id
-                supports_states = platform_support.capabilities.supports_states
-                break
-
-        if launched_game_id is None:
-            raise HTTPException(
-                status_code=422,
-                detail=f"The emulator {emulator.id} runs none of the platforms of the chosen games.",
-            )
-
-    # When `body.emulator_id` is None, the session plays a PC game. Take the first game in `body.game_ids` whose source is not "rom", and return 422 if there is none. That game is the one launched. Ask `find_runner` for the enabled runner that starts games of its source and platform, and return 422 if there is none. A runner has no save states.
-
-    else:
-        launched_game_id = next(
-            (game_id for game_id in body.game_ids if games[game_id].source != "rom"),
-            None,
-        )
-
-        if launched_game_id is None:
-            raise HTTPException(
-                status_code=422,
-                detail="None of the chosen games is a PC game, so an emulator must be chosen.",
-            )
-
-        launched_game = games[launched_game_id]
+    if launched_game.source != "rom":
         runner = await find_runner(launched_game.source, launched_game.platform)
 
         if runner is None:
@@ -221,12 +182,44 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
                 detail="Log in to Steam in the web app before playing a Steam game.",
             )
 
-    platform = games[launched_game_id].platform
+    # Otherwise the launch game runs in an emulator. Return 422 if `body.emulator_id` is None. Query the database for the emulator matching it, and return 404 if none matches. Return 422 if the emulator is disabled, or if `find_platform_support` finds no entry for the launch game's platform. The other games are served in the session's tree, and the user loads them from the emulator.
+
+    else:
+        if body.emulator_id is None:
+            raise HTTPException(
+                status_code=422,
+                detail=f"The game {launched_game_id} needs an emulator, and none was chosen.",
+            )
+
+        emulator = await runtime.emulators.find_one({"id": body.emulator_id})
+
+        if emulator is None:
+            raise HTTPException(status_code=404, detail="The emulator was not found.")
+
+        if not emulator.is_enabled:
+            raise HTTPException(
+                status_code=422, detail=f"The emulator {emulator.id} is disabled."
+            )
+
+        platform_support = find_platform_support(emulator, launched_game.platform)
+
+        if platform_support is None:
+            raise HTTPException(
+                status_code=422,
+                detail=f"The emulator {emulator.id} does not run {launched_game.platform}, the platform of the game {launched_game_id}.",
+            )
+
+        launcher = emulator
+        supports_states = platform_support.capabilities.supports_states
+
+    platform = launched_game.platform
+    # None for a PC game, whatever the request named.
+    emulator_id = emulator.id if emulator is not None else None
 
     # The words that name the emulator or the runner in an answer, e.g. "emulator melonds" or "runner proton".
     launcher_name = f"{'emulator' if emulator is not None else 'runner'} {launcher.id}"
 
-    # Call the Saves API with `get_save_slot` for `user_id` and each of `body.save_slot_ids`, and return 404 if the user lacks one of the slots. Return 422 if a slot belongs to a game that is not one of `body.game_ids`, if two slots belong to the same game, or if a slot is a state slot and the emulator's entry for the session's platform does not support states, which is always so with a runner.
+    # Call the Saves API with `get_save_slot` for `user_id` and each of `body.save_slot_ids`, and return 404 if the user lacks one of the slots. Return 422 if a slot belongs to a game that is neither the launch game nor one of `body.other_game_ids`, if two slots belong to the same game, or if a slot is a state slot and the emulator's entry for the session's platform does not support states, which is always so with a runner.
 
     save_slots: list[SaveSlotSummary] = []
     games_with_a_slot: set[str] = set()
@@ -317,7 +310,7 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
         refusal = check_tool_selection(
             tool,
             selection,
-            body.emulator_id,
+            emulator_id,
             runner.id if runner is not None else None,
             platform,
             arcade,
@@ -329,7 +322,7 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
     # Replace each configuration kind that `body.configurations` leaves as None with the user's default of that kind, through `fill_configuration_defaults`, which reads the user's ConfigurationDefaults from the database. A session that plays a PC game gets no default emulator configuration.
 
     configurations = await fill_configuration_defaults(
-        user_id, body.configurations, body.emulator_id, platform
+        user_id, body.configurations, emulator_id, platform
     )
 
     # Query the database for each configuration that is now named, among the user's own and Gamer's shared ones, and return 404 if one does not exist. Return 422 with the reason `check_session_configuration` gives when the emulator configuration is for another emulator or the session plays a PC game, or the controller or appearance configuration does not fit the session's platform.
@@ -351,9 +344,7 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
                 detail=f"The configuration {configuration_id} was not found.",
             )
 
-        refusal = check_session_configuration(
-            stored.root, kind, body.emulator_id, platform
-        )
+        refusal = check_session_configuration(stored.root, kind, emulator_id, platform)
 
         if refusal is not None:
             raise HTTPException(status_code=422, detail=refusal)
@@ -398,7 +389,7 @@ async def start_session(body: StartSessionRequest, user_id: UserId) -> SessionDe
         updated_at=now,
         user_id=user_id,
         arcade_id=arcade.id,
-        game_ids=body.game_ids,
+        game_ids=game_ids,
         launched_game_id=launched_game_id,
         platform=platform,
         emulator_id=emulator.id if emulator is not None else None,
