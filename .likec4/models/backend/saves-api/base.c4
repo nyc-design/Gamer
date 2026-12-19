@@ -4,7 +4,7 @@ model {
         api SavesAPI {
             title 'Saves API'
             technology 'FastAPI'
-            description 'The Saves Route manages slots, versions and checkouts. The Captures Route manages screenshots and clips independently of save finalization.'
+            description 'The Saves Route manages the save slots of a game, the checkout a session holds on a slot, and save versions. The Captures Route manages screenshots and clips, whether or not the session added a save version.'
         }
     }
 }

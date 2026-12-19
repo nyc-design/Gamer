@@ -24,29 +24,47 @@ def plan_retention(
     settings: Settings,
     deleted_at: datetime,
 ) -> RetentionPlan:
-    """Plan soft deletion at `deleted_at` for `slot` using the limits in `settings`. `versions` must include the slot's complete linear history, including deleted parents."""
-    # Follow the current version's parents so metadata changes in the same millisecond stay in order.
+    """Returns the versions of `slot` to mark deleted and the files that then have no live version in the slot. `versions` is every version record of the slot, including the ones already marked deleted. `settings` holds the limits on the number of versions and on stored bytes. `deleted_at` is the time written on each version that the plan deletes."""
     by_id = {version.id: version for version in versions if version.slot_id == slot.id}
     if len(by_id) != len(versions):
         raise ValueError("Expected distinct versions from one slot")
-    current_id: str | None = slot.current_version_id
-    history: list[SaveVersion] = []
-    while current_id is not None:
-        version = by_id.pop(current_id, None)
-        if version is None:
-            raise ValueError("Missing or cyclic version history")
-        if version.deleted_at is None:
-            history.append(version)
-        current_id = version.parent_version_id
-    if by_id:
-        raise ValueError("Expected a single slot's linear history")
-    if not history or history[0].id != slot.current_version_id:
-        raise ValueError("The current version cannot be deleted")
+    current = by_id.get(slot.current_version_id)
+    if current is None or current.deleted_at is not None:
+        raise ValueError("The current version is missing or deleted")
 
-    # Protect the current version, the newest minimum history and every pinned checkpoint.
-    eligible = history[settings.save_min_versions :]
+    # A version is always newer than its parent, so the number of ancestors orders two versions on one branch that were created in the same millisecond.
+    ancestor_counts: dict[str, int] = {}
+    for version in versions:
+        branch: list[str] = []
+        ancestor_id: str | None = version.id
+        while ancestor_id is not None and ancestor_id not in ancestor_counts:
+            if ancestor_id not in by_id or ancestor_id in branch:
+                raise ValueError("Missing or cyclic version history")
+            branch.append(ancestor_id)
+            ancestor_id = by_id[ancestor_id].parent_version_id
+        first_count = 0 if ancestor_id is None else ancestor_counts[ancestor_id] + 1
+        for ancestor_count, branch_id in enumerate(reversed(branch), first_count):
+            ancestor_counts[branch_id] = ancestor_count
 
-    # Count each stored object once even when restores and clock edits reuse it.
+    # The history can branch, because the user can make an older version current again. So order every live version of the slot by time, newest first.
+    history = sorted(
+        (version for version in versions if version.deleted_at is None),
+        key=lambda version: (
+            version.created_at,
+            ancestor_counts[version.id],
+            version.id,
+        ),
+        reverse=True,
+    )
+
+    # Protect the newest minimum history, the current version wherever it is in the history, and every pinned version.
+    eligible = [
+        version
+        for version in history[settings.save_min_versions :]
+        if version.id != current.id and not version.is_pinned
+    ]
+
+    # Count each stored object once even when copies and clock edits reuse it.
     references: Counter[str] = Counter()
     sizes: dict[str, int] = {}
     for version in history:
@@ -65,8 +83,6 @@ def plan_retention(
             and storage_bytes <= settings.save_max_storage_bytes
         ):
             break
-        if version.is_pinned:
-            continue
         updates.append(
             version.model_copy(
                 update={"deleted_at": deleted_at, "updated_at": deleted_at}
