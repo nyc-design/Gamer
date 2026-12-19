@@ -1,36 +1,43 @@
+// Top-level systems. Children live in models/<system>/, one API per folder under models/backend/.
+// Flows these elements follow: docs/user-flows.md. Arcade design: docs/arcade-architecture.md.
 
 model {
     actor user {
         title 'User'
-        description 'End user playing games via browser or native Moonlight client'
-
-        -> gamerFrontend.AndroidApp
-        -> gamerFrontend.iOSApp
-        -> gamerFrontend.WebApp
+        description 'Builds a session in the web app, then plays the streamed game from a Punktfunk client.'
     }
 
-    system gamerFrontend {
+    system Frontend {
         title 'Gamer Frontend'
-        description ''
+        description 'Client applications. Today only the web app.'
     }
 
-    system gamerBackend {
+    system Backend {
         title 'Gamer Backend'
         technology 'Python'
-        description ''
+        description 'The Client API that the frontend calls, and the internal APIs behind it.'
     }
 
-    system gamerNode {
-        title 'Gamer Node'
-        description ''
+    system Host {
+        title 'Arcade'
+        description 'A machine that plays games: a Mac, a Windows PC, a Linux PC, or a cloud GPU VM. Each runs one Gamer environment, which is the same Linux image everywhere and holds rclone, the emulator and Punktfunk. One Arcade Agent on the machine itself starts and stops that environment and has its systemd run every other command inside it.'
     }
 
-    storage gamerDatabase {
+    system Database {
         title 'Gamer Database'
-        description ''
+        technology 'MongoDB'
+        description 'Per-API databases. Only the collections that the mapped flows touch are modelled so far.'
     }
 
-    user -> gamerFrontend 'User accesses frontend'
-    gamerFrontend -> gamerBackend 'Frontend communicates with backend'
-    gamerBackend -> gamerNode 'Backend communicates with node'
+    external RedisPubSub {
+        title 'Redis Pub/Sub'
+        technology 'Upstash Redis'
+        description 'Tells an Arcade Agent that commands are waiting. Carries no command data, because the Command Queue is the source of truth. An agent that missed a nudge asks for its commands when it next connects. The agent\'s subscription to its arcade\'s channel is also how the Arcade API knows the arcade is online: it asks Redis how many subscribers the channel has.'
+        icon tech:redis
+    }
+
+    external ObjectStorage {
+        title 'Object Storage / Providers'
+        description 'R2, GCS, Google Drive and the other providers that hold emulators, games, firmware and saves. Arcades reach them only through presigned URLs, so file bytes never pass through the backend.'
+    }
 }

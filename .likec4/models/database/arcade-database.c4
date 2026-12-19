@@ -1,0 +1,53 @@
+model {
+    extend Database {
+        database ArcadeDatabase {
+            title 'Arcade Database'
+            description 'Owned by the Arcade API. Pydantic models for every collection: services/backend/arcade_api/app/models/database/, one file per area.'
+
+            collection CommandQueue {
+                title 'Command Queue'
+                description 'The commands collection. One command per procedure run on an arcade, each with its kind, which names the procedure script, its parameters, its dependencies, status (queued, released, claimed, succeeded, failed, cancelled, lost, refused, expired), claim deadline, latest progress marker and result. Besides the session start and end commands there are shutdown commands (they stop the Gamer environment that the sessions of an arcade share, once none of them needs it, and belong to the arcade and not to a session), apply commands (a configuration change during play) and action commands (a tool or emulator action the user started from the web app, with the tool, action name and parameters). A command is released only when the commands it depends on have succeeded, and a claim moves it from released to claimed and signs it. A released command of a start, apply or action kind has a claim deadline, and becomes expired when the agent has not claimed it by then; the deadline is enforced when the commands are next read, not on a timer. Redis nudges are hints; this collection is the source of truth.'
+            }
+
+            collection EnrollmentCodes {
+                title 'enrollment_codes'
+                description 'One-time codes with which a machine becomes an arcade of a user. The document ID is the code. Fields: user_id, expires_at, used_at. The Session Route creates a code for the web app, and the Arcade Route marks it used when an agent enrolls with it. A code that is used or past expires_at is refused.'
+            }
+
+            collection Arcades {
+                title 'arcades'
+                description 'The machines of a user that run the Arcade Agent. Fields: user_id, name, os, arch, host_os, credential_sha256, agent_version, last_seen_at, cache_budget_gb. A record is created when an agent enrolls with a one-time code, and credential_sha256 is the hash of the credential the agent then calls with. os and arch are what the sessions of the arcade run on, and release packages are matched against them; an arcade that plays in the Gamer image has os linux whatever its machine runs. host_os is the OS of the machine itself, such as macos for a Mac: it decides what starts the Gamer image there and it is what the user is shown. last_seen_at is the time of the agent\'s last claim call. cache_budget_gb is how many gigabytes of downloaded emulator packages, tool packages, game files and firmware files the arcade keeps for later sessions; the files used longest ago are removed past that size, and saves, states, configurations and captures are never kept. Whether an arcade is online is not stored: the Arcade API asks Redis whether the agent is subscribed to the arcade\'s channel.'
+            }
+
+            collection Sessions {
+                title 'sessions'
+                description 'One play session on an arcade. Fields: user_id, arcade_id, game_ids, launched_game_id, platform, emulator_id, emulator_version, runner_id, runner_version, saves (one per checked-out save slot: slot_id, base_version_id, base_hash, storage_file_id, fake_time, checkout_expires_at and native_paths, the paths at which the save\'s files are served: those of the session\'s emulator for the launch game\'s save, and those of the default emulator of the game\'s platform for another game\'s save), tools, configurations (emulator_configuration_id, hotkeys_configuration_id, controller_configuration_id and appearance_configuration_id, each optional, with Gamer\'s own default filled in at start for a kind the request left out), status (starting, running, stopping, ended, failed), error, ended_at. The session WebDAV tree is worked out from these choices and not stored.'
+            }
+
+            collection Configurations {
+                title 'configurations'
+                description 'The four kinds of configuration a session selects, in one collection and told apart by kind, so an ID is unique across kinds. Every kind has user_id (empty for a configuration Gamer offers to every user), name and is_system_default, which marks the configuration a session gets when its request names none of that kind. A user\'s preferred configurations are not stored here; the Client API keeps them. emulator: emulator_id, optional platform, and files (a path in the emulator config folder with the settings that differ from the emulator defaults). hotkeys: bindings from an action name shared across emulators such as save_state, or a tool action, to a key and a controller combination. controller: platform, and bindings from each control of the platform to an input on the user controller. appearance: platforms, a shader package held by the Storage API with the Slang preset to load, and parameter values; one preset covers shader effects, bezels and artwork. Only the emulator kind becomes emulator config files. The other three are applied on the arcade, outside the emulator, so they work for every client (the web app player, the Punktfunk client, Moonlight): controller mapping and hotkeys where input arrives on the host, appearance as a shader pass over the picture before it is encoded. The emulator\'s own controls and action keys are fixed by Gamer. Moving overlays such as an FPS counter are tools, not configurations.'
+            }
+
+            collection Emulators {
+                title 'emulators'
+                description 'Emulators Gamer can deliver to arcades, keyed by slug. RomM keeps emulators in config, because its streaming containers have them installed; Gamer ships them through the session WebDAV, so they are records. Fields: name, platforms (platform slug, libretro core, is_default for the one emulator that is Gamer\'s default for the platform, capabilities such as save_shape, uses_memory_card, supports_states, closes_saves_after_write, save_upload_delay_seconds (how long a save must be untouched before rclone uploads it) and dual_screen,), releases (version; launch with argument groups and environment templated by placeholders such as {rom} and {state}, and one package per OS and CPU with storage_file_id, sha256, install mode, executable and an optional launch override), default_version, retrobios_emulator (the RetroBIOS profile that says which firmware the emulator needs), sigil_emulator, config_format, actions (what the user can ask the emulator to do during play, each a key that Gamer fixes in its config and that is pressed on the arcade, such as F5 for save_state), is_enabled.'
+            }
+
+            collection Runners {
+                title 'runners'
+                description 'What starts a PC game on an arcade, such as Proton or Steam, keyed by slug. Fields: name, homepage, sources, platforms, releases, default_version, actions, is_enabled. sources are the game sources the runner starts: portable, repack or steam. platforms are the platforms of those games. The user chooses no runner: a session without an emulator gets the runner that fits the launched game\'s source and platform. A runner with no releases is part of the Gamer image. A tool lists the runners it works with in its own runners field, beside emulators; a tool that lists neither works with all. A session has either emulator_id or runner_id.'
+            }
+
+            collection FirmwareFiles {
+                title 'firmware_files'
+                description 'BIOS, firmware and key files that a user uploaded for a platform, one row per (user_id, platform, file_name). The Arcade API owns them because only emulators need them, and they are not something a user takes to other devices, as games and saves are. Fields: user_id, platform, file_name, storage_file_id, size_bytes, sha1, md5, crc32, known_as, retrobios_version. A file is identified with the RetroBIOS dataset once, at upload, and known_as holds the RetroBIOS firmware entries its content matches. Session start compares these stored results with what RetroBIOS says the emulator needs.'
+            }
+
+            collection Tools {
+                title 'tools'
+                description 'Tools that run with the emulator during a session, such as timekeeper (clock spoofing with libfaketime) or an overlay. RomM has no general tool concept. Fields: name, description, timing (before_launch, wraps_emulator, alongside or loaded_by_emulator, as for a 3GX plugin such as PokeReader; a wrapping tool puts its launch before the emulator command and merges its environment), releases (same shape as emulators, plus placements: package files that must sit at a templated path inside the emulator directories, such as {user_dir}/sdmc/luma/plugins/default.3gx, optionally limited to some emulators), default_version, host_os, emulators and platforms it works with, options_schema (JSON Schema for Tools Selection), actions (what the user can ask the tool to do during play: name, title, parameters_schema, the output type its files go to such as captures, and platforms; a tool action is a script run on the arcade), is_enabled.'
+            }
+        }
+    }
+}

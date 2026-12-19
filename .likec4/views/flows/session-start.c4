@@ -1,0 +1,96 @@
+// Session start, following docs/user-flows.md: the overview is User Flow 1 and the detail is the Session Start Flow.
+views {
+
+    dynamic view flowSessionStart {
+        title 'Flow: Session start overview'
+        description 'From the library to a running stream, at API level (User Flow 1 in docs/user-flows.md). Open the Session Builder step for the route-level detail in two parts, build and launch.'
+
+        user -> Frontend.WebApp.LibraryPage 'browses library'
+        Frontend.WebApp.LibraryPage -> Backend.ClientAPI 'lists library'
+        Backend.ClientAPI -> Backend.LibraryAPI 'reads library'
+        Frontend.WebApp.LibraryPage -> Frontend.WebApp.GameDetailsPage 'opens game'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI 'gets game details'
+        Backend.ClientAPI -> Backend.GamesAPI 'reads game details'
+        Frontend.WebApp.GameDetailsPage -> Frontend.WebApp.SessionBuilder 'builds session'
+        Frontend.WebApp.SessionBuilder -> Backend.ClientAPI 'session choices, launch' {
+            navigateTo flowSessionBuild
+        }
+        Backend.ClientAPI -> Backend.SavesAPI 'lists save slots'
+        Backend.ClientAPI -> Backend.ArcadeAPI 'starts session'
+        Backend.ArcadeAPI -> Backend.SavesAPI 'checks out save'
+        Backend.ArcadeAPI -> RedisPubSub 'publishes nudge'
+        Host -> Backend.ArcadeAPI 'claims commands, mounts session WebDAV'
+        Backend.ArcadeAPI -> Backend.LibraryAPI 'gets presigned URLs for game files'
+        Backend.LibraryAPI -> Backend.StorageAPI 'gets presigned URLs'
+        Backend.ArcadeAPI -> Backend.StorageAPI 'gets presigned URLs for emulator packages, tool packages and firmware'
+        Backend.StorageAPI -> Backend.CredentialsAPI 'gets provider credentials'
+        Host -> ObjectStorage 'downloads file bytes'
+        user -> Host 'plays the stream'
+    }
+
+    dynamic view flowSessionBuild {
+        title 'Flow: Session start part 1, build'
+        description 'Route-level Session Builder half of the Session Start Flow in docs/user-flows.md: which Client API route each step calls, and which internal route serves it. Session Launch continues in Flow: Session start part 2, launch.'
+
+        Frontend.WebApp.SessionBuilder.GameSelection -> Backend.ClientAPI.LibraryRoute 'lists games'
+        Backend.ClientAPI.LibraryRoute -> Backend.LibraryAPI.LibraryRoute 'reads library'
+        Frontend.WebApp.SessionBuilder.SaveSelection -> Backend.ClientAPI.SavesRoute 'lists save slots'
+        Backend.ClientAPI.SavesRoute -> Backend.SavesAPI.SavesRoute 'lists save slots'
+        Frontend.WebApp.SessionBuilder.EmulatorSelection -> Backend.ClientAPI.ArcadeRoute 'lists emulators'
+        Backend.ClientAPI.ArcadeRoute -> Backend.ArcadeAPI.EmulatorRoute 'lists emulators'
+        Frontend.WebApp.SessionBuilder.ArcadeSelection -> Backend.ClientAPI.ArcadeRoute 'lists arcades'
+        Backend.ClientAPI.ArcadeRoute -> Backend.ArcadeAPI.SessionRoute 'lists arcades'
+        Frontend.WebApp.SessionBuilder.ToolsSelection -> Backend.ClientAPI.ArcadeRoute 'lists tools'
+        Backend.ClientAPI.ArcadeRoute -> Backend.ArcadeAPI.ToolsRoute 'lists tools'
+        Frontend.WebApp.SessionBuilder.ControllerMapping -> Backend.ClientAPI.ArcadeRoute 'saves controller mapping'
+        Frontend.WebApp.SessionBuilder.SessionConfigurations -> Backend.ClientAPI.ArcadeRoute 'saves configurations'
+        Backend.ClientAPI.ArcadeRoute -> Backend.ArcadeAPI.ConfigurationsRoute 'saves mapping and configurations'
+        Frontend.WebApp.SessionBuilder.SessionLaunch -> Backend.ClientAPI.ArcadeRoute 'launch' {
+            navigateTo flowSessionLaunch
+        }
+    }
+
+    dynamic view flowSessionLaunch {
+        variant sequence
+        title 'Flow: Session start part 2, launch'
+        description 'Route-level launch half of the Session Start Flow in docs/user-flows.md, from Session Launch to the stream. Each agent step is a signed command delivered through Flow: Command loop.'
+
+        Frontend.WebApp.SessionBuilder.SessionLaunch -> Backend.ClientAPI.ArcadeRoute 'launch'
+        Backend.ClientAPI.ArcadeRoute -> Backend.ArcadeAPI.SessionRoute 'start session'
+        Backend.ArcadeAPI.SessionRoute -> RedisPubSub 'ask whether the arcade\'s agent is subscribed, and refuse the session if it is not'
+        Backend.ArcadeAPI.SessionRoute -> Backend.SavesAPI.SavesRoute 'check out save slot, take lock'
+        Backend.ArcadeAPI.SessionRoute -> Database.ArcadeDatabase.CommandQueue 'queue boot, network, mount, cache, configure, stream, apply, launch' {
+            navigateTo flowCommandLoop
+        }
+        Backend.ArcadeAPI.SessionRoute -> RedisPubSub 'publish nudge'
+        Host.ArcadeAgent <- RedisPubSub 'nudge'
+        Host.ArcadeAgent -> Backend.ArcadeAPI.ArcadeRoute 'claim boot, before its claim deadline'
+        Host.ArcadeAgent -> Host.Environment.Systemd 'boot, run on the machine itself: start the Gamer environment if it is not running and wait until it answers'
+        Host.ArcadeAgent -> Backend.ArcadeAPI.ArcadeRoute 'boot result, which releases mount'
+        Host.ArcadeAgent <- RedisPubSub 'nudge'
+        Host.ArcadeAgent -> Backend.ArcadeAPI.ArcadeRoute 'claim commands'
+        Backend.ArcadeAPI.ArcadeRoute -> Database.ArcadeDatabase.CommandQueue 'move released commands to claimed'
+        Host.ArcadeAgent -> Host.Environment.Systemd 'start each script from here on as a unit inside the environment'
+        Host.ArcadeAgent -> Host.Environment.Rclone 'mount: rclone mount of the session WebDAV, one per session'
+        Host.Environment.Rclone -> Backend.ArcadeAPI.WebDAVRoute 'PROPFIND session tree'
+        Backend.ArcadeAPI.WebDAVRoute -> Backend.LibraryAPI.LibraryRoute 'list game files'
+        Host.ArcadeAgent -> Host.Environment.Rclone 'cache: read emulator and game files fully'
+        Host.Environment.Rclone -> Backend.ArcadeAPI.WebDAVRoute 'GET file'
+        Backend.ArcadeAPI.WebDAVRoute -> Backend.LibraryAPI.LibraryRoute 'presigned URL for the game file'
+        Backend.LibraryAPI.LibraryRoute -> Backend.StorageAPI.FilesRoute 'presigned URL'
+        Backend.StorageAPI.FilesRoute -> Backend.CredentialsAPI 'provider credentials'
+        Host.Environment.Rclone <- Backend.ArcadeAPI.WebDAVRoute '302 to presigned URL'
+        Host.Environment.Rclone -> ObjectStorage 'GET with Range, bytes kept in the VFS cache'
+        Host.ArcadeAgent -> Host.Environment.Rclone 'configure: copy config files from /configs into the emulator config folder, where they are local'
+        Host.Environment.Rclone -> Backend.ArcadeAPI.WebDAVRoute 'GET under /configs'
+        Backend.ArcadeAPI.WebDAVRoute -> Backend.ArcadeAPI.ConfigurationsRoute 'read generated config files'
+        Host.ArcadeAgent -> Host.Environment.Punktfunk 'stream: prepare virtual display and input'
+        Host.ArcadeAgent -> Host.Environment.Punktfunk 'apply: set the controller mapping, the hotkeys and the replay buffer'
+        Host.ArcadeAgent -> Host.Environment.Emulator 'launch: start and wait for exit'
+        Host.Environment.Emulator -> Host.Environment.Rclone 'read games from the cache'
+        Host.Environment.Punktfunk -> Host.Environment.Emulator 'capture, input'
+        Host.ArcadeAgent -> Backend.ArcadeAPI.ArcadeRoute 'progress and result markers from each script'
+        user -> Host.Environment.Punktfunk 'stream'
+    }
+
+}

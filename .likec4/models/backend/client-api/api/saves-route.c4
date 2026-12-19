@@ -1,0 +1,10 @@
+model {
+    extend Backend.ClientAPI {
+        route SavesRoute {
+            title 'Saves Route'
+            description 'Serves the Save Selection step of the Session Builder: lists, creates and renames the save slots of the selected games. Forwards to the Saves API.'
+
+            -> Backend.SavesAPI.SavesRoute 'lists and manages save slots'
+        }
+    }
+}

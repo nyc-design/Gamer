@@ -137,7 +137,7 @@ class SessionConfigurations(BaseModel):
 
     Only the emulator configuration reaches the emulator, as config files. The other three are applied on the arcade, outside the emulator: the controller mapping and the hotkeys where input arrives on the host, and the appearance as a shader pass over the picture before it is encoded. So they work the same whichever client plays the stream: the web app's player, the Punktfunk client or Moonlight. The emulator's own controls are fixed by Gamer and the user cannot change them. That is why those three can change during play, and why every emulator gets the same options.
 
-    Each field is the ID of a configuration of that kind from the Configurations Route. In a request, None means the user's default configuration of that kind. On a stored session, None means the user had no default, so nothing of that kind is applied: the emulator keeps its own settings, input passes through unmapped, there are no hotkeys, or there is no shader pass.
+    Each field is the ID of a configuration of that kind from the Configurations Route. The Session Builder fills in all four, using the user's preferred configurations, which the Client API keeps. In a request, None means Gamer's own default configuration of that kind. On a stored session, None means Gamer had no default that fits, so nothing of that kind is applied: the emulator keeps its own settings, input passes through unmapped, there are no hotkeys, or there is no shader pass.
 
     Moving overlays, such as an FPS counter or an on-screen controller, are not here. They are tools.
     """
@@ -156,12 +156,12 @@ class StartSessionRequest(BaseModel):
     """What the Session Builder collected."""
 
     arcade_id: str
-    game_ids: list[str] = Field(
-        min_length=1
-    )  # Library API game IDs, on any platforms. With an emulator, the game launched is the first one whose platform the emulator runs. Without one, it is the first PC game
-    emulator_id: str | None = (
-        None  # None: the session plays a PC game, and the server chooses the runner from that game's source
-    )
+    # The Library API ID of the game the session starts with. A PC game is started by the runner that fits its source, and `emulator_id` is then ignored. Any other game is started in the emulator that `emulator_id` names.
+    launch_game_id: str
+    # More games of the user, on any platforms, that the session's tree also serves, so the user can load them from the emulator during play.
+    other_game_ids: list[str] = []
+    # Required when the launch game is not a PC game. The emulator must run the launch game's platform.
+    emulator_id: str | None = None
     emulator_version: str | None = (
         None  # None: the emulator's default_version, which is its latest release
     )

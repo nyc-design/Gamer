@@ -1,9 +1,9 @@
 model {
-    extend gamerBackend {
+    extend Backend {
         api LibraryAPI {
-            title 'Gamer Library API'
-            technology 'Python'
-            description ''
+            title 'Library API'
+            technology 'Python, FastAPI'
+            description 'The games each user has in their library, and the files registered for each game.'
         }
     }
 }

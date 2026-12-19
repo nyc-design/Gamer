@@ -27,16 +27,16 @@ services
     credentials_api
     saves_api
       saves-route
-    runtime_api
+    arcade_api
       client-route
-      runtime-route
-    RomM_api
-  runtime
+      arcade-route
+    romm_api
+  arcade
   frontend
     game-details-page
     library-page
     session-page
-    runtimes-management-page
+    arcades-management-page
     save-management-page
     game-search-page
     tools-page
