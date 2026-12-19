@@ -1,24 +1,28 @@
-"""Save slots, immutable versions and the session checkout that owns working files."""
+"""Saves Route: save slots, the checkout a session holds on a slot, and save versions.
 
-from typing import Annotated
+A client creates a slot once with `create_save_slot`. To play, it finds the slot with `list_save_slots`, takes it with `check_out_save_slot`, sends each new save with `add_save_version` and gives the slot back with `release_save_slot`. To download one save, it finds the version with `list_save_slots` and `list_save_versions` and fetches it with `export_save_version`.
 
-from fastapi import APIRouter, HTTPException, Query
+No route deletes a version. Making another version current with `update_save_slot` leaves the old one in the history, and pruning later deletes the files of old versions and keeps their records. Only `delete_save_slot` removes version records.
+"""
+
+from typing import Annotated, Any
+
+from fastapi import APIRouter, HTTPException, Query, Request, Response
+from gamer_shared.clients import NO_GENERATED_CLIENT
 from gamer_shared.contracts.saves_contracts import (
+    SAVE_CHECKOUT_EXPIRES_AT_HEADER,
+    SAVE_VERSION_ID_HEADER,
+    SIGIL_MEDIA_TYPE,
+    AddSaveVersionRequest,
     CheckOutSaveSlotRequest,
-    CreateFromWorkingFilesRequest,
     CreateSaveSlotRequest,
-    Download,
-    ExportSaveRequest,
-    FinalizeSaveSlotRequest,
-    ImportSaveRequest,
+    ExportSaveVersionRequest,
     ListSaveSlotsRequest,
     ListSaveVersionsRequest,
-    RecordWorkingFileRequest,
-    SaveCheckout,
     SaveSlotSummary,
     SaveVersionSummary,
+    ToggleSaveVersionPinRequest,
     UpdateSaveSlotRequest,
-    UpdateSaveVersionRequest,
 )
 from gamer_shared.pagination import Page
 
@@ -30,157 +34,157 @@ router = APIRouter(
     responses={501: {"description": "Not implemented"}},
 )
 
+# The client generator writes JSON calls only, so a route that takes or answers with a Sigil binary has no method on `SavesClient` yet.
+SIGIL_BODY: dict[str, Any] = {
+    "content": {SIGIL_MEDIA_TYPE: {"schema": {"type": "string", "format": "binary"}}}
+}
+TAKES_SIGIL_BINARY = NO_GENERATED_CLIENT | {
+    "requestBody": SIGIL_BODY | {"required": True}
+}
+MAY_TAKE_SIGIL_BINARY = NO_GENERATED_CLIENT | {"requestBody": SIGIL_BODY}
+SIGIL_RESPONSE: dict[str, Any] = SIGIL_BODY | {
+    "description": "The version's Sigil binary",
+    "headers": {SAVE_VERSION_ID_HEADER: {"schema": {"type": "string"}}},
+}
+CHECKOUT_HEADERS: dict[str, Any] = {
+    SAVE_VERSION_ID_HEADER: {"schema": {"type": "string"}},
+    SAVE_CHECKOUT_EXPIRES_AT_HEADER: {
+        "schema": {"type": "string", "format": "date-time"}
+    },
+}
+
+
+# --- save slots ---
+
+
+# STUB: create_save_slot
+@router.post("/slots", status_code=201, openapi_extra=MAY_TAKE_SIGIL_BINARY)
+async def create_save_slot(
+    query: Annotated[CreateSaveSlotRequest, Query()],
+    request: Request,
+    user_id: WriteUserId,
+) -> SaveSlotSummary:
+    """Creates a slot for `user_id` and returns it with its first version. `query` names the game, the slot's name and kind, and optionally the version of another slot to start from. `request` carries the Sigil binary to start from as its body, or an empty body. With neither a source version nor a binary, the first version is empty."""
+    raise HTTPException(status_code=501, detail="Not implemented")
+
 
 # STUB: list_save_slots
-@router.get("")
+@router.get("/slots")
 async def list_save_slots(
     query: Annotated[ListSaveSlotsRequest, Query()],
     user_id: ReadUserId,
 ) -> Page[SaveSlotSummary]:
-    """Lists slots owned by `user_id`. Optional `game_id` and `emulator` narrow the selection. Skip `offset` slots and return up to `limit`."""
-    raise HTTPException(status_code=501, detail="Not implemented")
-
-
-# STUB: create_save_slot
-@router.post("", status_code=201)
-async def create_save_slot(
-    user_id: WriteUserId, body: CreateSaveSlotRequest
-) -> SaveSlotSummary:
-    """Creates an empty slot for `user_id` using the name, kind and game or emulator in `body`."""
+    """Lists the slots that `user_id` has for the game named in `query`, each with its current version. `query` also carries `limit` and `offset`."""
     raise HTTPException(status_code=501, detail="Not implemented")
 
 
 # STUB: get_save_slot
-@router.get("/{save_slot_id}")
+@router.get("/slots/{save_slot_id}")
 async def get_save_slot(save_slot_id: str, user_id: ReadUserId) -> SaveSlotSummary:
-    """Returns the slot identified by `save_slot_id` for its owner `user_id`."""
+    """Returns the slot `save_slot_id` of `user_id` with its current version."""
     raise HTTPException(status_code=501, detail="Not implemented")
 
 
 # STUB: update_save_slot
-@router.patch("/{save_slot_id}")
+@router.patch("/slots/{save_slot_id}")
 async def update_save_slot(
-    user_id: WriteUserId, save_slot_id: str, body: UpdateSaveSlotRequest
+    save_slot_id: str, body: UpdateSaveSlotRequest, user_id: WriteUserId
 ) -> SaveSlotSummary:
-    """Changes only the metadata fields supplied in `body` on `save_slot_id` owned by `user_id`."""
+    """Changes the slot `save_slot_id` of `user_id` and returns it. `body` names another live version of the slot to make current, or a new name, favourite mark or tags. Making another version current is refused while the slot is checked out."""
     raise HTTPException(status_code=501, detail="Not implemented")
 
 
 # STUB: delete_save_slot
-@router.delete("/{save_slot_id}", status_code=204)
-async def delete_save_slot(user_id: WriteUserId, save_slot_id: str) -> None:
-    """Deletes the slot identified by `save_slot_id` for its owner `user_id`."""
+@router.delete("/slots/{save_slot_id}", status_code=204)
+async def delete_save_slot(save_slot_id: str, user_id: WriteUserId) -> None:
+    """Deletes the slot `save_slot_id` of `user_id`, together with every version of the slot, pinned or not, and the files of those versions. Refused while the slot is checked out."""
     raise HTTPException(status_code=501, detail="Not implemented")
 
 
-# STUB: list_save_versions
-@router.get("/{save_slot_id}/versions")
-async def list_save_versions(
-    save_slot_id: str,
-    query: Annotated[ListSaveVersionsRequest, Query()],
-    user_id: ReadUserId,
-) -> Page[SaveVersionSummary]:
-    """Lists the history of `save_slot_id` for `user_id`. Skip `offset` versions and return up to `limit`."""
-    raise HTTPException(status_code=501, detail="Not implemented")
-
-
-# STUB: get_save_version
-@router.get("/{save_slot_id}/versions/{version_id}")
-async def get_save_version(
-    save_slot_id: str, version_id: str, user_id: ReadUserId
-) -> SaveVersionSummary:
-    """Returns metadata for `version_id` in `save_slot_id` owned by `user_id`."""
-    raise HTTPException(status_code=501, detail="Not implemented")
-
-
-# STUB: update_save_version
-@router.patch("/{save_slot_id}/versions/{version_id}")
-async def update_save_version(
-    save_slot_id: str,
-    version_id: str,
-    body: UpdateSaveVersionRequest,
-    user_id: WriteUserId,
-) -> SaveVersionSummary:
-    """Pins or unpins `version_id` in `save_slot_id` for `user_id` using `body`. Deleted versions cannot be pinned."""
-    raise HTTPException(status_code=501, detail="Not implemented")
-
-
-# STUB: restore_save_version
-@router.post("/{save_slot_id}/versions/{version_id}/restore", status_code=201)
-async def restore_save_version(
-    user_id: WriteUserId, save_slot_id: str, version_id: str
-) -> SaveVersionSummary:
-    """Restores the files and clock of live `version_id` into a new checkpoint in `save_slot_id` owned by `user_id`."""
-    raise HTTPException(status_code=501, detail="Not implemented")
-
-
-# STUB: delete_save_version
-@router.delete("/{save_slot_id}/versions/{version_id}", status_code=204)
-async def delete_save_version(
-    user_id: WriteUserId, save_slot_id: str, version_id: str
-) -> None:
-    """Marks an unpinned, non-current `version_id` deleted in `save_slot_id` owned by `user_id`. Keeps its history record."""
-    raise HTTPException(status_code=501, detail="Not implemented")
-
-
-# STUB: import_save
-@router.post("/{save_slot_id}/import", status_code=201)
-async def import_save(
-    user_id: WriteUserId, save_slot_id: str, body: ImportSaveRequest
-) -> SaveVersionSummary:
-    """Imports the stored file named in `body` as a version of `save_slot_id` for `user_id`."""
-    raise HTTPException(status_code=501, detail="Not implemented")
-
-
-# STUB: export_save
-@router.get("/{save_slot_id}/export")
-async def export_save(
-    save_slot_id: str, query: Annotated[ExportSaveRequest, Query()], user_id: ReadUserId
-) -> Download:
-    """Returns a temporary download for `user_id` and `save_slot_id`. Omit `version_id` for the current version."""
-    raise HTTPException(status_code=501, detail="Not implemented")
+# --- checkouts ---
 
 
 # STUB: check_out_save_slot
-@router.post("/{save_slot_id}/checkout")
+@router.post(
+    "/slots/{save_slot_id}/checkout",
+    response_class=Response,
+    responses={
+        200: SIGIL_RESPONSE | {"headers": CHECKOUT_HEADERS},
+        204: {
+            "description": "The current version has no file yet",
+            "headers": CHECKOUT_HEADERS,
+        },
+    },
+    openapi_extra=NO_GENERATED_CLIENT,
+)
 async def check_out_save_slot(
-    user_id: WriteUserId, save_slot_id: str, body: CheckOutSaveSlotRequest
-) -> SaveCheckout:
-    """Locks `save_slot_id` for the session and arcade in `body` on behalf of `user_id`. Returns the base version and native file paths."""
+    save_slot_id: str, body: CheckOutSaveSlotRequest, user_id: WriteUserId
+) -> Response:
+    """Locks the slot `save_slot_id` of `user_id` for the session and arcade named in `body`, and answers with the Sigil binary of the slot's current version. The response headers name that version and the end of the checkout's lease. Refused with 409 while another session holds the slot."""
     raise HTTPException(status_code=501, detail="Not implemented")
 
 
-# STUB: finalize_save_slot
-@router.post("/{save_slot_id}/finalize")
-async def finalize_save_slot(
-    user_id: WriteUserId, save_slot_id: str, body: FinalizeSaveSlotRequest
+# STUB: add_save_version
+@router.post(
+    "/slots/{save_slot_id}/versions", status_code=201, openapi_extra=TAKES_SIGIL_BINARY
+)
+async def add_save_version(
+    save_slot_id: str,
+    query: Annotated[AddSaveVersionRequest, Query()],
+    request: Request,
+    user_id: WriteUserId,
 ) -> SaveVersionSummary:
-    """Finalizes flushed files for `save_slot_id` owned by `user_id` using the session and base version in `body`."""
+    """Adds a version to the slot `save_slot_id` of `user_id` and returns it. `query` names the session, which must hold the slot's checkout, says whether the new version becomes the current version, and describes what wrote the save. `request` carries the Sigil binary as its body. Adding a version prunes the slot's old versions."""
     raise HTTPException(status_code=501, detail="Not implemented")
 
 
 # STUB: release_save_slot
-@router.delete("/{save_slot_id}/checkout/{session_id}", status_code=204)
+@router.delete("/slots/{save_slot_id}/checkout/{session_id}", status_code=204)
 async def release_save_slot(
-    user_id: WriteUserId, save_slot_id: str, session_id: str
+    save_slot_id: str, session_id: str, user_id: WriteUserId
 ) -> None:
-    """Releases `save_slot_id` for `user_id` without finalizing only if `session_id` holds the checkout."""
+    """Releases the checkout of the slot `save_slot_id` of `user_id`. Changes nothing when `session_id` does not hold the checkout."""
     raise HTTPException(status_code=501, detail="Not implemented")
 
 
-# STUB: record_working_file
-@router.put("/{save_slot_id}/working-files", status_code=204)
-async def record_working_file(
-    user_id: WriteUserId, save_slot_id: str, body: RecordWorkingFileRequest
-) -> None:
-    """Records a WebDAV write or deletion from `body` for the checkout of `save_slot_id` owned by `user_id`."""
+# --- save versions ---
+
+
+# STUB: list_save_versions
+@router.get("/versions")
+async def list_save_versions(
+    query: Annotated[ListSaveVersionsRequest, Query()],
+    user_id: ReadUserId,
+) -> Page[SaveVersionSummary]:
+    """Lists versions of `user_id`, newest first, including the ones whose files pruning deleted. `query` names either one slot or one game, whose slots are then all listed, and carries `limit` and `offset`."""
     raise HTTPException(status_code=501, detail="Not implemented")
 
 
-# STUB: create_save_slot_from_working_files
-@router.post("/{save_slot_id}/from-working-files", status_code=201)
-async def create_save_slot_from_working_files(
-    user_id: WriteUserId, save_slot_id: str, body: CreateFromWorkingFilesRequest
-) -> SaveSlotSummary:
-    """Creates a separate slot for `user_id` from the paths in `body` without ending the checkout of `save_slot_id`."""
+# STUB: get_save_version
+@router.get("/versions/{version_id}")
+async def get_save_version(version_id: str, user_id: ReadUserId) -> SaveVersionSummary:
+    """Returns the details of the version `version_id`, which must be in a slot of `user_id`."""
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+# STUB: toggle_save_version_pin
+@router.put("/versions/{version_id}/pin")
+async def toggle_save_version_pin(
+    version_id: str, body: ToggleSaveVersionPinRequest, user_id: WriteUserId
+) -> SaveVersionSummary:
+    """Pins or unpins the version `version_id`, which must be in a slot of `user_id`, and returns it. `body` says which. Pruning never deletes the file of a pinned version. A version whose file is already deleted cannot be pinned."""
+    raise HTTPException(status_code=501, detail="Not implemented")
+
+
+# STUB: export_save_version
+@router.get(
+    "/export",
+    response_class=Response,
+    responses={200: SIGIL_RESPONSE},
+    openapi_extra=NO_GENERATED_CLIENT,
+)
+async def export_save_version(
+    query: Annotated[ExportSaveVersionRequest, Query()], user_id: ReadUserId
+) -> Response:
+    """Answers with the Sigil binary of one version of `user_id`, without a checkout. `query` names either the version, or a slot, whose current version is then sent. Answers 404 when the version has no file, because the slot is empty or pruning deleted the file."""
     raise HTTPException(status_code=501, detail="Not implemented")

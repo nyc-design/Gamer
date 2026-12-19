@@ -1,23 +1,18 @@
 model {
     extend gamerBackend.SavesAPI {
         route SavesRoute 'Saves Route' {
-            endpoint list_save_slots 'Saves: GET /api/saves'
-            endpoint create_save_slot 'Saves: POST /api/saves'
-            endpoint get_save_slot 'Saves: GET /api/saves/{save_slot_id}'
-            endpoint update_save_slot 'Saves: PATCH /api/saves/{save_slot_id}'
-            endpoint delete_save_slot 'Saves: DELETE /api/saves/{save_slot_id}'
-            endpoint list_save_versions 'Saves: GET /api/saves/{save_slot_id}/versions'
-            endpoint get_save_version 'Saves: GET /api/saves/{save_slot_id}/versions/{version_id}'
-            endpoint restore_save_version 'Saves: POST /api/saves/{save_slot_id}/versions/{version_id}/restore'
-            endpoint update_save_version 'Saves: PATCH /api/saves/{save_slot_id}/versions/{version_id}'
-            endpoint delete_save_version 'Saves: DELETE /api/saves/{save_slot_id}/versions/{version_id}'
-            endpoint import_save 'Saves: POST /api/saves/{save_slot_id}/import'
-            endpoint export_save 'Saves: GET /api/saves/{save_slot_id}/export'
-            endpoint check_out_save_slot 'Saves: POST /api/saves/{save_slot_id}/checkout'
-            endpoint finalize_save_slot 'Saves: POST /api/saves/{save_slot_id}/finalize'
-            endpoint release_save_slot 'Saves: DELETE /api/saves/{save_slot_id}/checkout/{session_id}'
-            endpoint record_working_file 'Saves: PUT /api/saves/{save_slot_id}/working-files'
-            endpoint create_save_slot_from_working_files 'Saves: POST /api/saves/{save_slot_id}/from-working-files'
+            endpoint create_save_slot 'Saves: POST /api/saves/slots'
+            endpoint list_save_slots 'Saves: GET /api/saves/slots'
+            endpoint get_save_slot 'Saves: GET /api/saves/slots/{save_slot_id}'
+            endpoint update_save_slot 'Saves: PATCH /api/saves/slots/{save_slot_id}'
+            endpoint delete_save_slot 'Saves: DELETE /api/saves/slots/{save_slot_id}'
+            endpoint check_out_save_slot 'Saves: POST /api/saves/slots/{save_slot_id}/checkout'
+            endpoint add_save_version 'Saves: POST /api/saves/slots/{save_slot_id}/versions'
+            endpoint release_save_slot 'Saves: DELETE /api/saves/slots/{save_slot_id}/checkout/{session_id}'
+            endpoint list_save_versions 'Saves: GET /api/saves/versions'
+            endpoint get_save_version 'Saves: GET /api/saves/versions/{version_id}'
+            endpoint toggle_save_version_pin 'Saves: PUT /api/saves/versions/{version_id}/pin'
+            endpoint export_save_version 'Saves: GET /api/saves/export'
         }
     }
 }

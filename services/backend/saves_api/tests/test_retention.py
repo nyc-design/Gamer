@@ -1,9 +1,11 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from gamer_shared.contracts.saves_contracts import (
     CreateSaveSlotRequest,
-    UpdateSaveVersionRequest,
+    ExportSaveVersionRequest,
+    ListSaveVersionsRequest,
+    ToggleSaveVersionPinRequest,
 )
 from pydantic import ValidationError
 
@@ -12,6 +14,7 @@ from app.models.database_models import FakeTime, SaveSlot, SaveUnit, SaveVersion
 from app.services.versions.retention import plan_retention
 
 NOW = datetime(2026, 12, 18, tzinfo=UTC)
+LATER = NOW + timedelta(hours=1)
 
 
 def slot(current: str) -> SaveSlot:
@@ -20,7 +23,6 @@ def slot(current: str) -> SaveSlot:
         created_at=NOW,
         updated_at=NOW,
         user_id="owner",
-        scope="game",
         kind="save",
         name="Trainer",
         game_key="game",
@@ -64,13 +66,11 @@ def test_count_limit_keeps_parents_and_does_not_delete_shared_files():
     initial = checkpoint("initial", None)
     first = checkpoint("first", "initial", "shared")
     second = checkpoint("second", "first", "obsolete")
-    restored = checkpoint("restore", "second", "shared").model_copy(
-        update={"source": "restore"}
+    copied = checkpoint("copied", "second", "shared").model_copy(
+        update={"source": "copy"}
     )
     limits = Settings(SAVE_MIN_VERSIONS=1, SAVE_MAX_VERSIONS=1)
-    plan = plan_retention(
-        slot("restore"), [second, first, initial, restored], limits, NOW
-    )
+    plan = plan_retention(slot("copied"), [second, first, initial, copied], limits, NOW)
     assert [version.id for version in plan.deleted_versions] == [
         "initial",
         "first",
@@ -78,12 +78,24 @@ def test_count_limit_keeps_parents_and_does_not_delete_shared_files():
     ]
     assert all(version.deleted_at == NOW for version in plan.deleted_versions)
     assert plan.deleted_versions[-1].parent_version_id == "first"
-    assert restored.parent_version_id == "second"
+    assert copied.parent_version_id == "second"
     assert plan.storage_candidates == {"obsolete"}
     assert first.deleted_at is None
     assert not plan_retention(
-        slot("restore"), [*plan.deleted_versions, restored], limits, NOW
+        slot("copied"), [*plan.deleted_versions, copied], limits, NOW
     ).deleted_versions
+
+
+def test_branched_history_keeps_the_older_current_version():
+    # The user made "first" current again, then a session added "branch" beside "second".
+    initial = checkpoint("initial", None)
+    first = checkpoint("first", "initial", "a")
+    second = checkpoint("second", "first", "b")
+    branch = checkpoint("branch", "first", "c").model_copy(update={"created_at": LATER})
+    limits = Settings(SAVE_MIN_VERSIONS=1, SAVE_MAX_VERSIONS=1)
+    plan = plan_retention(slot("first"), [initial, first, second, branch], limits, NOW)
+    assert [version.id for version in plan.deleted_versions] == ["initial", "second"]
+    assert plan.storage_candidates == {"b"}
 
 
 def test_storage_counts_distinct_files_and_respects_pins_and_minimum():
@@ -111,6 +123,9 @@ def test_retention_rejects_broken_history_and_limits():
         plan_retention(
             slot("one"), [checkpoint("one", "missing", "a")], Settings(), NOW
         )
+    deleted = checkpoint("one", None).model_copy(update={"deleted_at": NOW})
+    with pytest.raises(ValueError, match="missing or deleted"):
+        plan_retention(slot("one"), [deleted], Settings(), NOW)
 
 
 def test_version_owns_clock_and_slot_owns_playtime():
@@ -123,8 +138,21 @@ def test_version_owns_clock_and_slot_owns_playtime():
     with pytest.raises(ValidationError):
         SaveVersion.model_validate({**initial.model_dump(), "content_digest": "digest"})
     with pytest.raises(ValidationError):
-        UpdateSaveVersionRequest.model_validate({"is_pinned": True, "fake_time": None})
+        ToggleSaveVersionPinRequest.model_validate({"is_pinned": "yes"})
     with pytest.raises(ValidationError):
-        CreateSaveSlotRequest(
-            name="State", kind="state", target={"scope": "game", "game_id": "game"}
-        )
+        CreateSaveSlotRequest(game_id="game", name="State", kind="state")
+    with pytest.raises(ValidationError):
+        SaveSlot.model_validate({**slot("initial").model_dump(), "game_key": ""})
+
+
+def test_version_requests_name_exactly_one_selector():
+    assert ListSaveVersionsRequest(game_id="game").save_slot_id is None
+    assert ExportSaveVersionRequest(save_slot_id="slot").version_id is None
+    for model, both in (
+        (ListSaveVersionsRequest, {"save_slot_id": "slot", "game_id": "game"}),
+        (ExportSaveVersionRequest, {"save_slot_id": "slot", "version_id": "version"}),
+    ):
+        with pytest.raises(ValidationError):
+            model.model_validate({})
+        with pytest.raises(ValidationError):
+            model.model_validate(both)
