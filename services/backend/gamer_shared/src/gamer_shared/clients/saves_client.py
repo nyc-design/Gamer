@@ -57,7 +57,7 @@ class SavesClient:
 
 
     async def update_save_slot(self, save_slot_id: str, body: UpdateSaveSlotRequest, *, on_behalf_of: str | None = None, idempotency_key: str | None = None) -> SaveSlotSummary:
-        """``PATCH /api/saves/slots/{save_slot_id}``: Changes the slot `save_slot_id` of `user_id` and returns it. `body` names another live version of the slot to make current, or a new name, favourite mark or tags. Every change is refused with 409 while a lease holds the slot."""
+        """``PATCH /api/saves/slots/{save_slot_id}``: Changes the slot `save_slot_id` of `user_id` and returns it. `body` names another live version of the slot to make current, branches to end, or a new name, favourite mark or tags. When the new current version does not descend from the version that was current, the version that was current joins the slot's `branch_version_ids`. Ending a branch removes its newest version from `branch_version_ids` and keeps every version in the history. Every change is refused with 409 while a lease holds the slot."""
 
         response = await self.transport.patch(Service.SAVES_API, f"/api/saves/slots/{save_slot_id}", json=TypeAdapter(UpdateSaveSlotRequest).dump_python(body, mode="json", exclude_unset=True), on_behalf_of=on_behalf_of, idempotency_key=idempotency_key)
 
