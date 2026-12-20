@@ -2,14 +2,16 @@
 
 A save travels as a Sigil binary: the body of the request or of the response, with the media type `SIGIL_MEDIA_TYPE`. A route that takes one takes its other values as query parameters. A route that answers with one names the version in the `SAVE_VERSION_ID_HEADER` response header.
 
+A client changes a slot under a lease. `check_out_save_slot` answers with the current version and names a new lease in the `SAVE_LEASE_ID_HEADER` response header. No other client can check the slot out or change it until the lease is released or ends, six hours later by default. The client sends each new save to `add_save_version` with the lease's ID. The new version becomes current when the slot's current version is still the one the lease started from, even after the lease has ended. Otherwise another client changed the slot in the meantime, so the new version becomes a branch, listed in the slot's `branch_version_ids`, and the user decides with `update_save_slot` whether the branch becomes current.
+
 POST   /saves/slots                                       SaveSlotSummary (optional Sigil binary)
 GET    /saves/slots                                       Page[SaveSlotSummary]
 GET    /saves/slots/{save_slot_id}                        SaveSlotSummary
 PATCH  /saves/slots/{save_slot_id}                        SaveSlotSummary
 DELETE /saves/slots/{save_slot_id}                        204
 POST   /saves/slots/{save_slot_id}/checkout               Sigil binary, or 204 for a slot with no file yet
-POST   /saves/slots/{save_slot_id}/versions               SaveVersionSummary (takes a Sigil binary)
-DELETE /saves/slots/{save_slot_id}/checkout/{session_id}  204
+POST   /saves/slots/{save_slot_id}/versions               AddedSaveVersion (takes a Sigil binary)
+DELETE /saves/slots/{save_slot_id}/checkout/{lease_id}    204
 GET    /saves/versions                                    Page[SaveVersionSummary]
 GET    /saves/versions/{version_id}                       SaveVersionSummary
 PUT    /saves/versions/{version_id}/pin                   SaveVersionSummary
@@ -44,15 +46,17 @@ CaptureKind = Literal["screenshot", "video"]
 # "initial": the empty first version of a slot that was created without a save.
 # "upload": the Sigil binary sent when the slot was created.
 # "copy": the first version of a slot that was created from a version of another slot.
-# "session": added by the session that held the slot's checkout.
+# "session": added under a lease by the client that checked the slot out.
 # "clock_change": the user changed the in-game clock. No route creates this one yet.
 SaveVersionSource = Literal["initial", "upload", "copy", "session", "clock_change"]
 
 SIGIL_MEDIA_TYPE = "application/octet-stream"
 # The response header that names the version whose Sigil binary is the response body.
 SAVE_VERSION_ID_HEADER = "X-Save-Version-Id"
+# The response header of a checkout that names the lease the Saves API created for it.
+SAVE_LEASE_ID_HEADER = "X-Save-Lease-Id"
 # The response header of a checkout that says when its lease ends, as an ISO 8601 time.
-SAVE_CHECKOUT_EXPIRES_AT_HEADER = "X-Save-Checkout-Expires-At"
+SAVE_LEASE_EXPIRES_AT_HEADER = "X-Save-Lease-Expires-At"
 
 
 class Request(BaseModel):
@@ -102,27 +106,27 @@ class ListSaveSlotsRequest(ListRequest):
 class UpdateSaveSlotRequest(Request):
     """Only the fields that are sent change."""
 
-    # Makes another live version of this slot the current version. The version that was current stays in the history, where pruning treats it as any other version.
+    # Makes another live version of this slot the current version, for example a branch from `branch_version_ids`, which then leaves that list. The version that was current stays in the history, where pruning treats it as any other version.
     current_version_id: Name | None = None
     name: Name | None = None
     is_favorite: bool | None = None
     tags: list[Name] | None = None
 
 
-# --- checkouts ---
+# --- leases ---
 
 
 class CheckOutSaveSlotRequest(Request):
-    session_id: Name
-    arcade_id: Name
+    # The play session that checks the slot out, recorded on the versions it adds. None for a client that is not a session.
+    session_id: Name | None = None
 
 
 class AddSaveVersionRequest(Request):
     """The query parameters of `add_save_version`. The Sigil binary is the request body."""
 
-    # The session that holds the slot's checkout.
-    session_id: Name
-    # True makes the new version the slot's current version. False only adds it to the history.
+    # The lease that `check_out_save_slot` named. The lease may have ended.
+    lease_id: Name
+    # True makes the new version current when the slot's current version is still the one the lease started from. False always adds the new version as a branch.
     promote: bool = True
     # What wrote the save.
     emulator: Name | None = None
@@ -193,6 +197,14 @@ class SaveVersionSummary(BaseModel):
     deleted_at: datetime | None = None
 
 
+class AddedSaveVersion(BaseModel):
+    """The answer of `add_save_version`."""
+
+    version: SaveVersionSummary
+    # True when the new version is now the slot's current version. False when it became a branch, because another client changed the slot after the lease ended, or because the request said `promote=false`.
+    became_current: bool
+
+
 class SaveSlotSummary(BaseModel):
     slot_id: str
     game_id: str
@@ -200,6 +212,9 @@ class SaveSlotSummary(BaseModel):
     kind: SaveKind
     required_emulator: str | None = None
     current_version: SaveVersionSummary
+    # Versions that were added without becoming current, oldest first. A version leaves the list when the user makes it current or pruning deletes its file.
+    branch_version_ids: list[str]
+    # True while a lease holds the slot, so the slot cannot be checked out or changed.
     checked_out: bool
     is_favorite: bool
     tags: list[str]

@@ -1,6 +1,8 @@
-"""Saves Route: save slots, the checkout a session holds on a slot, and save versions.
+"""Saves Route: save slots, the lease a client holds on a slot, and save versions.
 
-A client creates a slot once with `create_save_slot`. To play, it finds the slot with `list_save_slots`, takes it with `check_out_save_slot`, sends each new save with `add_save_version` and gives the slot back with `release_save_slot`. To download one save, it finds the version with `list_save_slots` and `list_save_versions` and fetches it with `export_save_version`.
+A client creates a slot once with `create_save_slot`. To play, it finds the slot with `list_save_slots`, takes it with `check_out_save_slot`, sends each new save with `add_save_version` and gives the slot back with `release_save_slot`.
+
+`check_out_save_slot` creates a lease, which lasts `SAVE_LEASE_SECONDS` (six hours by default) or until `release_save_slot`. While the lease lasts, no other client can check the slot out or change it. `add_save_version` accepts the lease's ID even after the lease has ended. The new version becomes current when the slot's current version is still the one the lease started from. Otherwise another client changed the slot in the meantime, and the new version becomes a branch that the user can make current with `update_save_slot`. To download one save, it finds the version with `list_save_slots` and `list_save_versions` and fetches it with `export_save_version`.
 
 No route deletes a version. Making another version current with `update_save_slot` leaves the old one in the history, and pruning later deletes the files of old versions and keeps their records. Only `delete_save_slot` removes version records.
 """
@@ -8,11 +10,12 @@ No route deletes a version. Making another version current with `update_save_slo
 from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
-from gamer_shared.clients import NO_GENERATED_CLIENT
 from gamer_shared.contracts.saves_contracts import (
-    SAVE_CHECKOUT_EXPIRES_AT_HEADER,
+    SAVE_LEASE_EXPIRES_AT_HEADER,
+    SAVE_LEASE_ID_HEADER,
     SAVE_VERSION_ID_HEADER,
     SIGIL_MEDIA_TYPE,
+    AddedSaveVersion,
     AddSaveVersionRequest,
     CheckOutSaveSlotRequest,
     CreateSaveSlotRequest,
@@ -34,23 +37,20 @@ router = APIRouter(
     responses={501: {"description": "Not implemented"}},
 )
 
-# The client generator writes JSON calls only, so a route that takes or answers with a Sigil binary has no method on `SavesClient` yet.
+# How a route declares a Sigil binary, so that the method on `SavesClient` sends or yields raw bytes.
 SIGIL_BODY: dict[str, Any] = {
     "content": {SIGIL_MEDIA_TYPE: {"schema": {"type": "string", "format": "binary"}}}
 }
-TAKES_SIGIL_BINARY = NO_GENERATED_CLIENT | {
-    "requestBody": SIGIL_BODY | {"required": True}
-}
-MAY_TAKE_SIGIL_BINARY = NO_GENERATED_CLIENT | {"requestBody": SIGIL_BODY}
+TAKES_SIGIL_BINARY: dict[str, Any] = {"requestBody": SIGIL_BODY | {"required": True}}
+MAY_TAKE_SIGIL_BINARY: dict[str, Any] = {"requestBody": SIGIL_BODY}
 SIGIL_RESPONSE: dict[str, Any] = SIGIL_BODY | {
     "description": "The version's Sigil binary",
     "headers": {SAVE_VERSION_ID_HEADER: {"schema": {"type": "string"}}},
 }
 CHECKOUT_HEADERS: dict[str, Any] = {
     SAVE_VERSION_ID_HEADER: {"schema": {"type": "string"}},
-    SAVE_CHECKOUT_EXPIRES_AT_HEADER: {
-        "schema": {"type": "string", "format": "date-time"}
-    },
+    SAVE_LEASE_ID_HEADER: {"schema": {"type": "string"}},
+    SAVE_LEASE_EXPIRES_AT_HEADER: {"schema": {"type": "string", "format": "date-time"}},
 }
 
 
@@ -90,18 +90,18 @@ async def get_save_slot(save_slot_id: str, user_id: ReadUserId) -> SaveSlotSumma
 async def update_save_slot(
     save_slot_id: str, body: UpdateSaveSlotRequest, user_id: WriteUserId
 ) -> SaveSlotSummary:
-    """Changes the slot `save_slot_id` of `user_id` and returns it. `body` names another live version of the slot to make current, or a new name, favourite mark or tags. Making another version current is refused while the slot is checked out."""
+    """Changes the slot `save_slot_id` of `user_id` and returns it. `body` names another live version of the slot to make current, or a new name, favourite mark or tags. Every change is refused with 409 while a lease holds the slot."""
     raise HTTPException(status_code=501, detail="Not implemented")
 
 
 # STUB: delete_save_slot
 @router.delete("/slots/{save_slot_id}", status_code=204)
 async def delete_save_slot(save_slot_id: str, user_id: WriteUserId) -> None:
-    """Deletes the slot `save_slot_id` of `user_id`, together with every version of the slot, pinned or not, and the files of those versions. Refused while the slot is checked out."""
+    """Deletes the slot `save_slot_id` of `user_id`, together with every version of the slot, pinned or not, and the files of those versions. Refused with 409 while a lease holds the slot."""
     raise HTTPException(status_code=501, detail="Not implemented")
 
 
-# --- checkouts ---
+# --- leases ---
 
 
 # STUB: check_out_save_slot
@@ -115,12 +115,11 @@ async def delete_save_slot(save_slot_id: str, user_id: WriteUserId) -> None:
             "headers": CHECKOUT_HEADERS,
         },
     },
-    openapi_extra=NO_GENERATED_CLIENT,
 )
 async def check_out_save_slot(
     save_slot_id: str, body: CheckOutSaveSlotRequest, user_id: WriteUserId
 ) -> Response:
-    """Locks the slot `save_slot_id` of `user_id` for the session and arcade named in `body`, and answers with the Sigil binary of the slot's current version. The response headers name that version and the end of the checkout's lease. Refused with 409 while another session holds the slot."""
+    """Creates a lease on the slot `save_slot_id` of `user_id` and answers with the Sigil binary of the slot's current version. The response headers name the new lease, the end of the lease and the current version, which is the version the lease starts from. `body` can name the play session that checks the slot out. Refused with 409 while another lease holds the slot."""
     raise HTTPException(status_code=501, detail="Not implemented")
 
 
@@ -133,17 +132,17 @@ async def add_save_version(
     query: Annotated[AddSaveVersionRequest, Query()],
     request: Request,
     user_id: WriteUserId,
-) -> SaveVersionSummary:
-    """Adds a version to the slot `save_slot_id` of `user_id` and returns it. `query` names the session, which must hold the slot's checkout, says whether the new version becomes the current version, and describes what wrote the save. `request` carries the Sigil binary as its body. Adding a version prunes the slot's old versions."""
+) -> AddedSaveVersion:
+    """Adds a version to the slot `save_slot_id` of `user_id`, and returns it and whether it became current. `query` names the lease that `check_out_save_slot` created, and describes what wrote the save. `request` carries the Sigil binary as its body. The new version becomes current when the slot's current version is still the one the lease started from, whether or not the lease has ended. Otherwise the new version joins the slot's `branch_version_ids`. Refused with 409 while a different lease holds the slot. Adding a version prunes the slot's old versions."""
     raise HTTPException(status_code=501, detail="Not implemented")
 
 
 # STUB: release_save_slot
-@router.delete("/slots/{save_slot_id}/checkout/{session_id}", status_code=204)
+@router.delete("/slots/{save_slot_id}/checkout/{lease_id}", status_code=204)
 async def release_save_slot(
-    save_slot_id: str, session_id: str, user_id: WriteUserId
+    save_slot_id: str, lease_id: str, user_id: WriteUserId
 ) -> None:
-    """Releases the checkout of the slot `save_slot_id` of `user_id`. Changes nothing when `session_id` does not hold the checkout."""
+    """Ends the lease `lease_id` on the slot `save_slot_id` of `user_id`, so the slot can be checked out and changed again. Changes nothing when the lease has already ended."""
     raise HTTPException(status_code=501, detail="Not implemented")
 
 
@@ -181,10 +180,9 @@ async def toggle_save_version_pin(
     "/export",
     response_class=Response,
     responses={200: SIGIL_RESPONSE},
-    openapi_extra=NO_GENERATED_CLIENT,
 )
 async def export_save_version(
     query: Annotated[ExportSaveVersionRequest, Query()], user_id: ReadUserId
 ) -> Response:
-    """Answers with the Sigil binary of one version of `user_id`, without a checkout. `query` names either the version, or a slot, whose current version is then sent. Answers 404 when the version has no file, because the slot is empty or pruning deleted the file."""
+    """Answers with the Sigil binary of one version of `user_id`, without a lease. `query` names either the version, or a slot, whose current version is then sent. Answers 404 when the version has no file, because the slot is empty or pruning deleted the file."""
     raise HTTPException(status_code=501, detail="Not implemented")

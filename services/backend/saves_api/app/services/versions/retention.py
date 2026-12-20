@@ -57,11 +57,12 @@ def plan_retention(
         reverse=True,
     )
 
-    # Protect the newest minimum history, the current version wherever it is in the history, and every pinned version.
+    # Protect the newest minimum history, every pinned version, the current version wherever it is in the history, and the branches the user has not decided about yet.
+    kept_ids = {current.id, *slot.branch_version_ids}
     eligible = [
         version
         for version in history[settings.save_min_versions :]
-        if version.id != current.id and not version.is_pinned
+        if version.id not in kept_ids and not version.is_pinned
     ]
 
     # Count each stored object once even when copies and clock edits reuse it.

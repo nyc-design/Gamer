@@ -15,6 +15,9 @@ class Settings(SharedSettings):
         default=1_000_000_000, ge=1, alias="SAVE_MAX_STORAGE_BYTES"
     )
 
+    # How long a checkout keeps other clients from checking the slot out or changing it.
+    save_lease_seconds: int = Field(default=21_600, ge=1, alias="SAVE_LEASE_SECONDS")
+
     @model_validator(mode="after")
     def check_version_limits(self) -> Self:
         """Reject a minimum history that exceeds the configured version limit."""

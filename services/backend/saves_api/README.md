@@ -1,6 +1,6 @@
 # Saves API
 
-`app/api/saves_route.py` declares 12 operations for the save slots of a game, the checkout a session holds on a slot, and save versions. `app/api/captures_route.py` declares six operations for screenshots and videos. A capture belongs to a save slot, and it is kept whether or not its session added a save version. The database models are in `app/models/database_models.py`.
+`app/api/saves_route.py` declares 12 operations for the save slots of a game, the lease a client holds on a slot, and save versions. `app/api/captures_route.py` declares six operations for screenshots and videos. A capture belongs to a save slot, and it is kept whether or not its session added a save version. The database models are in `app/models/database_models.py`.
 
 Both routers are stubs. Authorized, valid calls return HTTP 501 with `{"detail":"Not implemented"}`. No request reads or writes save storage.
 
@@ -21,9 +21,9 @@ Every save slot belongs to one game. A save travels as a Sigil binary, which is 
 | `get_save_slot` | `GET /slots/{save_slot_id}` | Returns one slot with its current version. |
 | `update_save_slot` | `PATCH /slots/{save_slot_id}` | Makes another version current, or changes the name, favourite mark or tags. |
 | `delete_save_slot` | `DELETE /slots/{save_slot_id}` | Deletes the slot and every version of the slot, pinned or not. |
-| `check_out_save_slot` | `POST /slots/{save_slot_id}/checkout` | Locks the slot for a session and answers with the current version's Sigil binary, or 204 when the slot has no file yet. |
-| `add_save_version` | `POST /slots/{save_slot_id}/versions` | Adds the Sigil binary in the body as a version. `promote` says whether the new version becomes current. |
-| `release_save_slot` | `DELETE /slots/{save_slot_id}/checkout/{session_id}` | Releases the checkout. |
+| `check_out_save_slot` | `POST /slots/{save_slot_id}/checkout` | Creates a lease on the slot and answers with the current version's Sigil binary, or 204 when the slot has no file yet. The `X-Save-Lease-Id` response header names the lease. |
+| `add_save_version` | `POST /slots/{save_slot_id}/versions` | Adds the Sigil binary in the body as a version, under `lease_id`. The answer says whether the version became current or a branch. |
+| `release_save_slot` | `DELETE /slots/{save_slot_id}/checkout/{lease_id}` | Ends the lease. |
 | `list_save_versions` | `GET /versions?save_slot_id=` or `?game_id=` | Lists the versions of one slot, or of every slot of one game. |
 | `get_save_version` | `GET /versions/{version_id}` | Returns the details of one version. |
 | `toggle_save_version_pin` | `PUT /versions/{version_id}/pin` | Pins or unpins a version. |
@@ -31,7 +31,20 @@ Every save slot belongs to one game. A save travels as a Sigil binary, which is 
 
 A client creates a slot once with `create_save_slot`. To play, the client finds the slot with `list_save_slots`, takes it with `check_out_save_slot`, sends each new save with `add_save_version` and gives the slot back with `release_save_slot`. To download one save, the client finds the version with `list_save_slots` and `list_save_versions` and fetches it with `export_save_version`.
 
-The client generator writes JSON calls only. So `create_save_slot`, `check_out_save_slot`, `add_save_version` and `export_save_version`, which take or answer with a Sigil binary, have no method on `SavesClient` yet.
+On `SavesClient`, `create_save_slot` and `add_save_version` take the Sigil binary as `content`. `check_out_save_slot` and `export_save_version` are async context managers that yield the `httpx.Response` before its body is read, so the caller reads the Sigil binary and the response headers from it.
+
+## Leases
+
+`check_out_save_slot` creates a lease and names it in the `X-Save-Lease-Id` response header. `X-Save-Lease-Expires-At` says when the lease ends, which is `SAVE_LEASE_SECONDS` later (21,600 seconds, six hours, by default). Until the lease ends or the client calls `release_save_slot`, the Saves API refuses with 409 to check the slot out again, to change it or to delete it.
+
+The client sends each new save to `add_save_version` with `lease_id`. The Saves API accepts the lease's ID even after the lease has ended, and compares the version the lease started from with the slot's current version.
+
+- When the two are the same, the new version becomes the slot's current version, and the answer has `became_current: true`.
+- When they differ, another client checked the slot out and changed it after the lease ended. The new version becomes a branch: the Saves API adds it to the slot's `branch_version_ids`, and the answer has `became_current: false`.
+
+The client decides what to show the user about a branch. The user makes a branch current with `update_save_slot` and the body `{"current_version_id":"<branch version>"}`, or leaves it. For example, a session checks a slot out at version `v1` and loses its connection for seven hours. Meanwhile a second session checks the slot out and adds `v2`. When the first session sends its save, the save becomes branch `v3` with parent `v1`, and `v2` stays current.
+
+A request with `promote=false` always adds the version as a branch.
 
 For example, send `POST /api/saves/slots?game_id=game-1&name=First%20run&kind=save` with `Authorization: Bearer <service-token>` and `X-User-Id: user-1`. An empty body creates an empty slot. A Sigil binary as the body, with `Content-Type: application/octet-stream`, becomes the slot's first version.
 
@@ -47,7 +60,7 @@ Pruning deletes the stored file of an old version and sets `deleted_at` on the r
 
 `PUT /api/saves/versions/version-1/pin` accepts `{"is_pinned":true}` to keep a version's file from pruning, or `false` to unpin it.
 
-`app/services/versions/retention.py` implements `plan_retention(slot, versions, settings, deleted_at)`. Pass every version record of one slot, including the ones already marked deleted. A parent that is missing from `versions`, or a current version that is missing or deleted, raises `ValueError`. The planner returns updated records and candidate file IDs, not database writes or storage requests. It orders the live versions of the whole slot by `created_at`, across branches. It protects the current version, pinned versions and the newest `SAVE_MIN_VERSIONS` live versions (default 3). It selects the oldest remaining versions until at most `SAVE_MAX_VERSIONS` (100) and `SAVE_MAX_STORAGE_BYTES` (1,000,000,000) remain, counting each stored file once. Protected versions can exceed either limit.
+`app/services/versions/retention.py` implements `plan_retention(slot, versions, settings, deleted_at)`. Pass every version record of one slot, including the ones already marked deleted. A parent that is missing from `versions`, or a current version that is missing or deleted, raises `ValueError`. The planner returns updated records and candidate file IDs, not database writes or storage requests. It orders the live versions of the whole slot by `created_at`, across branches. It protects the current version, the versions in `branch_version_ids`, pinned versions and the newest `SAVE_MIN_VERSIONS` live versions (default 3). It selects the oldest remaining versions until at most `SAVE_MAX_VERSIONS` (100) and `SAVE_MAX_STORAGE_BYTES` (1,000,000,000) remain, counting each stored file once. Protected versions can exceed either limit.
 
 The future commit path must persist the deletion marks and verify that no live references remain across slots before requesting object deletion. The Storage API client and save persistence are not connected yet.
 

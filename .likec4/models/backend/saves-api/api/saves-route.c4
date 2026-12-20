@@ -8,7 +8,7 @@ model {
             endpoint delete_save_slot 'Saves: DELETE /api/saves/slots/{save_slot_id}'
             endpoint check_out_save_slot 'Saves: POST /api/saves/slots/{save_slot_id}/checkout'
             endpoint add_save_version 'Saves: POST /api/saves/slots/{save_slot_id}/versions'
-            endpoint release_save_slot 'Saves: DELETE /api/saves/slots/{save_slot_id}/checkout/{session_id}'
+            endpoint release_save_slot 'Saves: DELETE /api/saves/slots/{save_slot_id}/checkout/{lease_id}'
             endpoint list_save_versions 'Saves: GET /api/saves/versions'
             endpoint get_save_version 'Saves: GET /api/saves/versions/{version_id}'
             endpoint toggle_save_version_pin 'Saves: PUT /api/saves/versions/{version_id}/pin'

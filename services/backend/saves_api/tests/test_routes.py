@@ -1,3 +1,5 @@
+import inspect
+
 import pytest
 from fastapi.testclient import TestClient
 from gamer_shared.clients.saves_client import SavesClient
@@ -28,10 +30,8 @@ CAPTURE = {
 }
 AUTH = {"Authorization": "Bearer test-token"}
 HEADERS = {**AUTH, "X-User-Id": "user"}
-# A request whose body is a Sigil binary. The generated client has no method for the route that takes it.
+# A request whose body is a Sigil binary.
 SIGIL = {"content": b"sigil", "headers": {"Content-Type": SIGIL_MEDIA_TYPE}}
-# A request that is answered with a Sigil binary. The generated client has no method for this route either.
-SIGIL_ANSWER: dict = {"headers": {}}
 
 
 @pytest.mark.parametrize(
@@ -51,15 +51,15 @@ SIGIL_ANSWER: dict = {"headers": {}}
             "POST",
             "/saves/slots/slot/checkout",
             "check_out_save_slot",
-            SIGIL_ANSWER | {"json": {"session_id": "session", "arcade_id": "arcade"}},
+            {"json": {"session_id": "session"}},
         ),
         (
             "POST",
-            "/saves/slots/slot/versions?session_id=session&promote=false",
+            "/saves/slots/slot/versions?lease_id=lease&promote=false",
             "add_save_version",
             SIGIL,
         ),
-        ("DELETE", "/saves/slots/slot/checkout/session", "release_save_slot", {}),
+        ("DELETE", "/saves/slots/slot/checkout/lease", "release_save_slot", {}),
         ("GET", "/saves/versions?save_slot_id=slot", "list_save_versions", {}),
         ("GET", "/saves/versions/version", "get_save_version", {}),
         (
@@ -72,7 +72,7 @@ SIGIL_ANSWER: dict = {"headers": {}}
             "GET",
             "/saves/export?version_id=version",
             "export_save_version",
-            SIGIL_ANSWER,
+            {},
         ),
         ("GET", "/captures", "list_captures", {}),
         ("POST", "/captures", "create_capture", {"json": CAPTURE}),
@@ -100,7 +100,7 @@ def test_stub_and_client(method, path, operation, request_arguments, monkeypatch
         response = client.request(method, f"/api{path}", **arguments)
         assert response.status_code == 501
         assert response.json() == {"detail": "Not implemented"}
-        assert hasattr(SavesClient, operation) == ("headers" not in request_arguments)
+        assert hasattr(SavesClient, operation)
         schema_path = next(
             key
             for key, methods in app.openapi()["paths"].items()
@@ -110,7 +110,7 @@ def test_stub_and_client(method, path, operation, request_arguments, monkeypatch
             schema_path.format(
                 save_slot_id="slot",
                 version_id="version",
-                session_id="session",
+                lease_id="lease",
                 capture_id="photo",
             )
             == f"/api{path}".partition("?")[0]
@@ -154,7 +154,7 @@ def test_shared_pagination(path):
         ("GET", "/saves/export?version_id=version&save_slot_id=slot", None),
         ("GET", "/saves/export?version_id=", None),
         ("POST", "/saves/slots/slot/versions", None),
-        ("POST", "/saves/slots/slot/checkout", {"session_id": "session"}),
+        ("POST", "/saves/slots/slot/checkout", {"arcade_id": "arcade"}),
         ("PUT", "/saves/versions/version/pin", {"is_pinned": "yes"}),
         ("GET", "/captures?limit=0", None),
         ("POST", "/captures", {**CAPTURE, "kind": "save"}),
@@ -163,3 +163,12 @@ def test_shared_pagination(path):
 def test_validation_precedes_stub(method, path, body):
     with TestClient(app, headers=HEADERS) as client:
         assert client.request(method, f"/api{path}", json=body).status_code == 422
+
+
+def test_client_sends_and_yields_sigil_binaries():
+    arguments = inspect.signature(SavesClient.add_save_version).parameters
+    assert "content" in arguments and "lease_id" in arguments
+    assert "content" in inspect.signature(SavesClient.create_save_slot).parameters
+    # A method that answers with a Sigil binary yields the unread response, so the caller can read the lease headers.
+    for operation in (SavesClient.check_out_save_slot, SavesClient.export_save_version):
+        assert inspect.isasyncgenfunction(inspect.unwrap(operation))
