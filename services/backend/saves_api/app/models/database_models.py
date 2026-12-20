@@ -130,7 +130,7 @@ class SaveSlot(MongoDocument):
     # The only emulator the slot works in. Always set for a state slot.
     required_emulator: str | None = None
     current_version_id: str = Field(min_length=1)
-    # Versions that were added without becoming current, oldest first. A version leaves the list when the user makes it current or pruning deletes its file.
+    # The newest version of each branch. A branch is a lineage: following `parent_version_id` back from the listed version gives the branch's history. So a version added on top of a listed version replaces it in the list. A version that was current is never listed, because the lineage of the version that replaced it includes it. A listed version leaves the list when the user makes it current.
     branch_version_ids: list[str] = []
     lock: SlotLock | None = None
     total_play_time_seconds: int = Field(default=0, ge=0)
