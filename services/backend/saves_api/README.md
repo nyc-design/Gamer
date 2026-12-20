@@ -46,6 +46,8 @@ The client decides what to show the user about a branch. The user makes a branch
 
 A request with `promote=false` always adds the version as a branch.
 
+A branch is a lineage, not one version. `branch_version_ids` lists the newest version of each branch, and following `parent_version_id` back from that version gives the branch's history. So when the first session in the example sends another save, `v4` with parent `v3`, `v4` replaces `v3` in `branch_version_ids`. A version that was current is never listed, because the lineage of the version that replaced it includes it. When the user makes a branch current, the version that was current stays in the history only.
+
 For example, send `POST /api/saves/slots?game_id=game-1&name=First%20run&kind=save` with `Authorization: Bearer <service-token>` and `X-User-Id: user-1`. An empty body creates an empty slot. A Sigil binary as the body, with `Content-Type: application/octet-stream`, becomes the slot's first version.
 
 Use `GET /api/captures?slot_id=slot-1` with the same headers to list captures. List operations accept `limit` (1–200, default 50) and `offset` (default 0).

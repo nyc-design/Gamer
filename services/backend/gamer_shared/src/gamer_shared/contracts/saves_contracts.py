@@ -106,7 +106,7 @@ class ListSaveSlotsRequest(ListRequest):
 class UpdateSaveSlotRequest(Request):
     """Only the fields that are sent change."""
 
-    # Makes another live version of this slot the current version, for example a branch from `branch_version_ids`, which then leaves that list. The version that was current stays in the history, where pruning treats it as any other version.
+    # Makes another live version of this slot the current version, for example a branch from `branch_version_ids`, which then leaves that list. The version that was current stays in the history only and is not added to `branch_version_ids`. Pruning treats it as any other version.
     current_version_id: Name | None = None
     name: Name | None = None
     is_favorite: bool | None = None
@@ -212,7 +212,7 @@ class SaveSlotSummary(BaseModel):
     kind: SaveKind
     required_emulator: str | None = None
     current_version: SaveVersionSummary
-    # Versions that were added without becoming current, oldest first. A version leaves the list when the user makes it current or pruning deletes its file.
+    # The newest version of each branch. A branch is a lineage: following `parent_version_id` back from the listed version gives the branch's history. So a version added on top of a listed version replaces it in the list. A version that was current is never listed, because the lineage of the version that replaced it includes it. A listed version leaves the list when the user makes it current.
     branch_version_ids: list[str]
     # True while a lease holds the slot, so the slot cannot be checked out or changed.
     checked_out: bool
