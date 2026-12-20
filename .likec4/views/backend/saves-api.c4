@@ -4,7 +4,7 @@ views {
         include *
     }
     view saveOperations of gamerBackend.SavesAPI.SavesRoute {
-        title 'API: Save slots, versions and checkouts'
+        title 'API: Save slots, leases and versions'
         include *
     }
     view captureOperations of gamerBackend.SavesAPI.CapturesRoute {

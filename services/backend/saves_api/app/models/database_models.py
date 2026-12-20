@@ -3,13 +3,16 @@
 The design follows RomM's save channels and snapshots (docs/romm-reference.md).
 A save slot is one playthrough of one game that points at its current version,
 and a version is an immutable checkpoint with a parent. Gamer differs from RomM
-in one way that removes most of RomM's conflict handling. A client adds versions
-to a slot only while its session holds the slot's checkout, so two writers never
-race.
+in one way that removes most of RomM's conflict handling. A client changes a
+slot under a lease, so two writers do not normally race.
 
-A client checks a slot out and receives the current version as a Sigil binary.
-It adds each new save as a version, and says whether that version becomes the
-current one. Then it releases the checkout.
+A client checks a slot out and receives a lease and the current version as a
+Sigil binary. It adds each new save as a version with the lease's ID, and then
+releases the lease. A lease that is not released ends after SAVE_LEASE_SECONDS,
+and another client can then check the slot out. A version added under the ended
+lease still becomes current when the slot's current version is the one the
+lease started from. Otherwise the version becomes a branch, listed in the
+slot's branch_version_ids, and the user decides whether it becomes current.
 
 Each version with content references one Sigil unit. Sigil packs a save that spans
 several files or a folder into one zip, and stores it in the emulator-neutral
@@ -34,6 +37,7 @@ versions.
 Collections:
     save_slots          SaveSlot
     save_versions       SaveVersion
+    save_leases         SaveLease
     captures            Capture
 """
 
@@ -86,23 +90,17 @@ class SaveUnit(BaseModel):
     sha256: str
 
 
-class SaveCheckout(BaseModel):
-    """The lock a session holds on a slot while it plays.
+class SlotLock(BaseModel):
+    """The lease that currently holds a slot, kept on the slot so that taking the lock is one atomic write.
 
-    `expires_at` is a lease that the Arcade API renews while the session is
-    alive. RomM bounds container claims the same way (HOLD_CEILING_SECONDS), so a
-    crashed arcade cannot hold a slot forever. When a lease expires, the lock is
-    released and the versions the session already added stay.
-
-    A checkout refuses every other write to the slot, so only the session that
-    holds it can add versions or move the current version. Each version the
-    session adds has the slot's current version as its parent, so a bad session
-    can always be undone by making that parent current again.
+    The lock holds until `expires_at` or until the lease is released, which
+    clears it. RomM bounds container claims the same way (HOLD_CEILING_SECONDS),
+    so a crashed client cannot hold a slot forever. While the lock holds, the
+    slot cannot be checked out, changed or deleted, and only its lease can add
+    versions.
     """
 
-    session_id: str
-    arcade_id: str
-    checked_out_at: datetime
+    lease_id: str
     expires_at: datetime
 
 
@@ -132,7 +130,9 @@ class SaveSlot(MongoDocument):
     # The only emulator the slot works in. Always set for a state slot.
     required_emulator: str | None = None
     current_version_id: str = Field(min_length=1)
-    checkout: SaveCheckout | None = None
+    # Versions that were added without becoming current, oldest first. A version leaves the list when the user makes it current or pruning deletes its file.
+    branch_version_ids: list[str] = []
+    lock: SlotLock | None = None
     total_play_time_seconds: int = Field(default=0, ge=0)
     last_played_at: datetime | None = None
     # Owner-only annotations, as in RomM: favourites sort first, and tags tell
@@ -146,6 +146,34 @@ class SaveSlot(MongoDocument):
         if self.kind == "state" and not self.required_emulator:
             raise ValueError("State slots require an emulator")
         return self
+
+
+# --- save_leases ---
+
+
+class SaveLease(MongoDocument):
+    """One checkout of a slot. `id` is the lease ID the client receives.
+
+    Index: (slot_id, created_at).
+
+    The record outlives the lock on the slot, because a client can add a
+    version after its lease has ended. `starting_version_id` then decides the
+    outcome. The new version becomes current when the slot's current version is
+    still `starting_version_id`, and a branch otherwise. Each version added
+    under the lease has the previous one as its parent, starting from
+    `starting_version_id`. A lease's record is removed with its slot.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    slot_id: str
+    user_id: str
+    session_id: str | None = None
+    # The slot's current version when the slot was checked out. Advanced to each version the lease makes current, so the lease's next version can also become current.
+    starting_version_id: str
+    expires_at: datetime
+    # Set by release_save_slot. None while the lease runs, and for a lease that ended by time.
+    released_at: datetime | None = None
 
 
 # --- save_versions ---
@@ -167,6 +195,8 @@ class SaveVersion(MongoDocument):
     parent_version_id: str | None = None
     source: SaveVersionSource
     session_id: str | None = None
+    # The lease the version was added under. None for a slot's first version.
+    lease_id: str | None = None
     emulator: str | None = None
     emulator_version: str | None = None
     # The libretro core that wrote it, when the emulator is RetroArch.

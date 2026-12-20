@@ -97,6 +97,11 @@ def test_branched_history_keeps_the_older_current_version():
     assert [version.id for version in plan.deleted_versions] == ["initial", "second"]
     assert plan.storage_candidates == {"b"}
 
+    # "second" was added after its lease ended, so it waits for the user's decision.
+    undecided = slot("first").model_copy(update={"branch_version_ids": ["second"]})
+    plan = plan_retention(undecided, [initial, first, second, branch], limits, NOW)
+    assert [version.id for version in plan.deleted_versions] == ["initial"]
+
 
 def test_storage_counts_distinct_files_and_respects_pins_and_minimum():
     versions = [
