@@ -6,6 +6,7 @@ from gamer_shared.contracts.saves_contracts import (
     ExportSaveVersionRequest,
     ListSaveVersionsRequest,
     ToggleSaveVersionPinRequest,
+    UpdateSaveSlotRequest,
 )
 from pydantic import ValidationError
 
@@ -148,6 +149,16 @@ def test_version_owns_clock_and_slot_owns_playtime():
         CreateSaveSlotRequest(game_id="game", name="State", kind="state")
     with pytest.raises(ValidationError):
         SaveSlot.model_validate({**slot("initial").model_dump(), "game_key": ""})
+
+
+def test_a_branch_is_not_made_current_and_ended_at_once():
+    both = {"current_version_id": "v4", "ended_branch_version_ids": ["v4"]}
+    with pytest.raises(ValidationError):
+        UpdateSaveSlotRequest.model_validate(both)
+    swap = UpdateSaveSlotRequest(
+        current_version_id="v4", ended_branch_version_ids=["v2"]
+    )
+    assert swap.ended_branch_version_ids == ["v2"]
 
 
 def test_version_requests_name_exactly_one_selector():

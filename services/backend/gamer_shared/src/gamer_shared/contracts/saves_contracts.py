@@ -2,7 +2,7 @@
 
 A save travels as a Sigil binary: the body of the request or of the response, with the media type `SIGIL_MEDIA_TYPE`. A route that takes one takes its other values as query parameters. A route that answers with one names the version in the `SAVE_VERSION_ID_HEADER` response header.
 
-A client changes a slot under a lease. `check_out_save_slot` answers with the current version and names a new lease in the `SAVE_LEASE_ID_HEADER` response header. No other client can check the slot out or change it until the lease is released or ends, six hours later by default. The client sends each new save to `add_save_version` with the lease's ID. The new version becomes current when the slot's current version is still the one the lease started from, even after the lease has ended. Otherwise another client changed the slot in the meantime, so the new version becomes a branch, listed in the slot's `branch_version_ids`, and the user decides with `update_save_slot` whether the branch becomes current.
+A client changes a slot under a lease. `check_out_save_slot` answers with the current version and names a new lease in the `SAVE_LEASE_ID_HEADER` response header. No other client can check the slot out or change it until the lease is released or ends, six hours later by default. The client sends each new save to `add_save_version` with the lease's ID. The new version becomes current when the slot's current version is still the one the lease started from, even after the lease has ended. Otherwise another client changed the slot in the meantime, so the new version becomes a branch, listed in the slot's `branch_version_ids`, and the user decides with `update_save_slot` whether the branch becomes current or ends.
 
 POST   /saves/slots                                       SaveSlotSummary (optional Sigil binary)
 GET    /saves/slots                                       Page[SaveSlotSummary]
@@ -106,11 +106,20 @@ class ListSaveSlotsRequest(ListRequest):
 class UpdateSaveSlotRequest(Request):
     """Only the fields that are sent change."""
 
-    # Makes another live version of this slot the current version, for example a branch from `branch_version_ids`, which then leaves that list. The version that was current stays in the history only and is not added to `branch_version_ids`. Pruning treats it as any other version.
+    # Makes another live version of this slot the current version, for example a branch from `branch_version_ids`, which then leaves that list. When the new current version does not descend from the version that was current, the version that was current joins `branch_version_ids`, because its line is now a branch.
     current_version_id: Name | None = None
+    # Ends the branches whose newest versions are named, which must be in `branch_version_ids`. The versions leave that list and stay in the history, where pruning treats them as any other version.
+    ended_branch_version_ids: list[Name] | None = None
     name: Name | None = None
     is_favorite: bool | None = None
     tags: list[Name] | None = None
+
+    @model_validator(mode="after")
+    def check_branches(self) -> Self:
+        """Refuse to end the branch that the same request makes current."""
+        if self.current_version_id in (self.ended_branch_version_ids or []):
+            raise ValueError("A branch cannot be made current and ended at once")
+        return self
 
 
 # --- leases ---
@@ -212,7 +221,7 @@ class SaveSlotSummary(BaseModel):
     kind: SaveKind
     required_emulator: str | None = None
     current_version: SaveVersionSummary
-    # The newest version of each branch. A branch is a lineage: following `parent_version_id` back from the listed version gives the branch's history. So a version added on top of a listed version replaces it in the list. A version that was current is never listed, because the lineage of the version that replaced it includes it. A listed version leaves the list when the user makes it current.
+    # The newest version of each branch. A branch is a lineage: following `parent_version_id` back from the listed version gives the branch's history. So a version added on top of a listed version replaces it in the list. A version that was current and is an ancestor of the new current version is not listed, because the lineage of the new current version includes it. When the user makes a version current that does not descend from the version that was current, the version that was current is listed, because its line is now a branch. A listed version leaves the list when the user makes it current or ends its branch.
     branch_version_ids: list[str]
     # True while a lease holds the slot, so the slot cannot be checked out or changed.
     checked_out: bool

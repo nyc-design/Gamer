@@ -19,7 +19,7 @@ Every save slot belongs to one game. A save travels as a Sigil binary, which is 
 | `create_save_slot` | `POST /slots` | Creates a slot from `source_version_id`, from the Sigil binary in the body, or empty. |
 | `list_save_slots` | `GET /slots?game_id=` | Lists the slots of one game. |
 | `get_save_slot` | `GET /slots/{save_slot_id}` | Returns one slot with its current version. |
-| `update_save_slot` | `PATCH /slots/{save_slot_id}` | Makes another version current, or changes the name, favourite mark or tags. |
+| `update_save_slot` | `PATCH /slots/{save_slot_id}` | Makes another version current, ends branches, or changes the name, favourite mark or tags. |
 | `delete_save_slot` | `DELETE /slots/{save_slot_id}` | Deletes the slot and every version of the slot, pinned or not. |
 | `check_out_save_slot` | `POST /slots/{save_slot_id}/checkout` | Creates a lease on the slot and answers with the current version's Sigil binary, or 204 when the slot has no file yet. The `X-Save-Lease-Id` response header names the lease. |
 | `add_save_version` | `POST /slots/{save_slot_id}/versions` | Adds the Sigil binary in the body as a version, under `lease_id`. The answer says whether the version became current or a branch. |
@@ -46,7 +46,11 @@ The client decides what to show the user about a branch. The user makes a branch
 
 A request with `promote=false` always adds the version as a branch.
 
-A branch is a lineage, not one version. `branch_version_ids` lists the newest version of each branch, and following `parent_version_id` back from that version gives the branch's history. So when the first session in the example sends another save, `v4` with parent `v3`, `v4` replaces `v3` in `branch_version_ids`. A version that was current is never listed, because the lineage of the version that replaced it includes it. When the user makes a branch current, the version that was current stays in the history only.
+A branch is a lineage, not one version. `branch_version_ids` lists the newest version of each branch, and following `parent_version_id` back from that version gives the branch's history. So when the first session in the example sends another save, `v4` with parent `v3`, `v4` replaces `v3` in `branch_version_ids`. A version that was current and is an ancestor of the new current version is not listed, because the lineage of the new current version includes it.
+
+When the user makes a branch current, the line that was current becomes a branch. In the example, making `v4` current puts `v2` into `branch_version_ids`, because `v4` does not descend from `v2`.
+
+A branch stays until the user ends it. `update_save_slot` with the body `{"ended_branch_version_ids":["v2"]}` removes `v2` from `branch_version_ids`. No version is deleted: the versions of the ended branch stay in the history, and pruning then treats them as any other old version. One request can make a branch current and end the line that was current, for example `{"current_version_id":"v4","ended_branch_version_ids":["v2"]}`.
 
 For example, send `POST /api/saves/slots?game_id=game-1&name=First%20run&kind=save` with `Authorization: Bearer <service-token>` and `X-User-Id: user-1`. An empty body creates an empty slot. A Sigil binary as the body, with `Content-Type: application/octet-stream`, becomes the slot's first version.
 
