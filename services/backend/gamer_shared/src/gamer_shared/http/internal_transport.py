@@ -26,8 +26,20 @@ back as ``principal.on_behalf_of``), ``idempotency_key`` as
 child key is the caller's decision. Leave ``on_behalf_of`` out for work a
 service does for itself (cron, DBOS recovery, transfer jobs).
 
+Raw bytes go out as ``content=``, either whole as ``bytes`` or in chunks as an
+async iterable, and ``stream`` hands back a response whose body the caller reads
+in chunks with ``aiter_bytes()``. So a large file passes through without being
+held in memory::
+
+    async with runtime.internal_transport.stream(
+        Service.SAVES_API, "POST", f"/api/saves/slots/{slot_id}/versions", content=chunks
+    ) as response:
+        ...
+
 A 401 is retried exactly once on a freshly minted service token, which covers a
-token revoked or rotated before its expiry. Nothing else is retried, so a
+token revoked or rotated before its expiry. A request whose ``content`` is an
+async iterable is the exception: the first attempt consumes the chunks, so the
+401 is raised and the caller sends the request again. Nothing else is retried, so a
 mutation never runs twice on a timeout or 5xx. Any other non-2xx raises
 :class:`httpx.HTTPStatusError` with the body already read.
 ``get_all_pages`` walks a paginated endpoint to its end. Trace context is
@@ -126,6 +138,9 @@ class InternalTransport:
         if request_id := request_id_var.get():
             headers[REQUEST_ID_HEADER] = request_id
 
+        # Chunks given as an iterable are consumed by the first attempt, so only a body held whole can be sent again after a 401.
+        replayable = isinstance(kwargs.get("content"), bytes | str | None)
+
         kwargs.setdefault("timeout", self.settings.internal_http_timeout_seconds)
 
         url = f"{self.settings.internal_service_url(service)}/{path.lstrip('/')}"
@@ -138,12 +153,14 @@ class InternalTransport:
                 method, url, headers=headers, **kwargs
             ) as response:
                 if response.status_code == httpx.codes.UNAUTHORIZED and attempt == 0:
-                    await response.aclose()
                     await self.token_provider.invalidate(
                         _bearer_token(response.request)
                     )
 
-                    continue
+                    if replayable:
+                        await response.aclose()
+
+                        continue
 
                 if response.is_error:
                     await response.aread()

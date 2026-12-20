@@ -18,21 +18,28 @@ class {{ name.title().replace("_", "") }}Client:
 {% for method in methods %}
 {% set params %}{% raw %}{{% endraw %}{% for key in method.query %}"{{ key }}": {{ key }}{{ ", " if not loop.last }}{% endfor %}{% raw %}}{% endraw %}{% endset %}
 {% set call %}
-Service.{{ name.upper() }}_API, {{ 'f' if '{' in method.path }}"{{ method.path }}"
+Service.{{ name.upper() }}_API, {% if method.binary_response %}"{{ method.verb.upper() }}", {% endif %}{{ 'f' if '{' in method.path }}"{{ method.path }}"
 {%- if method.page_key is defined and method.page_key %}, page_key="{{ method.page_key }}"{% endif %}
 {%- if method.query and method.drop_unset %}, params={key: value for key, value in {{ params }}.items() if value is not None}
 {%- elif method.query %}, params={{ params }}{% endif %}
+{%- if method.content_type %}, content=content, headers={"Content-Type": "{{ method.content_type }}"}{% endif %}
 {%- if method.body %}, json=TypeAdapter({{ method.body }}).dump_python(body, mode="json", exclude_unset=True){% endif %}
 , on_behalf_of=on_behalf_of
 {%- if method.idempotent %}, idempotency_key=idempotency_key{% endif %}
 {% endset %}
 
 
+{% if method.binary_response %}
+    @asynccontextmanager
+{% endif %}
     async def {{ method.name }}(self, {{ method.arguments | join(", ") }}) -> {{ method.returns }}:
         """``{{ method.route }}``{{ ", every page" if method.page_key is defined }}{{ ": " ~ method.doc if method.doc }}
 {{- '"""' if '\n' not in method.doc else '\n        """' }}
 
-    {% if method.page_key is defined %}
+    {% if method.binary_response %}
+        async with self.transport.stream({{ call | trim }}) as response:
+            yield response
+    {% elif method.page_key is defined %}
         items = await self.transport.get_all_pages({{ call | trim }})
 
         return TypeAdapter({{ method.returns }}).validate_python(items)

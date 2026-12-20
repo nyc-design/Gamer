@@ -178,6 +178,44 @@ async def test_a_rejected_token_is_replaced_and_the_call_retried_once(
     assert calls[-1].headers["Authorization"] == "Bearer minted-2"
 
 
+async def test_bytes_are_sent_again_after_a_rejected_token(
+    transport: InternalTransport, calls: list[httpx.Request]
+) -> None:
+    await transport.post(
+        Service.LIBRARY_API,
+        "/internal/revoked-first",
+        content=b"save",
+        headers={"Content-Type": "application/octet-stream"},
+    )
+
+    assert [request.content for request in calls] == [b"save", b"save"]
+    assert calls[-1].headers["Content-Type"] == "application/octet-stream"
+
+
+async def test_chunks_are_not_sent_again_after_a_rejected_token(
+    transport: InternalTransport, calls: list[httpx.Request]
+) -> None:
+    async def chunks() -> AsyncIterator[bytes]:
+        yield b"sa"
+        yield b"ve"
+
+    with pytest.raises(httpx.HTTPStatusError) as raised:
+        await transport.post(
+            Service.LIBRARY_API, "/internal/revoked-first", content=chunks()
+        )
+
+    assert raised.value.response.status_code == 401
+    assert [request.content for request in calls] == [b"save"]
+
+    # The rejected token was dropped, so the caller's second request passes.
+    await transport.post(
+        Service.LIBRARY_API, "/internal/revoked-first", content=chunks()
+    )
+
+    assert calls[-1].headers["Authorization"] == "Bearer minted-2"
+    assert calls[-1].content == b"save"
+
+
 async def test_a_second_401_raises(
     transport: InternalTransport, calls: list[httpx.Request]
 ) -> None:
