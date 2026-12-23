@@ -2,13 +2,14 @@
 
 Gamer plays emulated and PC games on the user's own machines or on cloud GPU VMs, and streams them to the user. The user builds a session in the web app. The backend then tells an Arcade Agent on the chosen host to mount the session's files, launch the emulator and stream it with Punktfunk.
 
-Nothing is implemented yet. The project is in the design phase: user flows, then the LikeC4 model, then database models, endpoints and contracts. The Arcade API is first: its Arcade Route and Session Route are stubbed with outlines (`services/backend/arcade_api/README.md`).
+The project is in the design phase: user flows, then the LikeC4 model, then database models, endpoints and contracts. On `main`, every backend service except two is a scaffold that only answers `GET /healthz`, and the frontend is a scaffold too. The two exceptions are the Arcade API and the Saves API, which are developed on the branches `arcade-api` and `saves-api` and are not on `main` yet. `docs/gamer-tree.md` has the status of each service.
 
 ## Where things are
 
 - `docs/user-flows.md`: the user flows in Mermaid. The LikeC4 model follows them.
-- `docs/arcade-architecture.md`: the arcade design (Arcade Agent, session WebDAV, signed command scripts, saves). Research behind it: `docs/research/`.
-- `docs/gamer-tree.md`: the planned file tree. `services/` is scaffolded to service level from it, one README per service.
+- `docs/arcade-architecture.md`: the arcade design (Arcade Agent, session WebDAV, signed command scripts, saves). Research behind it: `docs/research/`. This document and the `.likec4/` layout described below are on the branch `arcade-api`; until that branch merges, `main` has the older `docs/runtime-architecture.md` and the older model.
+- `docs/gamer-tree.md`: the planned file tree and the status of each service. `services/` is scaffolded from it, one README per service.
+- `services/frontend`: the React web app (Vite, TypeScript, pnpm, Biome). Run `pnpm typecheck`, `pnpm check` and `pnpm build` there after a frontend change.
 - `.likec4/`: the canonical architecture model, at route level so far. `specs/` holds element kinds, `models/<system>/` has one folder per API with one route per file, and `views/` holds structure, per-API and `flows/` views. Validate with `likec4 validate --json .likec4`. Descriptions are single-quoted strings, so an apostrophe such as "tool's" ends the string early and causes parse errors.
 - `services/backend/<api>/app/models/database_models.py`: Pydantic database models (MongoDB documents), mirrored by collections in `.likec4/models/database/`. The Arcade API splits them by area into `app/models/database/<area>_models.py`.
 

@@ -28,6 +28,9 @@ coverage.xml
 out/
 build/
 
+# Vite
+dist/
+
 # Environment variables
 .env
 .env.local
