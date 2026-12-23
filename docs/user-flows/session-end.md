@@ -9,6 +9,7 @@ sequenceDiagram
     participant A as Arcade API
     participant G as Arcade Agent
     participant M as rclone
+    participant W as Internal S3
     participant S as Saves API
     participant T as Storage API
 
@@ -27,6 +28,9 @@ sequenceDiagram
     A-->>G: Signed flush command
     G->>M: Flush pending writes and wait for uploads
     M->>A: Upload remaining files through session WebDAV
+    A->>W: Persist pending writes under each slot prefix
+    W-->>A: Writes confirmed
+    A-->>M: Acknowledge uploads
     break Flush fails
         G->>A: Report flush failure
         Note over A,M: Keep the mount, cache and environment for retry
@@ -35,7 +39,9 @@ sequenceDiagram
     G->>A: Confirm flush complete
 
     loop Each unfinalized save slot
-        A->>A: Package manifest.json and native files into a ZIP
+        A->>W: Read slot manifest and current working files
+        W-->>A: Manifest and native file bytes
+        A->>A: Refresh file list and hashes, then package ZIP
         A->>S: Commit ZIP with lease ID and base version
         S->>S: Validate checkout and normalize save data
         opt Save content changed
@@ -58,7 +64,9 @@ sequenceDiagram
     M-->>G: Unmount complete
     G->>G: Remove session scratch files
     G->>A: Confirm cleanup
-    A->>A: Delete working files and mark session ended
+    A->>W: Delete objects under the finalized slot prefixes
+    W-->>A: Cleanup confirmed
+    A->>A: Mark session ended
     opt No other session is starting, running or stopping
         A->>A: Queue environment shutdown
     end
