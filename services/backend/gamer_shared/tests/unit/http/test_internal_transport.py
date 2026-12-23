@@ -264,7 +264,7 @@ async def test_a_path_cannot_leave_the_service_host(
 ) -> None:
     await transport.get(Service.GAMES_API, "//evil.example/steal")
 
-    assert calls[-1].url.host == "library.internal"
+    assert calls[-1].url.host == "games.internal"
 
 
 async def test_an_unconfigured_service_fails_before_any_request(
