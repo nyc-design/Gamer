@@ -114,7 +114,7 @@ flowchart LR
 
 ### Session Start Sequence
 
-This example follows an emulator session from game selection to the first streamed frames. The Arcade Agent already subscribes to the arcade's Redis channel. The agent claims each released command through the Arcade API and reports progress and results there.
+The Arcade API receives the [launch request](session-launch.md) and prepares the host. The Arcade Agent already subscribes to the arcade's Redis channel. It claims each released command through the Arcade API and reports progress and results there.
 
 ```mermaid
 sequenceDiagram
@@ -134,24 +134,6 @@ sequenceDiagram
     participant P as Punktfunk
     participant E as Emulator
 
-    U->>B: Open Session Builder
-    B->>C: Request library
-    C->>L: List games
-    L-->>C: Games and platforms
-    C-->>B: Available games
-    U->>B: Select games
-    B->>C: Request save slots and session options
-    par Save selection
-        C->>S: List slots for the selected games
-        S-->>C: Slots and checkout status
-    and Session options
-        C->>A: List emulators, arcades, tools and configurations
-        A-->>C: Available options and controller mappings
-    end
-    C-->>B: Show slots and session options
-    U->>B: Choose saves, emulator, arcade, tools, controls and settings
-    U->>B: Press Play
-    B->>C: Submit selections
     C->>A: Start session
     A->>R: Check for an agent subscriber
     R-->>A: Subscriber count
@@ -241,7 +223,9 @@ sequenceDiagram
         opt Game writes a save
             E->>M: Write native save files
             M->>A: Upload changes over WebDAV
-            A->>S: Record working files for the checkout
+            A->>A: Update the working files for the checkout
         end
     end
 ```
+
+When the player stops the session or the emulator exits, [session end](session-end.md) begins.
