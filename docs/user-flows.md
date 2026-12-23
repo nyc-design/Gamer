@@ -36,32 +36,70 @@ flowchart TD
 ## Add a Game to the Library
 
 ```mermaid
-flowchart TD
-    Search([Search by title]) --> Client[Client API]
-    Client --> Catalog[Games API returns matching games and platforms]
-    Catalog --> Pick[Choose a game and platform]
-    Pick --> Choice{How do you want to add it?}
+sequenceDiagram
+    actor U as User
+    participant UI as Web App
+    participant C as Client API
+    participant G as Games API
+    participant DB as Third-party game databases
+    participant F as User's JSON sources
+    participant L as Library API
+    participant S as Storage API
 
-    Feeds[Community JSON catalogs] --> Match[Match by store ID or by title and platform]
-    Titles[Game catalog IDs and titles] --> Match
-    Match --> Index[(Source index by game and platform)]
+    U->>UI: Open Game Search
+    loop As the user types
+        U->>UI: Enter or edit the title
+        UI->>C: Search for the current text
+        C->>G: Search games
+        G->>DB: Look up matching titles
+        DB-->>G: Games and platforms
+        G-->>C: Matching games with IDs
+        C-->>UI: Search results
+        UI-->>U: Show results for the latest query
+    end
 
-    Choice -->|Find a download| Options[Library API lists matching releases]
-    Index --> Options
-    Options --> Release[Choose release, source and debrid provider]
-    Release --> Mode{Where should the game live?}
-    Mode -->|On demand| Ref[Keep the source URI and file or archive path]
-    Mode -->|Save to cloud| Fetch[Resolve the source through the debrid provider]
-    Fetch --> Extract[Read the selected game files from the download or archive]
-    Extract --> Store[Storage API writes files to the user's cloud]
-    Choice -->|Upload my ROM| Upload[Select a local file and confirm the game and platform]
-    Upload --> Store
-    Store -->|Stored file IDs| Register
-    Ref -->|Source reference| Register[Library API registers the game and file locations]
-    Register --> Library([Game appears in the user's library])
+    U->>UI: Select a game and open Game Details
+    UI->>C: Request details and sources for the game and platform
+    par Game details
+        C->>G: Get game details
+        G->>DB: Look up the game by ID
+        DB-->>G: Game metadata
+        G-->>C: Game details
+    and Game sources
+        C->>G: Get sources for this user and game
+        G->>F: Read the JSON catalogs the user added
+        F-->>G: Release titles and download links
+        G->>G: Match by store ID or by title and platform
+        G-->>C: Matching releases and source types
+    end
+    C-->>UI: Game details and available releases
+    UI-->>U: Show releases and the option to upload a ROM
+
+    alt Torrent release
+        U->>UI: Select a torrent and debrid provider
+        U->>UI: Choose debrid only, Google Drive or Dropbox
+    else Direct download
+        U->>UI: Select a release and choose Google Drive or Dropbox
+    else Manual upload
+        U->>UI: Pick a ROM and choose Google Drive or Dropbox
+    end
+    U->>UI: Add to library
+    UI->>C: Submit game, platform, source or ROM bytes, and destination
+    C->>L: Add the game with the selected source and destination
+    alt Debrid only
+        L->>S: Resolve the torrent and selected file or archive entry
+        S-->>L: Provider, torrent hash and file path
+        L->>L: Save the source reference for on-demand access
+    else Google Drive or Dropbox
+        L->>S: Import the selected release or store the uploaded ROM
+        S->>S: Read the game files and write them to the chosen cloud
+        S-->>L: Stored file IDs
+        L->>L: Associate the cloud files with the game
+    end
+    L-->>C: Library entry
+    C-->>UI: Game added
+    UI-->>U: Show the game in the library
 ```
-
-For example, Gamer can match a Digimon Story Time Stranger release in a community catalog to `steam:1984270`. Adding it on demand stores the source reference. When a session needs the files, Gamer checks the Arcade cache first and resolves a fresh provider link on a cache miss. A cloud copy uses the stored files on subsequent launches.
 
 ## Session Start Flow
 ```mermaid
