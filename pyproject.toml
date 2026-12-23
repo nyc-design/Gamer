@@ -11,11 +11,13 @@ dependencies = [
 [tool.uv.workspace]
 members = [
     "services/backend/gamer_shared",
+    "services/backend/arcade_api",
     "services/backend/client_api",
     "services/backend/credentials_api",
     "services/backend/games_api",
     "services/backend/library_api",
     "services/backend/romm_api",
+    "services/backend/saves_api",
     "services/backend/storage_api",
 ]
 
