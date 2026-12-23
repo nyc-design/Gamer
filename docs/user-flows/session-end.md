@@ -62,7 +62,16 @@ sequenceDiagram
     A-->>G: Signed unmount command
     G->>M: Unmount session WebDAV
     M-->>G: Unmount complete
-    G->>G: Remove session scratch files
+    G->>G: Verify the rclone write cache is clean
+    break Pending writes cannot be ruled out
+        G->>A: Report unmount failure and keep session files for retry
+    end
+    G->>G: Lock the package store and protect other sessions' packages
+    opt Shared cache exceeds the retention budget
+        G->>G: Evict oversized inactive packages first<br/>then the least recently used inactive packages
+    end
+    G->>G: Release this session's package references
+    G->>G: Remove the session directory and temporary rclone cache
     G->>A: Confirm cleanup
     A->>W: Delete objects under the finalized slot prefixes
     W-->>A: Cleanup confirmed
@@ -76,3 +85,9 @@ sequenceDiagram
 ```
 
 If a commit fails or its response is lost, the Arcade API keeps the working files and checks which slots still need finalization before retrying. Cleanup stays blocked until every checkout is confirmed.
+
+### What stays on the Arcade
+
+The shared package store survives unmount. The next session can reuse games, emulators, tools and firmware with matching SHA-256 digests. The [cache procedure](https://github.com/nyc-design/Gamer-Arcade/blob/main/procedures/cache.py) defaults to a **40 GiB** retention budget (`store_budget_gb`). Active packages can exceed that budget.
+
+During [unmount](https://github.com/nyc-design/Gamer-Arcade/blob/main/procedures/unmount.py), [release_packages](https://github.com/nyc-design/Gamer-Arcade/blob/main/procedures/package_store.py) stops evicting once the store fits the budget or only active packages remain. For example, if a 50 GiB game is the only cached package and its last session ends, the default budget evicts it. A 10 GiB game in the same situation stays cached.
