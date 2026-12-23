@@ -1,0 +1,12 @@
+views {
+
+    view arcadeApi of Backend.ArcadeAPI {
+        title 'API: Arcade API'
+        description 'Client-facing session routes, the agent-facing Arcade Route, and the session WebDAV.'
+
+        include Backend.ArcadeAPI, Backend.ArcadeAPI.*
+        include * -> Backend.ArcadeAPI.*, Backend.ArcadeAPI.* -> *
+        include Database.ArcadeDatabase, Database.ArcadeDatabase.*
+    }
+
+}

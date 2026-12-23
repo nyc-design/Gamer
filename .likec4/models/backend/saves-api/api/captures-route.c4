@@ -1,0 +1,18 @@
+model {
+    extend Backend.SavesAPI {
+        route CapturesRoute {
+            title 'Captures Route'
+            description 'Screenshots and video clips of play. A capture belongs to a save slot, and it is kept whether or not its session added a save version.'
+
+            endpoint list_captures 'Saves: GET /api/captures'
+            endpoint create_capture 'Saves: POST /api/captures'
+            endpoint get_capture 'Saves: GET /api/captures/{capture_id}'
+            endpoint update_capture 'Saves: PATCH /api/captures/{capture_id}'
+            endpoint delete_capture 'Saves: DELETE /api/captures/{capture_id}'
+            endpoint download_capture 'Saves: GET /api/captures/{capture_id}/download'
+
+            -> Database.SavesDatabase.Captures 'records captures'
+            -> Backend.StorageAPI.FilesRoute 'stores capture files'
+        }
+    }
+}

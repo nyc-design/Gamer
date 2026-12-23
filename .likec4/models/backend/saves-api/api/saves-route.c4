@@ -1,0 +1,25 @@
+model {
+    extend Backend.SavesAPI {
+        route SavesRoute {
+            title 'Saves Route'
+            description 'Save slots, the lease a client holds on a slot, and save versions. Every slot belongs to one game. check_out_save_slot creates a lease, and until the lease ends or release_save_slot is called, no other client can check the slot out or change it. add_save_version takes the lease ID. The new version becomes current when the current version of the slot is still the one the lease started from, and otherwise becomes a branch that the user can make current with update_save_slot. No endpoint deletes a version.'
+
+            endpoint create_save_slot 'Saves: POST /api/saves/slots'
+            endpoint list_save_slots 'Saves: GET /api/saves/slots'
+            endpoint get_save_slot 'Saves: GET /api/saves/slots/{save_slot_id}'
+            endpoint update_save_slot 'Saves: PATCH /api/saves/slots/{save_slot_id}'
+            endpoint delete_save_slot 'Saves: DELETE /api/saves/slots/{save_slot_id}'
+            endpoint check_out_save_slot 'Saves: POST /api/saves/slots/{save_slot_id}/checkout'
+            endpoint add_save_version 'Saves: POST /api/saves/slots/{save_slot_id}/versions'
+            endpoint release_save_slot 'Saves: DELETE /api/saves/slots/{save_slot_id}/checkout/{lease_id}'
+            endpoint list_save_versions 'Saves: GET /api/saves/versions'
+            endpoint get_save_version 'Saves: GET /api/saves/versions/{version_id}'
+            endpoint toggle_save_version_pin 'Saves: PUT /api/saves/versions/{version_id}/pin'
+            endpoint export_save_version 'Saves: GET /api/saves/export'
+
+            -> Database.SavesDatabase.SaveSlots 'reads and updates slots and their leases'
+            -> Database.SavesDatabase.SaveVersions 'reads and writes versions'
+            -> Backend.StorageAPI.FilesRoute 'stores save files'
+        }
+    }
+}

@@ -1,0 +1,11 @@
+views {
+
+    view storageApi of Backend.StorageAPI {
+        title 'API: Storage API'
+        description 'Files across providers and presigned URLs.'
+
+        include Backend.StorageAPI, Backend.StorageAPI.*
+        include * -> Backend.StorageAPI.*, Backend.StorageAPI.* -> *
+    }
+
+}

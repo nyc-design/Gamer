@@ -13,14 +13,14 @@ flowchart TD
         G1["Game(s) Selection"]
         G2[Save Selection]
         G3[Emulator Selection]
-        G4[Runtime Selection]
+        G4[Arcade Selection]
         G5[Tools Selection]
         G6[Controller Mapping]
         G7[Session Configurations]
     end
 
     G --> C
-    C --> H[Runtime API]
+    C --> H[Arcade API]
     C --> I[Saves API]
     H --> I
     H --> J
@@ -28,7 +28,7 @@ flowchart TD
     K --> L[Credentials API]
 
     subgraph J[Host]
-        J1[Runtime Agent]
+        J1[Arcade Agent]
         J2[Rclone]
     end
 ```
@@ -42,7 +42,7 @@ flowchart LR
         B1["Game(s) Selection"]
         B2[Save Selection]
         B3[Emulator Selection]
-        B4[Runtime Selection]
+        B4[Arcade Selection]
         B5[Tools Selection]
         B6[Controller Mapping]
         B7[Session Configurations]
@@ -52,7 +52,7 @@ flowchart LR
     subgraph C[Client API]
         C1[Library Route]
         C2[Saves Route]
-        C3[Runtime Route]
+        C3[Arcade Route]
     end
 
     subgraph D[Library API]
@@ -63,10 +63,10 @@ flowchart LR
         E1[Saves Route]
     end
 
-    subgraph F[Runtime API]
+    subgraph F[Arcade API]
         F1[Session Route]
         F2[Emulator Route]
-        F3[Runtime Route]
+        F3[Arcade Route]
         F4[Tools Route]
         F5[Configurations Route]
         F6[WebDAV Route]
@@ -78,7 +78,7 @@ flowchart LR
 
     subgraph J[Host]
         J1[Rclone]
-        J2[Runtime Agent]
+        J2[Arcade Agent]
         J3[Emulator]
         J4[Punktfunk]
     end

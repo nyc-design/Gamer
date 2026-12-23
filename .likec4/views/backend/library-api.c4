@@ -1,0 +1,11 @@
+views {
+
+    view libraryApi of Backend.LibraryAPI {
+        title 'API: Library API'
+        description 'The user\'s library and the routes that read it.'
+
+        include Backend.LibraryAPI, Backend.LibraryAPI.*
+        include * -> Backend.LibraryAPI.*, Backend.LibraryAPI.* -> *
+    }
+
+}

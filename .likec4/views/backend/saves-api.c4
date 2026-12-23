@@ -1,0 +1,22 @@
+views {
+
+    view savesApi of Backend.SavesAPI {
+        title 'API: Saves API'
+        description 'Save slots, leases, versions and captures.'
+
+        include Backend.SavesAPI, Backend.SavesAPI.*
+        include * -> Backend.SavesAPI.*, Backend.SavesAPI.* -> *
+        include Database.SavesDatabase, Database.SavesDatabase.*
+    }
+
+    view saveOperations of Backend.SavesAPI.SavesRoute {
+        title 'API: Saves API, Saves Route endpoints'
+        include *
+    }
+
+    view captureOperations of Backend.SavesAPI.CapturesRoute {
+        title 'API: Saves API, Captures Route endpoints'
+        include *
+    }
+
+}

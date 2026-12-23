@@ -7,10 +7,10 @@ The project is in the design phase: user flows, then the LikeC4 model, then data
 ## Where things are
 
 - `docs/user-flows.md`: the user flows in Mermaid. The LikeC4 model follows them.
-- `docs/arcade-architecture.md`: the arcade design (Arcade Agent, session WebDAV, signed command scripts, saves). Research behind it: `docs/research/`. This document and the `.likec4/` layout described below are on the branch `arcade-api`; until that branch merges, `main` has the older `docs/runtime-architecture.md` and the older model.
+- `docs/arcade-architecture.md`: the arcade design (Arcade Agent, session WebDAV, signed command scripts, saves). Research behind it: `docs/research/`. `docs/runtime-architecture.md` is the older design that this document replaces.
 - `docs/gamer-tree.md`: the planned file tree and the status of each service. `services/` is scaffolded from it, one README per service.
 - `services/frontend`: the React web app (Vite, TypeScript, pnpm, Biome). Run `pnpm typecheck`, `pnpm check` and `pnpm build` there after a frontend change.
-- `.likec4/`: the canonical architecture model, at route level so far. `specs/` holds element kinds, `models/<system>/` has one folder per API with one route per file, and `views/` holds structure, per-API and `flows/` views. Validate with `likec4 validate --json .likec4`. Descriptions are single-quoted strings, so an apostrophe such as "tool's" ends the string early and causes parse errors.
+- `.likec4/`: the canonical architecture model, at route level, with `endpoint` elements inside a route once its API declares them (the Saves API so far). An endpoint's identifier is the route function's name. The model on `main` was copied from the branches `arcade-api` and `saves-api` on 2026-12-23, so a service branch merges `main` instead of rebasing onto it. `specs/` holds element kinds, `models/<system>/` has one folder per API with one route per file, and `views/` holds structure, per-API and `flows/` views. Validate with `likec4 validate --json .likec4`. Descriptions are single-quoted strings, so an apostrophe such as "tool's" ends the string early and causes parse errors.
 - `services/backend/<api>/app/models/database_models.py`: Pydantic database models (MongoDB documents), mirrored by collections in `.likec4/models/database/`. The Arcade API splits them by area into `app/models/database/<area>_models.py`.
 
 ## Conventions
@@ -18,6 +18,7 @@ The project is in the design phase: user flows, then the LikeC4 model, then data
 - RomM is close to 1:1 with Gamer. Check how RomM does something before designing it here, and copy its code when that is valuable; see `docs/romm-reference.md`.
 - Python services use FastAPI, Pydantic and uv; run `uvx ruff check` and `uvx ruff format --check` on Python changes.
 - Keep `docs/`, the LikeC4 model and the database models in step when one of them changes.
+- V-NOC notes are in `.vnoc/`, initialized without source markers (`ids = none`), so attach notes with `vnoc doc new --no-marker`.
 - The repository root is a uv workspace (`uv sync --all-packages`); a new service is added to `members` and to `[tool.ruff] src` in the root `pyproject.toml`, and runs its tests with `uv run pytest` from its own folder.
 - A service follows WatchParty-Link's layout (`app/api/<name>_route.py`, `app/core/`, `app/models/`, `app/services/`, `tests/test_routes.py`), and the contracts of a route that another Gamer API calls live in `services/backend/gamer_shared/src/gamer_shared/contracts/<api>_contracts.py`. Contracts of a route that only an outside caller uses, such as the Arcade Route for the Rust agent, stay in the service under `app/models/contracts/`.
 - Each endpoint carries one stage marker comment above its decorators (`# STUB:`, `# OUTLINED:`, `# IMPLEMENTED:`, `# REVIEWED:` plus the function name). Only the user moves a function to OUTLINED or REVIEWED.
