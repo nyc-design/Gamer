@@ -23,10 +23,8 @@ from gamer_shared.core.services import Service
 
 
 class Permission(StrEnum):
-    LIBRARY_READ = "library:read"
-    LIBRARY_WRITE = "library:write"
-
     GAMES_READ = "games:read"
+    GAMES_WRITE = "games:write"
 
     SAVES_READ = "saves:read"
     SAVES_WRITE = "saves:write"
@@ -46,9 +44,8 @@ SERVICE_GRANTS: dict[Service, frozenset[Permission]] = {
     # The BFF: reads the library and game details, manages save slots, and starts and manages sessions.
     Service.CLIENT_API: frozenset(
         {
-            Permission.LIBRARY_READ,
-            Permission.LIBRARY_WRITE,
             Permission.GAMES_READ,
+            Permission.GAMES_WRITE,
             Permission.SAVES_READ,
             Permission.SAVES_WRITE,
             Permission.ARCADE_READ,
@@ -56,14 +53,13 @@ SERVICE_GRANTS: dict[Service, frozenset[Permission]] = {
         }
     ),
     Service.CREDENTIALS_API: frozenset(),
-    Service.GAMES_API: frozenset(),
     # Gets presigned URLs for game files.
-    Service.LIBRARY_API: frozenset({Permission.STORAGE_RESOLVE}),
+    Service.GAMES_API: frozenset({Permission.STORAGE_RESOLVE}),
     Service.ROMM_API: frozenset(),
     # Checks a session's games, checks out and finalizes its save, and gets presigned URLs for the session WebDAV.
     Service.ARCADE_API: frozenset(
         {
-            Permission.LIBRARY_READ,
+            Permission.GAMES_READ,
             Permission.SAVES_READ,
             Permission.SAVES_WRITE,
             Permission.STORAGE_RESOLVE,

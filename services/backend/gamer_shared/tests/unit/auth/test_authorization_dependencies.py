@@ -75,7 +75,7 @@ def test_stacked_guards_authenticate_once() -> None:
 
     @app.get("/internal")
     async def internal(
-        principal=Depends(auth.require_permission(Permission.LIBRARY_READ)),
+        principal=Depends(auth.require_permission(Permission.GAMES_READ)),
         service_principal=Depends(auth.require_service()),
     ):
         return {"same_principal": principal is service_principal}
@@ -95,7 +95,7 @@ def test_require_permission_authorizes_from_the_code_owned_grants() -> None:
 
     @app.get("/internal")
     async def internal(
-        principal=Depends(auth.require_permission(Permission.LIBRARY_READ)),
+        principal=Depends(auth.require_permission(Permission.GAMES_READ)),
     ):
         return {
             "service": principal.service,
@@ -111,7 +111,7 @@ def test_require_permission_authorizes_from_the_code_owned_grants() -> None:
     assert response.status_code == 200
     assert response.json()["service"] == Service.CLIENT_API
     assert response.json()["on_behalf_of"] == "user-42"
-    assert Permission.LIBRARY_READ in response.json()["permissions"]
+    assert Permission.GAMES_READ in response.json()["permissions"]
     assert "attacker:chosen" not in response.json()["permissions"]
 
 
@@ -121,7 +121,7 @@ def test_require_permission_rejects_a_service_without_the_grant() -> None:
 
     @app.get("/internal")
     async def internal(
-        principal=Depends(auth.require_permission(Permission.LIBRARY_WRITE)),
+        principal=Depends(auth.require_permission(Permission.GAMES_WRITE)),
     ):
         return {"service": principal.service}
 
@@ -130,7 +130,7 @@ def test_require_permission_rejects_a_service_without_the_grant() -> None:
     )
 
     assert response.status_code == 403
-    assert response.json()["detail"] == "Missing permissions: ['library:write']"
+    assert response.json()["detail"] == "Missing permissions: ['games:write']"
 
 
 def test_an_end_user_token_is_rejected() -> None:
@@ -179,7 +179,7 @@ def test_require_user_id_hands_the_route_the_user_a_service_acts_for() -> None:
 
     @app.get("/files")
     async def files(
-        user_id: str = Depends(auth.require_user_id(Permission.LIBRARY_READ)),
+        user_id: str = Depends(auth.require_user_id(Permission.GAMES_READ)),
     ):
         return {"user_id": user_id}
 
@@ -233,7 +233,7 @@ def test_require_user_id_still_checks_the_permission() -> None:
 
     @app.get("/files")
     async def files(
-        user_id: str = Depends(auth.require_user_id(Permission.LIBRARY_WRITE)),
+        user_id: str = Depends(auth.require_user_id(Permission.GAMES_WRITE)),
     ):
         return {"user_id": user_id}
 

@@ -1,5 +1,5 @@
 model {
-    extend Backend.LibraryAPI {
+    extend Backend.GamesAPI {
         route LibraryRoute {
             title 'Library Route'
             description 'Lists and manages the games in a user\'s library. The Client API reads it for the Library Page and Game(s) Selection. The Arcade API Session Route reads it when a session starts, to check that the user has the requested games and that they are on one platform. The Arcade API WebDAV Route reads it to list the game files behind a session\'s /games entries, and to get a presigned URL for each, which this route obtains from the Storage API. The Arcade API never handles the Library\'s storage references. The Library holds only games and the extras around them; firmware belongs to the Arcade API.'

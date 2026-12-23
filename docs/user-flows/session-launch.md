@@ -8,7 +8,7 @@ sequenceDiagram
     actor U as Player
     participant B as Session Builder
     participant C as Client API
-    participant L as Library API
+    participant L as Games API
     participant S as Saves API
     participant A as Arcade API
 

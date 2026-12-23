@@ -10,7 +10,6 @@ class Service(StrEnum):
     CLIENT_API = "client-api"
     CREDENTIALS_API = "credentials-api"
     GAMES_API = "games-api"
-    LIBRARY_API = "library-api"
     ROMM_API = "romm-api"
     SAVES_API = "saves-api"
     STORAGE_API = "storage-api"

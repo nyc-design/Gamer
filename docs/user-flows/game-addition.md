@@ -9,7 +9,6 @@ sequenceDiagram
     participant G as Games API
     participant DB as Third-party game databases
     participant F as User's JSON sources
-    participant L as Library API
     participant S as Storage API
 
     U->>UI: Open Game Search
@@ -51,18 +50,18 @@ sequenceDiagram
     end
     U->>UI: Add to library
     UI->>C: Submit game, platform, source or ROM bytes, and destination
-    C->>L: Add the game with the selected source and destination
+    C->>G: Add the game with the selected source and destination
     alt Debrid only
-        L->>S: Resolve the torrent and selected file or archive entry
-        S-->>L: Provider, torrent hash and file path
-        L->>L: Save the source reference for on-demand access
+        G->>S: Resolve the torrent and selected file or archive entry
+        S-->>G: Provider, torrent hash and file path
+        G->>G: Save the source reference for on-demand access
     else Google Drive or Dropbox
-        L->>S: Import the selected release or store the uploaded ROM
+        G->>S: Import the selected release or store the uploaded ROM
         S->>S: Read the game files and write them to the chosen cloud
-        S-->>L: Stored file IDs
-        L->>L: Associate the cloud files with the game
+        S-->>G: Stored file IDs
+        G->>G: Associate the cloud files with the game
     end
-    L-->>C: Library entry
+    G-->>C: Library entry
     C-->>UI: Game added
     UI-->>U: Show the game in the library
 ```

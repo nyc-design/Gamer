@@ -8,7 +8,7 @@ hint: services/backend/storage_api
 - [ ] Upload saves to a user's cloud storage
 - [ ] Retrieve saves from a user's cloud storage
 
-## Library API
+## Games API
 - [ ] Check if a torrent is cached
 = [ ] Add a torrent to a debrid service
 - [ ] Download a game to a user's cloud storage
@@ -17,6 +17,3 @@ hint: services/backend/storage_api
 
 ## Arcade API
 - [ ] 
-
-## Games API
-= [ ]

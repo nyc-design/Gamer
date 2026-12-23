@@ -8,14 +8,14 @@ this service's ZITADEL token attached and the acting user forwarded::
     from gamer_shared.core.services import Service
 
     response = await runtime.internal_transport.post(
-        Service.LIBRARY_API,
+        Service.GAMES_API,
         "/jobs",
         json=payload,
         on_behalf_of=principal.user_id,
         idempotency_key=key,
     )
 
-    async with runtime.internal_transport.stream(Service.LIBRARY_API, "GET", f"/jobs/{job_id}/events") as events:
+    async with runtime.internal_transport.stream(Service.GAMES_API, "GET", f"/jobs/{job_id}/events") as events:
         async for line in events.aiter_lines():
             ...
 

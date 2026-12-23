@@ -37,7 +37,7 @@ async def test_valid_token_is_verified_locally(
     claims = await _verifier(settings, jwks_cache).verify(make_token())
 
     assert claims["sub"] == "user-1"
-    assert claims["scope"] == "library:read"
+    assert claims["scope"] == "games:read"
     assert jwks_cache.calls == 1
 
 

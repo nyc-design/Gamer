@@ -22,7 +22,7 @@ from gamer_shared.http.token_provider import TokenProvider
 from gamer_shared.middleware.request_context import request_id_var
 from gamer_shared.runtime import ServiceRuntime
 
-LIBRARY_URL = "https://library.internal"
+GAMES_URL = "https://games.internal"
 
 
 @pytest.fixture
@@ -90,7 +90,7 @@ async def transport(
 
         return httpx.Response(200, json={"ok": True})
 
-    configured = settings.model_copy(update={"library_api_url": f"{LIBRARY_URL}/"})
+    configured = settings.model_copy(update={"games_api_url": f"{GAMES_URL}/"})
     provider = TokenProvider(
         configured,
         cache=cache_master,
@@ -106,7 +106,7 @@ async def test_a_call_carries_the_service_token_and_the_acting_user(
     transport: InternalTransport, calls: list[httpx.Request]
 ) -> None:
     response = await transport.get(
-        Service.LIBRARY_API,
+        Service.GAMES_API,
         "/internal/items/1",
         on_behalf_of="user-42",
         params={"depth": 1},
@@ -115,7 +115,7 @@ async def test_a_call_carries_the_service_token_and_the_acting_user(
     assert response.json() == {"ok": True}
 
     request = calls[-1]
-    assert str(request.url) == f"{LIBRARY_URL}/internal/items/1?depth=1"
+    assert str(request.url) == f"{GAMES_URL}/internal/items/1?depth=1"
     assert request.headers["Authorization"] == "Bearer minted-1"
     assert request.headers["X-User-Id"] == "user-42"
     assert "Idempotency-Key" not in request.headers
@@ -128,7 +128,7 @@ async def test_a_call_carries_the_service_token_and_the_acting_user(
 async def test_a_service_acting_for_itself_sends_no_user(
     transport: InternalTransport, calls: list[httpx.Request]
 ) -> None:
-    await transport.post(Service.LIBRARY_API, "internal/rescan", json={"section": "s1"})
+    await transport.post(Service.GAMES_API, "internal/rescan", json={"section": "s1"})
 
     assert calls[-1].method == "POST"
     assert "X-User-Id" not in calls[-1].headers
@@ -138,7 +138,7 @@ async def test_the_caller_chooses_the_idempotency_key(
     transport: InternalTransport, calls: list[httpx.Request]
 ) -> None:
     await transport.post(
-        Service.LIBRARY_API,
+        Service.GAMES_API,
         "/internal/jobs",
         json={},
         idempotency_key="parent-key:child-1",
@@ -153,7 +153,7 @@ async def test_identity_headers_cannot_be_passed_by_hand(
 ) -> None:
     with pytest.raises(ValueError):
         await transport.get(
-            Service.LIBRARY_API, "/internal/items/1", headers={header: "forged"}
+            Service.GAMES_API, "/internal/items/1", headers={header: "forged"}
         )
 
     assert calls == []
@@ -163,7 +163,7 @@ async def test_a_rejected_token_is_replaced_and_the_call_retried_once(
     transport: InternalTransport, calls: list[httpx.Request]
 ) -> None:
     response = await transport.post(
-        Service.LIBRARY_API, "/internal/revoked-first", json={"a": 1}
+        Service.GAMES_API, "/internal/revoked-first", json={"a": 1}
     )
 
     assert response.json() == {"ok": True}
@@ -174,7 +174,7 @@ async def test_a_rejected_token_is_replaced_and_the_call_retried_once(
     assert calls[-1].content == calls[0].content
 
     # The fresh token is kept, so the next call does not mint again.
-    await transport.get(Service.LIBRARY_API, "/internal/items/1")
+    await transport.get(Service.GAMES_API, "/internal/items/1")
     assert calls[-1].headers["Authorization"] == "Bearer minted-2"
 
 
@@ -182,7 +182,7 @@ async def test_a_second_401_raises(
     transport: InternalTransport, calls: list[httpx.Request]
 ) -> None:
     with pytest.raises(httpx.HTTPStatusError) as error:
-        await transport.get(Service.LIBRARY_API, "/internal/always-401")
+        await transport.get(Service.GAMES_API, "/internal/always-401")
 
     assert error.value.response.status_code == 401
     assert len(calls) == 2
@@ -192,7 +192,7 @@ async def test_a_failed_call_raises_with_the_body_and_is_not_retried(
     transport: InternalTransport, calls: list[httpx.Request]
 ) -> None:
     with pytest.raises(httpx.HTTPStatusError) as error:
-        await transport.delete(Service.LIBRARY_API, "/internal/items/missing")
+        await transport.delete(Service.GAMES_API, "/internal/items/missing")
 
     assert error.value.response.json() == {"detail": "Not found"}
     assert len(calls) == 1
@@ -202,7 +202,7 @@ async def test_a_stream_yields_before_the_body_is_read(
     transport: InternalTransport, calls: list[httpx.Request]
 ) -> None:
     async with transport.stream(
-        Service.LIBRARY_API, "GET", "/internal/jobs/1/events", on_behalf_of="user-42"
+        Service.GAMES_API, "GET", "/internal/jobs/1/events", on_behalf_of="user-42"
     ) as response:
         assert response.headers["Content-Type"] == "text/event-stream"
         assert [line async for line in response.aiter_lines() if line] == [
@@ -219,7 +219,7 @@ async def test_the_request_id_is_forwarded_and_cannot_be_forged(
     token = request_id_var.set("req-123")
 
     try:
-        await transport.get(Service.LIBRARY_API, "/internal/items/1")
+        await transport.get(Service.GAMES_API, "/internal/items/1")
 
     finally:
         request_id_var.reset(token)
@@ -228,7 +228,7 @@ async def test_the_request_id_is_forwarded_and_cannot_be_forged(
 
     with pytest.raises(ValueError):
         await transport.get(
-            Service.LIBRARY_API, "/internal/items/1", headers={"X-Request-Id": "forged"}
+            Service.GAMES_API, "/internal/items/1", headers={"X-Request-Id": "forged"}
         )
 
 
@@ -240,7 +240,7 @@ async def test_get_all_pages_walks_to_the_end(
     monkeypatch.setattr(internal_transport, "MAX_LIMIT", 2)
 
     items = await transport.get_all_pages(
-        Service.LIBRARY_API, "/pages", params={"kind": "file"}, on_behalf_of="user-42"
+        Service.GAMES_API, "/pages", params={"kind": "file"}, on_behalf_of="user-42"
     )
 
     assert items == [0, 1, 2, 3, 4]
@@ -255,16 +255,16 @@ async def test_get_all_pages_reads_a_page_nested_under_a_key(
     transport: InternalTransport,
 ) -> None:
     assert await transport.get_all_pages(
-        Service.LIBRARY_API, "/pages", page_key="children", params={"nested": 1}
+        Service.GAMES_API, "/pages", page_key="children", params={"nested": 1}
     ) == [0, 1, 2, 3, 4]
 
 
 async def test_a_path_cannot_leave_the_service_host(
     transport: InternalTransport, calls: list[httpx.Request]
 ) -> None:
-    await transport.get(Service.LIBRARY_API, "//evil.example/steal")
+    await transport.get(Service.GAMES_API, "//evil.example/steal")
 
-    assert calls[-1].url.host == "library.internal"
+    assert calls[-1].url.host == "games.internal"
 
 
 async def test_an_unconfigured_service_fails_before_any_request(

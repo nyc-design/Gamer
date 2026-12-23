@@ -22,7 +22,7 @@ No Gamer service uses the ported code yet. Three differences from the Arcade API
 
 `src/gamer_shared/contracts/arcade_contracts.py` holds what the Arcade API's Session Route takes and returns. A route belongs here only when another Gamer API calls it. Each contracts module starts with a list of every method and path and its result.
 
-The sections below are the ported package's own documentation. Their examples name a `storage_api` and a `library_api`, which Gamer also has, but the routes and models in the examples are illustrations and not Gamer's.
+The sections below are the ported package's own documentation. Their examples name a `storage_api` and a `games_api`, which Gamer also has, but the routes and models in the examples are illustrations and not Gamer's.
 
 ## Boundary
 
@@ -56,7 +56,7 @@ from gamer_shared.core.settings import SharedSettings
 
 
 class Settings(SharedSettings):
-    library_api_url: AnyHttpUrl
+    games_api_url: AnyHttpUrl
 
 
 settings = Settings()
@@ -150,18 +150,18 @@ from storage_api.runtime import runtime
 from gamer_shared.core.services import Service
 
 response = await runtime.internal_transport.get(
-    Service.LIBRARY_API,
+    Service.GAMES_API,
     f"/internal/items/{item_id}",
     on_behalf_of=principal.user_id,  # omit for work the service does for itself
 )
 item = response.json()
 
 await runtime.internal_transport.post(
-    Service.LIBRARY_API, "/jobs", json=job, idempotency_key=key
+    Service.GAMES_API, "/jobs", json=job, idempotency_key=key
 )
 
 async with runtime.internal_transport.stream(
-    Service.LIBRARY_API, "GET", f"/jobs/{job_id}/events"
+    Service.GAMES_API, "GET", f"/jobs/{job_id}/events"
 ) as events:
     async for line in events.aiter_lines():
         ...
@@ -430,7 +430,7 @@ uv run python services/backend/scripts/generate_clients.py
 
 The same script with `--check` fails when a client no longer matches its service. The contracts stay hand-written: a route answering with a model that is not in its contracts module fails generation. The exception is a route that no Gamer service calls: it passes `openapi_extra=NO_GENERATED_CLIENT`, gets no method, and keeps its models in its own API. The generated files are excluded from `ruff format`, because the script compares each file with what it would write.
 
-Until the Library API and the Saves API have routes and contracts, the Arcade API calls them through hand-written stubs in `arcade_api/app/services/clients/`. Those stubs are deleted when the generated clients exist.
+Until the Games API and the Saves API have routes and contracts, the Arcade API calls them through hand-written stubs in `arcade_api/app/services/clients/`. Those stubs are deleted when the generated clients exist.
 
 ## Caching
 
