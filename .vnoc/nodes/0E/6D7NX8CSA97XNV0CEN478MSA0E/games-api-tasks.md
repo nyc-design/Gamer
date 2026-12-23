@@ -4,3 +4,8 @@ hint: services/backend/games_api
 ---
 # games-api-tasks
 
+## Client API
+- [ ] Game search
+- [ ] Game metadata
+- [ ] Game sources
+- [ ] 
