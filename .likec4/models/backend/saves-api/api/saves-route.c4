@@ -1,0 +1,18 @@
+model {
+    extend gamerBackend.SavesAPI {
+        route SavesRoute 'Saves Route' {
+            endpoint create_save_slot 'Saves: POST /api/saves/slots'
+            endpoint list_save_slots 'Saves: GET /api/saves/slots'
+            endpoint get_save_slot 'Saves: GET /api/saves/slots/{save_slot_id}'
+            endpoint update_save_slot 'Saves: PATCH /api/saves/slots/{save_slot_id}'
+            endpoint delete_save_slot 'Saves: DELETE /api/saves/slots/{save_slot_id}'
+            endpoint check_out_save_slot 'Saves: POST /api/saves/slots/{save_slot_id}/checkout'
+            endpoint add_save_version 'Saves: POST /api/saves/slots/{save_slot_id}/versions'
+            endpoint release_save_slot 'Saves: DELETE /api/saves/slots/{save_slot_id}/checkout/{lease_id}'
+            endpoint list_save_versions 'Saves: GET /api/saves/versions'
+            endpoint get_save_version 'Saves: GET /api/saves/versions/{version_id}'
+            endpoint toggle_save_version_pin 'Saves: PUT /api/saves/versions/{version_id}/pin'
+            endpoint export_save_version 'Saves: GET /api/saves/export'
+        }
+    }
+}

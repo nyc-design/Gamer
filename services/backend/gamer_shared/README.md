@@ -20,6 +20,8 @@ No Gamer service uses the ported code yet. Three differences from the Arcade API
 
 ## Contracts
 
+`src/gamer_shared/contracts/saves_contracts.py` defines both Saves and Captures contracts. The generated `SavesClient` takes `on_behalf_of` for the acting user. List request models validate query parameters, which remain keyword arguments on the generated client. A save travels as a Sigil binary in the body of a request or a response. On `SavesClient`, `create_save_slot` and `add_save_version` take the binary as `content`, and `check_out_save_slot` and `export_save_version` yield the unread response. `check_out_save_slot` names a lease in the `X-Save-Lease-Id` response header, and `add_save_version` takes that `lease_id` and answers with `AddedSaveVersion`, which says whether the version became current or a branch. `toggle_save_version_pin` takes `ToggleSaveVersionPinRequest`. Slot summaries embed `current_version`; version summaries retain `parent_version_id` and use `deleted_at` to mark a version whose file pruning deleted. See the [Saves API](../saves_api/README.md) for examples and stub behavior.
+
 `src/gamer_shared/contracts/arcade_contracts.py` holds what the Arcade API's Session Route takes and returns. A route belongs here only when another Gamer API calls it. Each contracts module starts with a list of every method and path and its result.
 
 The sections below are the ported package's own documentation. Their examples name a `storage_api` and a `library_api`, which Gamer also has, but the routes and models in the examples are illustrations and not Gamer's.
@@ -422,7 +424,7 @@ runtime = ClientRuntime(settings)
 session = await runtime.arcade_client.get_session(session_id, on_behalf_of=user_id)
 ```
 
-Clients are generated, never edited. A service declares a route with models from its contracts module; the client gets one method per route, named after the route function and taking its parameters. A route that paginates also gets `<name>_all_pages`, built on `InternalTransport.get_all_pages`. After adding or changing a route, from the repo root:
+Clients are generated, never edited. A service declares a route with models from its contracts module; the client gets one method per route, named after the route function and taking its parameters. A route that paginates also gets `<name>_all_pages`, built on `InternalTransport.get_all_pages`. A route can carry raw bytes instead of JSON, declared in its OpenAPI operation as a `{"type": "string", "format": "binary"}` schema. For a request body of raw bytes, the method takes `content`, either whole as `bytes` or in chunks as an async iterable. For a response of raw bytes, the method is an async context manager that yields the `httpx.Response` before its body is read, so the caller can read a large file in chunks with `aiter_bytes()` and read the headers from the same response. After adding or changing a route, from the repo root:
 
 ```bash
 uv run python services/backend/scripts/generate_clients.py

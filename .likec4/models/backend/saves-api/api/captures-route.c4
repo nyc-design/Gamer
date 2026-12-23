@@ -1,0 +1,12 @@
+model {
+    extend gamerBackend.SavesAPI {
+        route CapturesRoute 'Captures Route' {
+            endpoint list_captures 'Saves: GET /api/captures'
+            endpoint create_capture 'Saves: POST /api/captures'
+            endpoint get_capture 'Saves: GET /api/captures/{capture_id}'
+            endpoint update_capture 'Saves: PATCH /api/captures/{capture_id}'
+            endpoint delete_capture 'Saves: DELETE /api/captures/{capture_id}'
+            endpoint download_capture 'Saves: GET /api/captures/{capture_id}/download'
+        }
+    }
+}

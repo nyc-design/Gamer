@@ -1,0 +1,10 @@
+
+model {
+    extend gamerBackend {
+        api SavesAPI {
+            title 'Saves API'
+            technology 'FastAPI'
+            description 'The Saves Route manages the save slots of a game, the lease a client holds on a slot, and save versions. The Captures Route manages screenshots and clips, whether or not the session added a save version.'
+        }
+    }
+}

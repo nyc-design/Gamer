@@ -1,0 +1,14 @@
+views {
+    view savesApi of gamerBackend.SavesAPI {
+        title 'API: Saves'
+        include *
+    }
+    view saveOperations of gamerBackend.SavesAPI.SavesRoute {
+        title 'API: Save slots, leases and versions'
+        include *
+    }
+    view captureOperations of gamerBackend.SavesAPI.CapturesRoute {
+        title 'API: Captures'
+        include *
+    }
+}

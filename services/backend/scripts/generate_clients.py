@@ -24,6 +24,18 @@ client gets one method:
 A route taking ``limit`` and ``offset`` and answering with a ``Page`` (itself,
 or in one field of its model) also gets ``<name>_all_pages``.
 
+A route can carry raw bytes instead of JSON. The route declares them in its
+OpenAPI operation as a ``{"type": "string", "format": "binary"}`` schema under
+their media type, for example ``application/octet-stream``:
+
+- as the request body, the method takes them as ``content``, either whole as
+  ``bytes`` or in chunks as an ``AsyncIterable[bytes]``. ``content`` is a
+  keyword that defaults to ``None`` when the route does not require a body;
+- as a 2xx response, the method is an async context manager that yields the
+  ``httpx.Response`` before its body is read. The caller reads the body with
+  ``aread()`` or ``aiter_bytes()``, and reads the status code and the headers
+  from the same response.
+
 A route declared with ``openapi_extra=NO_GENERATED_CLIENT`` (from
 ``gamer_shared.clients``) gets no method, and its models need not be in the
 contracts module. That is for a route no Gamer service calls, such as the
@@ -59,6 +71,9 @@ PRIMITIVES = {
     "null": "None",
 }
 PAGE_PARAMS = {"limit", "offset"}
+# How a method takes a request body that is raw bytes: whole, or in chunks.
+CONTENT = "bytes | AsyncIterable[bytes]"
+STANDARD_LIBRARY = ("from collections", "from contextlib", "from typing")
 # The key a route sets to False in its OpenAPI operation to be left out.
 (CLIENT_FLAG,) = NO_GENERATED_CLIENT
 ZITADEL_SETTINGS = (
@@ -145,21 +160,27 @@ class Schema:
             else:
                 optional.append(f"{parameter['name']}: {annotation} = {default!r}")
 
-        body = _json_schema(operation.get("requestBody", {}))
-        returned = _json_schema(
-            next(
-                (
-                    response
-                    for code, response in operation.get("responses", {}).items()
-                    if code.startswith("2")
-                ),
-                {},
-            )
-        )
+        request_body = operation.get("requestBody", {})
+        body = _json_schema(request_body)
+        content_type = _binary_media_type(request_body) if body is None else None
+        successes = [
+            response
+            for code, response in operation.get("responses", {}).items()
+            if code.startswith("2")
+        ]
+        binary_response = any(_binary_media_type(response) for response in successes)
+        returned = None if binary_response else _json_schema(next(iter(successes), {}))
         returns = self.type_of(returned) if returned is not None else "None"
+
+        if binary_response:
+            returns = "AsyncIterator[httpx.Response]"
 
         if body is not None:
             required.append(f"body: {self.type_of(body)}")
+        elif content_type and request_body.get("required"):
+            required.append(f"content: {CONTENT}")
+        elif content_type:
+            optional.append(f"content: {CONTENT} | None = None")
 
         method = {
             "name": operation["operationId"],
@@ -176,6 +197,10 @@ class Schema:
             # httpx would send an unset parameter as an empty string.
             "drop_unset": nullable,
             "body": self.type_of(body) if body is not None else None,
+            # The media type of a request body that is raw bytes, or None.
+            "content_type": content_type,
+            # The route answers with raw bytes, so the method yields the unread response.
+            "binary_response": binary_response,
             "returns": returns,
             # A single contract model validates itself; anything else needs an adapter.
             "is_model": hasattr(self.contracts, returns),
@@ -226,6 +251,18 @@ def _json_schema(holder: dict[str, Any]) -> dict[str, Any] | None:
     return holder.get("content", {}).get("application/json", {}).get("schema")
 
 
+def _binary_media_type(holder: dict[str, Any]) -> str | None:
+    """Returns the media type under which `holder` declares raw bytes, or None when it declares none. `holder` is the request body or one response of an OpenAPI operation."""
+    return next(
+        (
+            media_type
+            for media_type, content in holder.get("content", {}).items()
+            if content.get("schema", {}).get("format") == "binary"
+        ),
+        None,
+    )
+
+
 def render(name: str, document: dict[str, Any]) -> str | None:
     schema = Schema(name, document)
     methods = schema.methods()
@@ -262,7 +299,15 @@ def render(name: str, document: dict[str, Any]) -> str | None:
         and re.search(rf"(?<!`)\b{model}\b", body)
         and model != "Page"
     )
+    abc_names = [
+        abc_name for abc_name in ("AsyncIterable", "AsyncIterator") if abc_name in body
+    ]
     imports = [
+        f"from collections.abc import {', '.join(abc_names)}" if abc_names else "",
+        "from contextlib import asynccontextmanager"
+        if "@asynccontextmanager" in body
+        else "",
+        "import httpx" if "httpx." in body else "",
         "from typing import Any" if re.search(r"\bAny\b", body) else "",
         "from pydantic import TypeAdapter" if "TypeAdapter(" in body else "",
         f"from gamer_shared.contracts.{name}_contracts import {', '.join(contracts)}"
@@ -280,7 +325,7 @@ def render(name: str, document: dict[str, Any]) -> str | None:
         "\n".join(
             sorted(
                 filter(None, imports),
-                key=lambda line: (not line.startswith("from typing"), line),
+                key=lambda line: (not line.startswith(STANDARD_LIBRARY), line),
             )
         ),
     )
