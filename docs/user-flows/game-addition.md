@@ -1,4 +1,4 @@
-## Add a Game to the Library
+## Game Addition Sequence
 
 ```mermaid
 sequenceDiagram
