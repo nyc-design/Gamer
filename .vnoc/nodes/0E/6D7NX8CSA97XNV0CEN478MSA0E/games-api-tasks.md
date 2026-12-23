@@ -8,4 +8,8 @@ hint: services/backend/games_api
 - [ ] Game search
 - [ ] Game metadata
 - [ ] Game sources
-- [ ] 
+- [ ] Game addition
+- [ ] Game addition progres / status
+- [ ] List and search games
+- [ ] Delete games
+- [ ] Game library details
