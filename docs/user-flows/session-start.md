@@ -33,7 +33,7 @@ flowchart TD
     end
 ```
 
-## Session Start Flow
+## Session Start Detail Flow
 ```mermaid
 flowchart LR
     A([User]) --> B
