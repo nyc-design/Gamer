@@ -146,7 +146,7 @@ sequenceDiagram
         A->>S: Check out slot
         S-->>A: Lease and current save, if any
     end
-    A->>A: Store session and prepare its WebDAV tree
+    A->>A: Store session
     A->>Q: Queue commands with dependencies and release boot
     A->>R: Publish nudge
     A-->>C: Session ID and starting status
@@ -165,8 +165,9 @@ sequenceDiagram
         G->>A: Report tailnet addresses
     and Prepare the session
         G->>M: Mount session WebDAV
-        M->>A: List session folders
-        A-->>M: WebDAV listings
+        M->>A: PROPFIND on the session WebDAV path
+        A->>A: Build the requested listing from session records
+        A-->>M: WebDAV listing
         G->>A: Report mount ready
         A->>Q: Release cache, configure and stream
         par Cache missing files
