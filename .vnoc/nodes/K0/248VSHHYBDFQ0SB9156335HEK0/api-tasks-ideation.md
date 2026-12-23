@@ -19,4 +19,4 @@ hint: services/backend/storage_api
 - [ ]
 
 ## Games API
-= [ ] 
+= [ ]
