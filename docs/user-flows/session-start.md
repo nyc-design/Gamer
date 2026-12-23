@@ -111,3 +111,137 @@ flowchart LR
     J4 -->|capture, input| J3
     A -.->|stream| J4
 ```
+
+### Session Start Sequence
+
+This example follows an emulator session from game selection to the first streamed frames. The Arcade Agent already subscribes to the arcade's Redis channel. The agent claims each released command through the Arcade API and reports progress and results there.
+
+```mermaid
+sequenceDiagram
+    actor U as Player
+    participant B as Session Builder
+    participant C as Client API
+    participant L as Library API
+    participant S as Saves API
+    participant A as Arcade API
+    participant Q as Command Queue
+    participant R as Redis Pub/Sub
+    participant G as Arcade Agent
+    participant M as rclone
+    participant T as Storage API
+    participant K as Credentials API
+    participant D as File Provider
+    participant P as Punktfunk
+    participant E as Emulator
+
+    U->>B: Open Session Builder
+    B->>C: Request library
+    C->>L: List games
+    L-->>C: Games and platforms
+    C-->>B: Available games
+    U->>B: Select games
+    B->>C: Request save slots and session options
+    par Save selection
+        C->>S: List slots for the selected games
+        S-->>C: Slots and checkout status
+    and Session options
+        C->>A: List emulators, arcades, tools and configurations
+        A-->>C: Available options and controller mappings
+    end
+    C-->>B: Show slots and session options
+    U->>B: Choose saves, emulator, arcade, tools, controls and settings
+    U->>B: Press Play
+    B->>C: Submit selections
+    C->>A: Start session
+    A->>R: Check for an agent subscriber
+    R-->>A: Subscriber count
+    A->>A: Validate arcade availability and selections
+    break Arcade unavailable or selections invalid
+        A-->>C: Reject before checkout
+        C-->>B: Show why the session cannot start
+    end
+    loop Each selected save slot
+        A->>S: Check out slot
+        S-->>A: Lease and current save, if any
+    end
+    A->>A: Store session and prepare its WebDAV tree
+    A->>Q: Queue commands with dependencies and release boot
+    A->>R: Publish nudge
+    A-->>C: Session ID and starting status
+    C-->>B: Show launch progress
+    R-->>G: Commands available
+    G->>A: Claim released commands
+    A->>Q: Claim boot
+    Q-->>A: Boot command
+    A-->>G: Signed boot command
+    G->>G: Start or reuse the guest environment
+    G->>A: Report boot result
+    A->>Q: Record result and release network and mount
+
+    par Network runs independently
+        G->>G: Join the tailnet
+        G->>A: Report tailnet addresses
+    and Prepare the session
+        G->>M: Mount session WebDAV
+        M->>A: List session folders
+        A-->>M: WebDAV listings
+        G->>A: Report mount ready
+        A->>Q: Release cache, configure and stream
+        par Cache missing files
+            loop Each file absent from the Arcade cache
+                M->>A: Request file over WebDAV
+                alt Game file
+                    A->>L: Request game file URL
+                    L->>T: Resolve stored file
+                else Emulator, tool or firmware
+                    A->>T: Resolve package or firmware
+                end
+                T->>K: Request provider credentials
+                K-->>T: Credentials
+                alt Game file
+                    T-->>L: Signed URL
+                    L-->>A: Signed URL
+                else Emulator, tool or firmware
+                    T-->>A: Signed URL
+                end
+                A-->>M: HTTP 302 to provider
+                M->>D: Follow redirect
+                D-->>M: File bytes
+            end
+            G->>A: Report cache ready
+        and Configure emulator
+            G->>M: Read session configuration
+            M->>A: Request configuration
+            A-->>M: Configuration files
+            M-->>G: Files for the local emulator directory
+            G->>A: Report configuration ready
+        and Prepare streaming and controls
+            G->>P: Enable pairing
+            P-->>G: Pairing PIN and port
+            G->>A: Report stream details
+            A->>Q: Release apply
+            G->>G: Apply controls, hotkeys and replay settings
+            G->>A: Report settings applied
+        end
+        A->>Q: Release launch after cache, configure and apply
+        G->>A: Claim launch
+        A-->>G: Signed launch command
+        G->>E: Launch the game
+        E->>M: Read game and save files
+        G->>A: Report launch progress
+        B->>C: Request session details
+        C->>A: Get connection details
+        A-->>C: Available addresses, port and pairing PIN
+        C-->>B: Connection details for the player
+        U->>P: Connect and pair
+        E-->>P: Video and audio
+        P-->>U: Stream gameplay
+        U->>P: Send input
+        P->>E: Forward input
+        opt Game writes a save
+            E->>M: Write native save files
+            M->>A: Upload changes over WebDAV
+            A->>S: Record working files for the checkout
+        end
+    end
+```
