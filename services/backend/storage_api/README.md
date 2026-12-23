@@ -2,7 +2,7 @@
 
 File management across storage providers, and presigned URLs.
 
-This service is a scaffold. `app/main.py` serves only the public health check `GET /healthz`. No route, contract or database model is declared yet.
+This service is a scaffold. `app/main.py` serves only the public health check `GET /healthz`. `app/api/files_route.py` each declare a router without endpoints. No contract or database model is declared yet.
 
 Planned routes: Files Route (`docs/user-flows.md`, Session Start Flow).
 

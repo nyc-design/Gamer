@@ -2,7 +2,7 @@
 
 Arcades, sessions, emulators, tools, configurations and the command queue. The Arcade API decides everything an arcade does and tells the Arcade Agent through signed commands (`docs/arcade-architecture.md`). The agent itself is in the repository `nyc-design/Gamer-Arcade`.
 
-On `main` this service is a scaffold. `app/main.py` serves only the public health check `GET /healthz`, and no route, contract or database model is declared. The routes are being built on the branch `arcade-api` (pull request 29), which replaces these files when it merges.
+On `main` this service is a scaffold. `app/main.py` serves only the public health check `GET /healthz`. `app/api/session_route.py` and `app/api/arcade_route.py` each declare a router without endpoints. No contract or database model is declared yet. The routes are being built on the branch `arcade-api` (pull request 29), which replaces these files when it merges.
 
 Planned routes: Session Route and Arcade Route (`docs/gamer-tree.md`). The LikeC4 model in `.likec4/models/backend/arcade-api/` also has Emulator, Tools, Configurations and WebDAV routes.
 

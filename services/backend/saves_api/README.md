@@ -2,7 +2,7 @@
 
 Save slots of a game, the lease a client holds on a slot, save versions, and captures (screenshots and clips). A save travels as a Sigil binary.
 
-On `main` this service is a scaffold. `app/main.py` serves only the public health check `GET /healthz`, and no route, contract or database model is declared. The routes are being built on the branch `saves-api` (pull request 30), which replaces these files when it merges.
+On `main` this service is a scaffold. `app/main.py` serves only the public health check `GET /healthz`. `app/api/saves_route.py` and `app/api/captures_route.py` each declare a router without endpoints. No contract or database model is declared yet. The routes are being built on the branch `saves-api` (pull request 30), which replaces these files when it merges.
 
 Planned routes: Saves Route and Captures Route. Their 18 endpoints are modelled in `.likec4/models/backend/saves-api/`.
 
