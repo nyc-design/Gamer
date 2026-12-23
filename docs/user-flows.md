@@ -33,6 +33,36 @@ flowchart TD
     end
 ```
 
+## Add a Game to the Library
+
+```mermaid
+flowchart TD
+    Search([Search by title]) --> Client[Client API]
+    Client --> Catalog[Games API returns matching games and platforms]
+    Catalog --> Pick[Choose a game and platform]
+    Pick --> Choice{How do you want to add it?}
+
+    Feeds[Community JSON catalogs] --> Match[Match by store ID or by title and platform]
+    Titles[Game catalog IDs and titles] --> Match
+    Match --> Index[(Source index by game and platform)]
+
+    Choice -->|Find a download| Options[Library API lists matching releases]
+    Index --> Options
+    Options --> Release[Choose release, source and debrid provider]
+    Release --> Mode{Where should the game live?}
+    Mode -->|On demand| Ref[Keep the source URI and file or archive path]
+    Mode -->|Save to cloud| Fetch[Resolve the source through the debrid provider]
+    Fetch --> Extract[Read the selected game files from the download or archive]
+    Extract --> Store[Storage API writes files to the user's cloud]
+    Choice -->|Upload my ROM| Upload[Select a local file and confirm the game and platform]
+    Upload --> Store
+    Store -->|Stored file IDs| Register
+    Ref -->|Source reference| Register[Library API registers the game and file locations]
+    Register --> Library([Game appears in the user's library])
+```
+
+For example, Gamer can match a Digimon Story Time Stranger release in a community catalog to `steam:1984270`. Adding it on demand stores the source reference. When a session needs the files, Gamer checks the Arcade cache first and resolves a fresh provider link on a cache miss. A cloud copy uses the stored files on subsequent launches.
+
 ## Session Start Flow
 ```mermaid
 flowchart LR
