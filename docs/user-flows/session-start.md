@@ -124,6 +124,7 @@ The Arcade API allocates a session ID and uses `aioboto3` to write directly to i
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant C as Client API
     participant A as Arcade API
     participant R as Redis Pub/Sub
@@ -156,6 +157,7 @@ A new slot has a manifest with writable mounts and an empty file list. The first
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant C as Client API
     participant A as Arcade API
     participant Q as Command Queue
@@ -181,6 +183,7 @@ The network command runs independently. A player on the local network can connec
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant G as Arcade Agent
     participant M as rclone
     participant A as Arcade API
@@ -208,6 +211,7 @@ Once the mount is ready, the Arcade API releases cache, configure and stream tog
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant A as Arcade API
     participant G as Arcade Agent
     participant M as rclone
@@ -240,6 +244,7 @@ This happens inside the cache step above, once per cache miss. Storage API obtai
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant M as rclone
     participant A as Arcade API
     participant L as Library API
@@ -265,6 +270,7 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
+    autonumber
     actor U as Player
     participant C as Client API
     participant A as Arcade API
@@ -294,6 +300,7 @@ The Arcade API maps each WebDAV save path to the slot prefix and mount from chec
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant E as Emulator
     participant M as rclone
     participant A as Arcade API

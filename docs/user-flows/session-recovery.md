@@ -19,6 +19,7 @@ Losing the stream alone does not trigger stop, another checkout or a second laun
 
 ```mermaid
 sequenceDiagram
+    autonumber
     actor U as Player
     participant C as Client API
     participant A as Arcade API
@@ -46,6 +47,7 @@ A claim deadline applies only while a released startup command is unclaimed. On 
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant C as Client API
     participant A as Arcade API
     participant Q as Command Queue
@@ -78,6 +80,7 @@ While the host is unreachable, keep the session record and working objects. A st
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant G as Arcade Agent
     participant A as Arcade API
     participant H as Guest environment
@@ -107,6 +110,7 @@ The host's rclone write cache can contain newer files than Arcade API's internal
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant A as Arcade API
     participant G as Arcade Agent
     participant M as rclone
@@ -141,6 +145,7 @@ After a confirmed flush, resume each checkout independently. The proposed commit
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant A as Arcade API
     participant W as Internal S3
     participant S as Saves API
@@ -174,6 +179,7 @@ A retry resumes at the first unfinished cleanup step. Stop, flush, unmount and s
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant C as Client API
     participant A as Arcade API
     participant G as Arcade Agent

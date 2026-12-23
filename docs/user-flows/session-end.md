@@ -4,6 +4,7 @@ The player can end a [running session](session-start.md#session-start-sequence) 
 
 ```mermaid
 sequenceDiagram
+    autonumber
     actor U as Player
     participant C as Client API
     participant A as Arcade API

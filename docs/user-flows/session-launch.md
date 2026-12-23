@@ -4,6 +4,7 @@ The player chooses what to play and where to run it. Pressing Play sends one req
 
 ```mermaid
 sequenceDiagram
+    autonumber
     actor U as Player
     participant B as Session Builder
     participant C as Client API
