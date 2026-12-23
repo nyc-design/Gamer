@@ -18,6 +18,7 @@ The project is in the design phase: user flows, then the LikeC4 model, then data
 - RomM is close to 1:1 with Gamer. Check how RomM does something before designing it here, and copy its code when that is valuable; see `docs/romm-reference.md`.
 - Python services use FastAPI, Pydantic and uv; run `uvx ruff check` and `uvx ruff format --check` on Python changes.
 - Keep `docs/`, the LikeC4 model and the database models in step when one of them changes.
+- Tasks are tracked with Backlog.md on the `backlog` branch, checked out at `/workspaces/worktrees/backlog/Gamer`; read the backlog-md skill before working on a task.
 - V-NOC notes are in `.vnoc/`, initialized without source markers (`ids = none`), so attach notes with `vnoc doc new --no-marker`.
 - The repository root is a uv workspace (`uv sync --all-packages`); a new service is added to `members` and to `[tool.ruff] src` in the root `pyproject.toml`, and runs its tests with `uv run pytest` from its own folder.
 - A service follows WatchParty-Link's layout (`app/api/<name>_route.py`, `app/core/`, `app/models/`, `app/services/`, `tests/test_routes.py`), and the contracts of a route that another Gamer API calls live in `services/backend/gamer_shared/src/gamer_shared/contracts/<api>_contracts.py`. Contracts of a route that only an outside caller uses, such as the Arcade Route for the Rust agent, stay in the service under `app/models/contracts/`.
