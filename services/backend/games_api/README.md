@@ -1,10 +1,10 @@
 # Games API
 
-Game records and metadata.
+Game records and metadata, and the games in each user's library with the files registered for each game. The Games API replaces the former Library API, which was folded into it on 2026-12-23.
 
 This service is a scaffold. `app/main.py` serves only the public health check `GET /healthz`. No route, contract or database model is declared yet.
 
-Planned routes: None yet. `docs/user-flows.md` shows the Client API calling the Games API for the Game Details Page, but no route is named.
+Planned routes: Library Route (`docs/user-flows/session-start.md`). `docs/user-flows/game-addition.md` also shows game search, game details, game sources and adding a game, for which no route is named yet.
 
 ## Layout
 

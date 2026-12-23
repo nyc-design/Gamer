@@ -20,7 +20,7 @@ owns it as ``runtime.token_provider``, sharing the runtime's cache::
     from storage_api.runtime import runtime
 
     await runtime.token_provider.authorize()
-    response = await runtime.token_provider.client.get(f"{settings.library_api_url}/internal/library")
+    response = await runtime.token_provider.client.get(f"{settings.games_api_url}/internal/library")
 
 Authlib attaches the access token to the request automatically.
 """

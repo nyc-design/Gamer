@@ -24,17 +24,8 @@
       "name": "Games API",
       "patterns": [
         "Gamer/.likec4/models/backend/games-api/**",
+        "Gamer/.likec4/views/backend/games-api.c4",
         "Gamer/services/backend/games_api/**",
-        "Gamer/services/backend/gamer_shared/**"
-      ]
-    },
-    {
-      "id": "scope-library-api",
-      "name": "Library API",
-      "patterns": [
-        "Gamer/.likec4/models/backend/library-api/**",
-        "Gamer/.likec4/views/backend/library-api.c4",
-        "Gamer/services/backend/library_api/**",
         "Gamer/services/backend/gamer_shared/**"
       ]
     },

@@ -44,8 +44,8 @@ def test_principal_permission_helpers() -> None:
 
     assert principal.has_permissions({Permission.STORAGE_RESOLVE})
     assert principal.missing_permissions(
-        {Permission.STORAGE_RESOLVE, Permission.LIBRARY_WRITE}
-    ) == frozenset({Permission.LIBRARY_WRITE})
+        {Permission.STORAGE_RESOLVE, Permission.GAMES_WRITE}
+    ) == frozenset({Permission.GAMES_WRITE})
 
 
 def test_actor_key_attributes_delegated_calls_to_the_user() -> None:

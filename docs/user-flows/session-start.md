@@ -3,10 +3,9 @@
 flowchart TD
     A([User]) --> B[Library Page]
     B --> C[Client API]
-    C --> E[Library API]
+    C --> E[Games API]
     B --> D[Game Details Page]
     D --> C
-    C --> F[Games API]
     B & D --> G
 
     subgraph G[Session Builder]
@@ -55,7 +54,7 @@ flowchart LR
         C3[Arcade Route]
     end
 
-    subgraph D[Library API]
+    subgraph D[Games API]
         D1[Library Route]
     end
 

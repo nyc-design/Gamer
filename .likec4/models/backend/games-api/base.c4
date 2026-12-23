@@ -3,7 +3,7 @@ model {
         api GamesAPI {
             title 'Games API'
             technology 'Python, FastAPI'
-            description 'Game records and metadata, shown on the Game Details Page. Its routes are not mapped yet.'
+            description 'Game records and metadata, shown on the Game Details Page, and the games each user has in their library with the files registered for each game. It replaces the former Library API. Only the Library Route is mapped so far; the routes for game search, metadata and sources are not.'
         }
     }
 }

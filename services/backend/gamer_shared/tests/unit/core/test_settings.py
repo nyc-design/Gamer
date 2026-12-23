@@ -76,7 +76,7 @@ def test_require_checks_name_every_missing_variable() -> None:
 def test_services_read_the_environment_and_add_their_own_fields(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("SERVICE_NAME", "library-api")
+    monkeypatch.setenv("SERVICE_NAME", "games-api")
     monkeypatch.setenv("ZITADEL_ISSUER", ISSUER)
     monkeypatch.setenv("STORAGE_API_URL", "https://storage.internal/")
 
@@ -85,13 +85,13 @@ def test_services_read_the_environment_and_add_their_own_fields(
 
     settings = Settings()
 
-    assert settings.service_name == "library-api"
+    assert settings.service_name == "games-api"
     # Underscores or hyphens, trailing slash stripped, so callers can join a
     # path onto it without thinking about it.
     assert settings.internal_service_url("storage_api") == "https://storage.internal"
 
-    with pytest.raises(ConfigurationError, match="library-api"):
-        settings.internal_service_url("library-api")
+    with pytest.raises(ConfigurationError, match="games-api"):
+        settings.internal_service_url("games-api")
 
 
 def test_defaults_every_service_inherits(settings: SharedSettings) -> None:

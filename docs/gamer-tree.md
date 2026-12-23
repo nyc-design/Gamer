@@ -24,9 +24,8 @@ services
       search-route
       games-route
       saves-route
-    library_api
-      library-route
     games_api
+      library-route
     storage_api
       files-route
     credentials_api
@@ -62,7 +61,6 @@ A scaffold is a service that starts and answers `GET /healthz`, with the shared 
 | Shared package | `services/backend/gamer_shared` | Ported from WatchParty-Link and tested. |
 | Client generator | `services/backend/scripts` | Working. Writes `gamer_shared/clients/`. |
 | Client API | `services/backend/client_api` | Scaffold. |
-| Library API | `services/backend/library_api` | Scaffold. |
 | Games API | `services/backend/games_api` | Scaffold. |
 | Storage API | `services/backend/storage_api` | Scaffold. |
 | Credentials API | `services/backend/credentials_api` | Scaffold. |

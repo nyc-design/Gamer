@@ -1,0 +1,11 @@
+views {
+
+    view gamesApi of Backend.GamesAPI {
+        title 'API: Games API'
+        description 'Game records, the user\'s library and the routes that read them.'
+
+        include Backend.GamesAPI, Backend.GamesAPI.*
+        include * -> Backend.GamesAPI.*, Backend.GamesAPI.* -> *
+    }
+
+}

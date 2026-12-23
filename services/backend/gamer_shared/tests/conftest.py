@@ -58,7 +58,7 @@ def make_token(rsa_private_key: rsa.RSAPrivateKey):
             "aud": [PROJECT_ID, CLIENT_ID],
             "iat": now,
             "exp": now + 900,
-            "scope": "library:read",
+            "scope": "games:read",
         }
         claims.update(overrides)
 

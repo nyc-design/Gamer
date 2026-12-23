@@ -10,7 +10,7 @@ one runtime::
 
 
     class Settings(SharedSettings):
-        library_api_url: AnyHttpUrl
+        games_api_url: AnyHttpUrl
 
 
     settings = Settings()

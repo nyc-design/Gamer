@@ -36,7 +36,7 @@ from pydantic import BaseModel, Field
 HostOS = Literal["windows", "macos", "linux"]
 HostArch = Literal["x86_64", "arm64"]
 
-# How a game came into the user's library, which the user states when adding the game. The Library API stores it on the game, and this type moves to that API's contracts once it has them.
+# How a game came into the user's library, which the user states when adding the game. The Games API stores it on the game, and this type moves to that API's contracts once it has them.
 # "rom": a game file for an emulator. "portable": a PC game uploaded as a folder or archive that runs as it is. "repack": a PC game uploaded as an installer, which the arcade runs once. "steam": a game in the user's Steam library, which has no uploaded file because Steam downloads it on the arcade.
 GameSource = Literal["rom", "portable", "repack", "steam"]
 
@@ -158,7 +158,7 @@ class StartSessionRequest(BaseModel):
     arcade_id: str
     game_ids: list[str] = Field(
         min_length=1
-    )  # Library API game IDs, on any platforms. With an emulator, the game launched is the first one whose platform the emulator runs. Without one, it is the first PC game
+    )  # Games API game IDs, on any platforms. With an emulator, the game launched is the first one whose platform the emulator runs. Without one, it is the first PC game
     emulator_id: str | None = (
         None  # None: the session plays a PC game, and the server chooses the runner from that game's source
     )

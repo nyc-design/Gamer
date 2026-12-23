@@ -12,7 +12,7 @@ owned by this package; only the *values* differ per deployed service.
     from gamer_shared.core.settings import SharedSettings
 
     class Settings(SharedSettings):
-        library_api_url: AnyHttpUrl
+        games_api_url: AnyHttpUrl
 
     settings = Settings()
 """
@@ -137,7 +137,6 @@ class SharedSettings(BaseSettings):
         default=None, alias="CREDENTIALS_API_URL"
     )
     games_api_url: AnyHttpUrl | None = Field(default=None, alias="GAMES_API_URL")
-    library_api_url: AnyHttpUrl | None = Field(default=None, alias="LIBRARY_API_URL")
     romm_api_url: AnyHttpUrl | None = Field(default=None, alias="ROMM_API_URL")
     saves_api_url: AnyHttpUrl | None = Field(default=None, alias="SAVES_API_URL")
     storage_api_url: AnyHttpUrl | None = Field(default=None, alias="STORAGE_API_URL")
@@ -300,7 +299,6 @@ class SharedSettings(BaseSettings):
             "client-api": self.client_api_url,
             "credentials-api": self.credentials_api_url,
             "games-api": self.games_api_url,
-            "library-api": self.library_api_url,
             "romm-api": self.romm_api_url,
             "saves-api": self.saves_api_url,
             "storage-api": self.storage_api_url,
