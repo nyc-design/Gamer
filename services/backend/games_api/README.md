@@ -17,6 +17,7 @@ The layout is the one every Gamer backend service uses (see the root `AGENTS.md`
 | `app/api/<name>_route.py` | One file per route, holding that route's endpoints. Each endpoint carries a stage marker comment such as `# STUB: function_name`. |
 | `app/models/` | Database models, and the contracts of routes that only an outside caller uses. Contracts of routes another Gamer API calls go in `gamer_shared/contracts/`. |
 | `app/services/<area>/` | The helper functions the endpoints call. |
+| `docs/` | Longer documents about this service, one topic per file. |
 | `tests/test_routes.py` | Route tests. `tests/conftest.py` replaces remote token verification. |
 
 ## Run and test

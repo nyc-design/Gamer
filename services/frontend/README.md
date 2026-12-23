@@ -29,6 +29,7 @@ The Session Builder is not a page. The Session Builder is the sequence of steps 
 | `index.html`   | The single HTML page Vite serves.                                                                                         |
 | `src/main.tsx` | Mounts `App` on the `#root` element.                                                                                      |
 | `src/App.tsx`  | The root component.                                                                                                       |
+| `docs/`        | Longer documents about the web app, one topic per file.                                                                   |
 | `biome.json`   | Biome formatting and lint rules. `vcs.root` points at the repository root, because the `.gitignore` Biome reads is there. |
 
 Types for Client API responses will be generated from the Client API's OpenAPI document with `openapi-typescript` once the Client API has routes. Do not write response types by hand.
