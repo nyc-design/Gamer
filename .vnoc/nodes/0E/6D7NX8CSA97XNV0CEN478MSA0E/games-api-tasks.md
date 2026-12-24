@@ -7,9 +7,14 @@ hint: services/backend/games_api
 ## Client API
 - [ ] Game search
 - [ ] Game metadata
-- [ ] Game sources
+- [ ] Add game source
+- [ ] Delete game source
+- [ ] Search game sources
+- [ ] Game source details
 - [ ] Game addition
 - [ ] Game addition progres / status
+- [ ] DLC / update addition
+- [ ] DLC / update progress / status
 - [ ] List and search games
 - [ ] Delete games
 - [ ] Game library details
