@@ -4,3 +4,6 @@ hint: services/backend/saves_api
 ---
 # saves-api-tasks
 
+## Arcade API
+- [ ] Check save slot
+- [ ] Update save slo- [ ]

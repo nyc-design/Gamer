@@ -22,3 +22,6 @@ hint: services/backend/client_api
 - [ ] saves slots through saves api
 - [ ] emulators, arcades, tools, and configurations through arcade api
 - [ ] session start through arcade api
+- [ ] show session status
+- [ ] show Punktfunk connection details through Arcade API
+- [ ] end session through Arcade API

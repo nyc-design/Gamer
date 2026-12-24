@@ -13,3 +13,10 @@ hint: services/backend/games_api
 - [ ] List and search games
 - [ ] Delete games
 - [ ] Game library details
+- [ ] Platform assets
+- [ ] Game assets
+- [ ] Manufacturer assets
+
+- Arcade API
+- [ ] reolve game file url
+- [ ] 
