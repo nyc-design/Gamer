@@ -8,6 +8,9 @@ hint: services/backend/storage_api
 - [ ] Upload save files to a user's cloud storage
 - [ ] Resolve save file download link from a user's cloud storage
 - [ ] Delete save file from user's cloud storage
+- [ ] Upload capture file to a user's cloud storage
+- [ ] Resolve capture file download link from a user's cloud storage
+- [ ] Delete capture file from a user's cloud storage
 
 ## Games API
 - [ ] Check if a torrent is cached
@@ -17,8 +20,6 @@ hint: services/backend/storage_api
 - [ ] Resolve file(s) download links from debrid service, http links, or cloud storage
 - [ ] Get file status / details
 - [ ] Delete files
-
-
 
 ## Arcade API
 - [ ] Add new emulator or fimware file to user's cloud storage
