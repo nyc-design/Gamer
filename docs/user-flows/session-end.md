@@ -1,6 +1,6 @@
 ## Session End Sequence
 
-The player can end a [running session](session-start.md#session-start-sequence) or close the emulator. The Arcade API waits for rclone to finish uploading and for the Saves API to finalize every checkout before releasing the working files.
+The player ends a [running session](session-start.md#session-start-sequence) by selecting **End Session** in the Gamer web app. Closing the emulator or disconnecting from Punktfunk does not trigger this flow. The Arcade API waits for rclone to finish uploading and for the Saves API to finalize every checkout before releasing the working files.
 
 ```mermaid
 sequenceDiagram
@@ -14,12 +14,8 @@ sequenceDiagram
     participant S as Saves API
     participant T as Storage API
 
-    alt Player ends the session
-        U->>C: End session
-        C->>A: Stop session
-    else Emulator exits
-        G->>A: Report emulator exit
-    end
+    U->>C: Select End Session in the web app
+    C->>A: Stop session
     A->>A: Mark session stopping and queue stop and flush
     G->>A: Claim stop
     A-->>G: Signed stop command

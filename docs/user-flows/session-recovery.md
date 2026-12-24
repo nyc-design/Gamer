@@ -1,47 +1,18 @@
 ## Session Recovery
 
-Recovery starts from the last confirmed step of [session start](session-start.md#session-start-sequence) or [session end](session-end.md). A disconnected player, an unreachable agent and a game that exited need different responses.
+Recovery starts from the last confirmed step of [session start](session-start.md#session-start-sequence) or [session end](session-end.md).
 
 | What the player sees | What Gamer checks |
 | --- | --- |
-| Stream disconnected | [Is the original game still running?](#1-reconnect-the-player) |
-| Session stuck starting | [Did the agent claim the command?](#2-recover-an-interrupted-start) |
-| Arcade offline or restarted | [What survived on the host?](#3-reconcile-the-agent-and-host) |
-| Save upload stuck | [Are there local writes left?](#4-recover-pending-writes) |
-| Save confirmation missing | [Which slots were committed?](#5-reconcile-save-versions) |
-| Previous session still stopping | [Can the Arcade accept another launch?](#6-finish-cleanup-before-reuse) |
+| Session stuck starting | [Did the agent claim the command?](#1-recover-an-interrupted-start) |
+| Arcade offline or restarted | [What survived on the host?](#2-reconcile-the-agent-and-host) |
+| Save upload stuck | [Are there local writes left?](#3-recover-pending-writes) |
+| Save confirmation missing | [Which slots were committed?](#4-reconcile-save-versions) |
+| Previous session still stopping | [Can the Arcade accept another launch?](#5-finish-cleanup-before-reuse) |
 
 These sequences propose how Gamer should handle the [open recovery questions](../arcade-architecture.md#open-questions). Command claims, markers and lost results follow the [Arcade Agent contract](https://github.com/nyc-design/Gamer-Arcade/blob/main/contract/README.md). Retry decisions belong to the Arcade API. The agent reports local state and runs signed commands.
 
-### 1. Reconnect the player
-
-Losing the stream alone does not trigger stop, another checkout or a second launch.
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor U as Player
-    participant C as Client API
-    participant A as Arcade API
-    participant P as Punktfunk
-
-    U->>C: Reconnect to the existing session
-    C->>A: Request status and connection details
-    alt Game running and stream available
-        A-->>C: Current address, port and pairing details
-        C-->>U: Offer reconnect
-        U->>P: Reconnect to the same game
-        P-->>U: Resume streaming
-    else Host state unknown
-        A-->>C: Await agent reconciliation
-        C-->>U: Show last confirmed progress
-    else Emulator exited
-        A->>A: Resume session end
-        A-->>C: Return current save and cleanup progress
-    end
-```
-
-### 2. Recover an interrupted start
+### 1. Recover an interrupted start
 
 A claim deadline applies only while a released startup command is unclaimed. On the next status read or claim, also check for commands already marked expired whose session transition was interrupted.
 
@@ -74,7 +45,7 @@ sequenceDiagram
 
 If checkout fails midway, release only the leases this session acquired. A failed tailnet connection alone does not block local play.
 
-### 3. Reconcile the agent and host
+### 2. Reconcile the agent and host
 
 While the host is unreachable, keep the session record and working objects. A stop request can still queue cleanup. A missing Redis subscriber cannot establish that the emulator stopped.
 
@@ -102,9 +73,9 @@ sequenceDiagram
     A->>A: Reconcile results with any pending stop request
 ```
 
-If the game is still running and no stop was requested, offer reconnection. If the game exited, resume session end. If launch was lost, establish whether any writer remains and inspect the original cache before attempting a flush. Never start a second emulator to test the first.
+Resume [session end](session-end.md) only if the player already requested it. Otherwise, preserve the session and report the game process status. If launch was lost, check for active writers and inspect the original cache before flushing. Never start a second emulator to test the first.
 
-### 4. Recover pending writes
+### 3. Recover pending writes
 
 The host's rclone write cache can contain newer files than Arcade API's internal S3 prefix. Keep both until the upload outcome is known.
 
@@ -139,7 +110,7 @@ sequenceDiagram
 
 If the host never returns, show the last committed version separately from any unverified working files. Do not silently promote a partial upload or discard the only recoverable copy. Permanent host loss needs an explicit recovery decision.
 
-### 5. Reconcile save versions
+### 4. Reconcile save versions
 
 After a confirmed flush, resume each checkout independently. The proposed commit contract needs a durable receipt keyed by checkout and snapshot identity so a lost response cannot create a duplicate version.
 
@@ -173,7 +144,7 @@ sequenceDiagram
 
 Saves API decides whether a late upload is accepted. A rejected commit or missing confirmation blocks cleanup. Never release a newer session's lease. For example, if Pokémon X was finalized before a timeout but Digimon was not, reuse the Pokémon receipt and retry only Digimon.
 
-### 6. Finish cleanup before reuse
+### 5. Finish cleanup before reuse
 
 A retry resumes at the first unfinished cleanup step. Stop, flush, unmount and shutdown remain eligible after an outage.
 
