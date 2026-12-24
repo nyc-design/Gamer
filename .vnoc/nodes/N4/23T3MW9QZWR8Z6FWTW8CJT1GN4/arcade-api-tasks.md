@@ -14,6 +14,7 @@ hint: services/backend/arcade_api
 - [ ] Allow configuration change during session
 - [ ] Show status of configuration change during session
 - [ ] give arcade enrollment code
+- [ ] Initiate action
 
 ## Arcade Agent
 - [ ] Claim commands
