@@ -7,11 +7,23 @@ hint: services/backend/client_api
 ## Game Search Page
 - [ ] Game search through games api
 
+## Sources Page
+- [ ] Add a game source or catalog through Games API
+- [ ] Delete a game source or catalog through Games API
+- [ ] Search all game sources and catalogs through Games API
+
 ## Game Details Page˝
-- [ ] game details, sources, and torrent cache results through games api + storage api + saves api
-- [ ] game addition through ROM upload, torrent magnet, or http link through games api
+- [ ] game details, DLC / updates, sources, saves, and statuses through games api + storage api + saves api
+- [ ] game addition or DLC / update addition through ROM upload, torrent magnet, or http link through games api
 - [ ] game addition status through games api
 - [ ] game deletion through games api
+- [ ] DLC / update deletion through games api
+- [ ] DLC / update addition status through games api
+- [ ] DLC / update modification through games api
+- [ ] Move storage location for game or DLC / update through games api
+- [ ] Source search broadly or game specific through games API
+- [ ] Dimiss validation warnings for games and DLC / updates through games api
+- [ ] Game deletion through games api
 
 ## Game Library Page
 - [ ] games lists + search through games api
