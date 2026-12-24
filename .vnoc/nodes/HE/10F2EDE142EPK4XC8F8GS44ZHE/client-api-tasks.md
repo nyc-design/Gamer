@@ -7,7 +7,7 @@ hint: services/backend/client_api
 ## Game Search Page
 - [ ] Game search through games api
 
-## Game Details Page
+## Game Details Page˝
 - [ ] game details, sources, and torrent cache results through games api + storage api + saves api
 - [ ] game addition through ROM upload, torrent magnet, or http link through games api
 - [ ] game addition status through games api
@@ -26,4 +26,4 @@ hint: services/backend/client_api
 - [ ] show Punktfunk connection details through Arcade API
 - [ ] end session through Arcade API
 - [ ] show save slot result through Saves API
-- [ ] testing again
+- [ ] random test
