@@ -26,4 +26,3 @@ hint: services/backend/client_api
 - [ ] show Punktfunk connection details through Arcade API
 - [ ] end session through Arcade API
 - [ ] show save slot result through Saves API
-- [ ] random test
