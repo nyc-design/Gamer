@@ -1,3 +1,37 @@
+## Session Start Sequence
+
+The [launch request](session-launch.md) returns while startup continues. The agent claims each command when its prerequisites are met.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Client API
+    participant A as Arcade API
+    participant H as Arcade Agent
+    participant S as Saves API
+    participant W as Internal S3
+    C->>A: Start selected session
+    A->>A: Check Arcade availability and prerequisites
+    A->>S: Check out selected save slots
+    S-->>A: ZIP files, leases and base versions
+    A->>W: Write manifests and native working files
+    A-->>C: Session ID and starting status
+    H->>A: Claim signed boot and preparation commands
+    H->>A: Mount session and request files over WebDAV
+    A-->>H: Serve settings and redirect missing packages or games
+    H->>A: Report readiness and stream details
+    H->>A: Claim launch and report game started
+    C->>A: Get session status
+    A-->>C: Connection details and pairing PIN
+    H->>A: Sync native save changes over WebDAV
+    A->>W: Update slot working files
+```
+
+Arcade API uses `aioboto3` under `temp/sessions/{session_id}/saves/{slot_id}/` in internal storage. Empty slots start with a manifest only. WebDAV handles requests on demand. See [PC installation](pc-game-installation.md) and [recovery](session-recovery.md).
+
+<details>
+<summary>Original session architecture flowcharts</summary>
+
 ## Session Start Summary
 ```mermaid
 flowchart TD
@@ -111,220 +145,4 @@ flowchart LR
     A -.->|stream| J4
 ```
 
-### Session Start Sequence
-
-After [Play](session-launch.md), the Arcade API prepares the saves and queues work for the host. The agent claims each released command through the Arcade API and reports progress and results there.
-
-[Checkout](#1-check-out-saves) · [Boot](#2-boot-the-host) · [Mount](#3-mount-the-session) · [Preparation](#4-prepare-the-emulator-and-stream) · [File delivery](#5-fetch-missing-files) · [Launch](#6-launch-and-connect) · [Save writes](#7-read-and-write-saves)
-
-#### 1. Check out saves
-
-The Arcade API allocates a session ID and uses `aioboto3` to write directly to its internal S3-compatible bucket. Each slot gets a prefix under `temp/sessions/{session_id}/saves/{slot_id}/`. Storage API handles permanent storage separately.
-
-```mermaid
-sequenceDiagram
-    %%{init: {'themeVariables': {'sequenceNumberColor': '#00554d'}}}%%
-    autonumber
-    participant C as Client API
-    participant A as Arcade API
-    participant R as Redis Pub/Sub
-    participant S as Saves API
-    participant W as Internal S3
-
-    C->>A: Start session
-    A->>R: Check agent subscription
-    R-->>A: Subscriber count
-    A->>A: Validate availability and selections
-    break Arcade unavailable or selections invalid
-        A-->>C: Reject before checkout
-    end
-    loop Each selected slot
-        A->>S: Check out slot
-        S-->>A: Lease, base version and ZIP
-        A->>A: Validate manifest and relative paths
-        A->>W: Write manifest.json under the slot prefix
-        opt Existing save
-            A->>A: Extract native files from the ZIP
-            A->>W: Write files under files/ by mount ID
-        end
-    end
-    A->>A: Store session, leases and prefix mappings
-```
-
-A new slot has a manifest with writable mounts and an empty file list. The first save creates the first file object. Checkout does not build a WebDAV tree.
-
-#### 2. Boot the host
-
-```mermaid
-sequenceDiagram
-    %%{init: {'themeVariables': {'sequenceNumberColor': '#00554d'}}}%%
-    autonumber
-    participant C as Client API
-    participant A as Arcade API
-    participant Q as Command Queue
-    participant R as Redis Pub/Sub
-    participant G as Arcade Agent
-
-    A->>Q: Queue commands and release boot
-    A->>R: Publish nudge
-    A-->>C: Session ID and starting status
-    R-->>G: Commands available
-    G->>A: Claim released commands
-    A->>Q: Claim boot
-    Q-->>A: Boot command
-    A-->>G: Signed boot command
-    G->>G: Start or reuse the guest
-    G->>A: Report boot result
-    A->>Q: Release network and mount
-```
-
-#### 3. Mount the session
-
-The network command runs independently. A player on the local network can connect before the tailnet is ready.
-
-```mermaid
-sequenceDiagram
-    %%{init: {'themeVariables': {'sequenceNumberColor': '#00554d'}}}%%
-    autonumber
-    participant G as Arcade Agent
-    participant M as rclone
-    participant A as Arcade API
-    participant W as Internal S3
-
-    par Network
-        G->>G: Join the tailnet
-        G->>A: Report tailnet addresses
-    and Mount
-        G->>M: Mount session WebDAV
-        M->>A: PROPFIND on a session path
-        opt Listing includes a save mount
-            A->>W: Read manifest and list working files
-            W-->>A: Writable mounts and current files
-        end
-        A->>A: Build only the requested listing
-        A-->>M: WebDAV listing
-        G->>A: Report mount ready
-    end
-```
-
-#### 4. Prepare the emulator and stream
-
-Once the mount is ready, the Arcade API releases cache, configure and stream together. Only apply depends on stream. Launch waits for cache, configure and apply.
-
-```mermaid
-sequenceDiagram
-    %%{init: {'themeVariables': {'sequenceNumberColor': '#00554d'}}}%%
-    autonumber
-    participant A as Arcade API
-    participant G as Arcade Agent
-    participant M as rclone
-    participant P as Punktfunk
-
-    par Cache
-        G->>M: Fetch missing game files and packages
-        M-->>G: Files available locally
-        G->>A: Report cache ready
-    and Configure
-        G->>M: Read session configuration
-        M->>A: Request configuration over WebDAV
-        A-->>M: Configuration files
-        M-->>G: Files for the emulator directory
-        G->>A: Report configuration ready
-    and Stream and apply
-        G->>P: Enable pairing
-        P-->>G: Pairing PIN and port
-        G->>A: Report stream details
-        G->>A: Claim released apply command
-        A-->>G: Signed apply command
-        G->>G: Apply controls, hotkeys and replay settings
-        G->>A: Report settings applied
-    end
-```
-
-#### 5. Fetch missing files
-
-This happens inside the cache step above, once per cache miss. Storage API obtains provider credentials from Credentials API when needed.
-
-```mermaid
-sequenceDiagram
-    %%{init: {'themeVariables': {'sequenceNumberColor': '#00554d'}}}%%
-    autonumber
-    participant M as rclone
-    participant A as Arcade API
-    participant L as Games API
-    participant T as Storage API
-    participant D as File Provider
-
-    M->>A: Request file over WebDAV
-    alt Game file
-        A->>L: Request game file URL
-        L->>T: Resolve stored file
-        T-->>L: Signed URL
-        L-->>A: Signed URL
-    else Emulator, tool or firmware
-        A->>T: Resolve package or firmware
-        T-->>A: Signed URL
-    end
-    A-->>M: HTTP 302 to provider
-    M->>D: Follow redirect
-    D-->>M: File bytes
-```
-
-#### 6. Launch and connect
-
-```mermaid
-sequenceDiagram
-    %%{init: {'themeVariables': {'sequenceNumberColor': '#00554d'}}}%%
-    autonumber
-    actor U as Player
-    participant C as Client API
-    participant A as Arcade API
-    participant G as Arcade Agent
-    participant E as Emulator
-    participant P as Punktfunk
-
-    A->>A: Release launch when prerequisites finish
-    G->>A: Claim launch
-    A-->>G: Signed launch command
-    G->>E: Launch the game
-    G->>A: Report launch progress
-    U->>C: Request session details in Session Builder
-    C->>A: Get connection details
-    A-->>C: Available addresses, port and pairing PIN
-    C-->>U: Show connection details
-    U->>P: Connect and pair
-    E-->>P: Video and audio
-    P-->>U: Stream gameplay
-    U->>P: Send input
-    P->>E: Forward input
-```
-
-#### 7. Read and write saves
-
-The Arcade API maps each WebDAV save path to the slot prefix and mount from checkout. For example, Pokémon X's `main` file lives at `files/savedata/main` under that prefix.
-
-```mermaid
-sequenceDiagram
-    %%{init: {'themeVariables': {'sequenceNumberColor': '#00554d'}}}%%
-    autonumber
-    participant E as Emulator
-    participant M as rclone
-    participant A as Arcade API
-    participant W as Internal S3
-
-    opt Existing save
-        E->>M: Read native save
-        M->>A: GET save file
-        A->>W: Read working object
-        W-->>A: Native bytes
-        A-->>M: File contents
-        M-->>E: Native save
-    end
-    E->>M: Create or update a save file
-    M->>A: PUT file over WebDAV
-    A->>W: Write object under the slot prefix
-    W-->>A: Write confirmed
-    A-->>M: Acknowledge upload
-```
-
-At [session end](session-end.md), the Arcade API packages the flushed working files for the Saves API. The prefix survives until finalization and unmount succeed.
+</details>
