@@ -1,5 +1,7 @@
 ## Game Addition Sequence
 
+See [Game Source Management](game-source-management.md) for indexing and [Update and DLC Addition](update-dlc-addition.md) for adding individual extras.
+
 ```mermaid
 sequenceDiagram
     autonumber
@@ -8,7 +10,7 @@ sequenceDiagram
     participant C as Client API
     participant G as Games API
     participant DB as Third-party game databases
-    participant F as User's JSON sources
+    participant I as Source Index
     participant S as Storage API
 
     U->>UI: Open Game Search
@@ -32,28 +34,28 @@ sequenceDiagram
         G-->>C: Game details
     and Game sources
         C->>G: Get sources for this user and game
-        G->>F: Read the JSON catalogs the user added
-        F-->>G: Release titles and download links
-        G->>G: Match by store ID or by title and platform
-        G-->>C: Matching releases and source types
+        G->>I: Find candidates in the player's enabled sources
+        I-->>G: Matching releases and member paths
+        G->>G: Compare with added and pending library files
+        G-->>C: Base games, updates and DLC grouped by status
     end
     C-->>UI: Game details and available releases
-    UI-->>U: Show releases and the option to upload a ROM
+    UI-->>U: Show added and available games, updates, DLC and save slots
 
     alt Torrent release
         U->>UI: Select a torrent and debrid provider
         U->>UI: Choose debrid only, Google Drive or Dropbox
     else Direct download
-        U->>UI: Select a release and choose Google Drive or Dropbox
+        U->>UI: Choose direct HTTP, Google Drive or Dropbox
     else Manual upload
         U->>UI: Pick a ROM and choose Google Drive or Dropbox
     end
     U->>UI: Add to library
     UI->>C: Submit game, platform, source or ROM bytes, and destination
     C->>G: Add the game with the selected source and destination
-    alt Debrid only
-        G->>S: Resolve the torrent and selected file or archive entry
-        S-->>G: Provider, torrent hash and file path
+    alt Debrid only or direct HTTP
+        G->>S: Register the HTTP link or torrent and selected path
+        S-->>G: File ID and availability
         G->>G: Save the source reference for on-demand access
     else Google Drive or Dropbox
         G->>S: Import the selected release or store the uploaded ROM
@@ -61,7 +63,8 @@ sequenceDiagram
         S-->>G: Stored file IDs
         G->>G: Associate the cloud files with the game
     end
-    G-->>C: Library entry
-    C-->>UI: Game added
+    G->>G: Inspect selected files when available before marking playable
+    G-->>C: Library entry and acquisition status
+    C-->>UI: Game added with current status
     UI-->>U: Show the game in the library
 ```

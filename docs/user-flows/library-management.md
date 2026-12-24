@@ -141,7 +141,7 @@ sequenceDiagram
 
 ### Manage updates, DLC and removal
 
-A new release can change which files belong together. Keep an active session on its original files until it ends. Removing a library entry leaves [save slots](save-management.md) intact.
+See [Update and DLC Addition](update-dlc-addition.md) for selection, inspection and activation. A new release can change which files belong together. Keep an active session on its original files until it ends. Removing a library entry leaves [save slots](save-management.md) intact.
 
 ```mermaid
 sequenceDiagram
@@ -154,8 +154,8 @@ sequenceDiagram
     U->>C: Choose a library change
     C->>G: Submit game and requested change
     alt Add update or DLC
-        G->>G: Validate base release, platform and compatibility
-        G->>G: Acquire files before enabling the addition
+        G->>G: Check the target release and queue the selection
+        G->>G: Acquire and inspect files before enabling the addition
     else Remove content or delete library entry
         G->>G: Identify affected files and active references
         G-->>C: Show removal scope and optional cloud deletion
