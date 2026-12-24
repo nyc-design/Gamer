@@ -29,5 +29,5 @@ hint: services/backend/games_api
 - [ ] Game assets
 - [ ] Manufacturer assets
 
-- Arcade API
+## Arcade API
 - [ ] reolve game file urls
