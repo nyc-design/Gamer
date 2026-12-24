@@ -6,7 +6,7 @@ hint: services/backend/arcade_api
 
 ## Client API
 - [ ] Start session
-- [ ] Check session status
+- [ ] Check session status, including recovering or removing a stale or failed session
 - [ ] Show Punktfunk connection details
 
 ## Arcade Agent
