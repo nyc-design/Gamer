@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "repository": "nyc-design/Gamer-Assets",
+  "revision": "292948ea82b37fb9839bd617f1bad0f729699efe",
+  "files": [
+    {
+      "source": "material-examples/gba_translucent_emerald.glb",
+      "destination": "samples/gba_translucent_emerald.glb",
+      "sha256": "4fbe72bd3627c2d07ed67243d1af510396c4c62984043c4b63445774dfa42013",
+      "bytes": 11446552
+    },
+    {
+      "source": "final-models/game-boy-advance/boxes/gameboyadvance_box/gameboyadvance_box.glb",
+      "destination": "models/gameboyadvance_box/gameboyadvance_box.glb",
+      "sha256": "8927a921bad0a9e5e257554dd185f1050462fb56fe473a76c7d681e13c548061",
+      "bytes": 1559452
+    },
+    {
+      "source": "final-models/game-boy-advance/manuals/gameboyadvance_manual/gameboyadvance_manual.glb",
+      "destination": "models/gameboyadvance_manual/gameboyadvance_manual.glb",
+      "sha256": "4e52b13a7ab8d5a8bdd444bb661b62fdea24a4ac799c7661fef928f1af4cc4c1",
+      "bytes": 1122500
+    }
+  ]
+}
