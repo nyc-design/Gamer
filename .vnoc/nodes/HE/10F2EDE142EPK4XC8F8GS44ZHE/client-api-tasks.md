@@ -62,6 +62,33 @@ hint: services/backend/client_api
 - [ ] request arcade enrollment code from Arcade API
 - [ ] delete an arcade through the Arcade API
 
+## Emulator Page
+- [ ] List available emulators through arcade api
+
+## Emulator Details Page
+- [ ] Show emulator details and releases through arcade api
+- [ ] Add emulator release through arcade api
+- [ ] List emulator configurations through arcade api
+- [ ] List controller mappings through arcade api
+- [ ] create emulator configuration through arcade api
+- [ ] modify emulator configuration through arcade api
+- [ ] delete emulator configuration through arcade api
+- [ ] create controller mapping through arcade api
+- [ ] modify controller mapping through arcade api
+- [ ] delete controller mapping through arcade api
+- [ ] show emulator configuration details through arcade api
+- [ ] show controller mapping details through arcade api
+
+## Tools Page
+- [ ] List available tools through arcade api
+- [ ] Create new tool through arcade api
+
+## Tools Detail Page
+- [ ] Show tool details and releases through arcade api
+- [ ] Add tool release through arcade api
+- [ ] Modify tool settings through arcade api
+- [ ] Delete tool through arcade api
+
 ## Session Management Page
 - [ ] show session status
 - [ ] Change controls, hotkeys, or shaders during session through Arcade API

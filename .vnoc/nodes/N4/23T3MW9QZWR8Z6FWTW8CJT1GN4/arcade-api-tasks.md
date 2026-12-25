@@ -15,6 +15,30 @@ hint: services/backend/arcade_api
 - [x] Show status of configuration change during session - PATCH /arcade sessions
 - [x] give arcade enrollment code - POST /arcades
 - [x] Initiate action - POST /arcades sessions
+- [ ] Add tools
+- [ ] Modify tool settings
+- [ ] List tools
+- [ ] Show tool details
+- [ ] Delete tools
+- [ ] Add emulator release
+- [ ] Delete emulator release
+- [ ] List emulators
+- [ ] Get emulator details and releases
+- [ ] Create new controller mapping
+- [ ] List availabe controls for controller mappings
+- [ ] Modify controller mapping
+- [ ] List controller mappings
+- [ ] Show controller mapping details
+- [ ] Delete controller mapping
+- [ ] Create new emulator configuration
+- [ ] Modify emulator configuration
+- [ ] List emulator configurations for emulator
+- [ ] Delete emulator configuration
+- [ ] Create new hotkey profile
+- [ ] Modify hotkey profile
+- [ ] List avaiable actions for hotkeys
+- [ ] List hotkey profiles
+- [ ] Delete hotkey profile
 
 ## Arcade Agent
 - [x] Claim commands - GET /commands
@@ -38,6 +62,7 @@ hint: services/backend/arcade_api
 - [ ] GET /arcades/{arcade_id}/sessions/{session_id}
 - [ ] PATCH /arcades/{arcade_id}/sessions/{session_id}
 - [ ] POST /arcades/{arcade_id}/sessions/{session_id}
+
 
 ## Commands Route
 - [ ] GET /commands
