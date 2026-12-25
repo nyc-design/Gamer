@@ -379,7 +379,7 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 
 ### Session end
 
-1. The session ends because the user stopped it or the launch script reported that the emulator exited.
+1. The player selects **End Session** in the Gamer web app. The Client API sends the stop request to the Arcade API. A Punktfunk disconnect has no effect on the session. If the emulator exits first, the agent reports the exit and the session stays open until the player ends it.
 2. The Arcade API queues:
    1. **stop**: close the emulator's windows so it writes unsaved data, and wait for it to exit. The Arcade API then cancels the launch script if it is still running.
    2. **flush**: make every queued upload due and wait for rclone's upload queue to drain.

@@ -1,3 +1,37 @@
+## Session Start Sequence
+
+The [launch request](session-launch.md) returns while startup continues. The agent claims each command when its prerequisites are met.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Client API
+    participant A as Arcade API
+    participant H as Arcade Agent
+    participant S as Saves API
+    participant W as Internal S3
+    C->>A: Start selected session
+    A->>A: Check Arcade availability and prerequisites
+    A->>S: Check out selected save slots
+    S-->>A: ZIP files, leases and base versions
+    A->>W: Write manifests and native working files
+    A-->>C: Session ID and starting status
+    H->>A: Claim signed boot and preparation commands
+    H->>A: Mount session and request files over WebDAV
+    A-->>H: Serve settings and redirect missing packages or games
+    H->>A: Report readiness and stream details
+    H->>A: Claim launch and report game started
+    C->>A: Get session status
+    A-->>C: Connection details and pairing PIN
+    H->>A: Sync native save changes over WebDAV
+    A->>W: Update slot working files
+```
+
+Arcade API uses `aioboto3` under `temp/sessions/{session_id}/saves/{slot_id}/` in internal storage. Empty slots start with a manifest only. WebDAV handles requests on demand. See [PC installation](pc-game-installation.md) and [recovery](session-recovery.md).
+
+<details>
+<summary>Original session architecture flowcharts</summary>
+
 ## Session Start Summary
 ```mermaid
 flowchart TD
@@ -32,7 +66,7 @@ flowchart TD
     end
 ```
 
-## Session Start Flow
+## Session Start Detail Flow
 ```mermaid
 flowchart LR
     A([User]) --> B
@@ -110,3 +144,5 @@ flowchart LR
     J4 -->|capture, input| J3
     A -.->|stream| J4
 ```
+
+</details>
