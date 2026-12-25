@@ -7,7 +7,7 @@ hint: services/backend/saves_api
 ## Client API
 - [ ] List save slots for a game, with current version and checkout status
 - [ ] Create an empty save slot
-- [ ] Create a save slot from imported save files
+- [ ] Create a save slot from imported save file
 - [ ] Create a save slot from an existing save version
 - [ ] Rename a save slot
 - [ ] Delete a save slot with its versions and branches (blocked while checked out)

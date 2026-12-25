@@ -5,23 +5,39 @@ hint: services/backend/storage_api
 # API Tasks Ideation
 
 ## Saves API
-- [ ] Upload save files to a user's cloud storage
-- [ ] Resolve save file download link from a user's cloud storage
-- [ ] Delete save file from user's cloud storage
-- [ ] Upload capture file to a user's cloud storage
-- [ ] Resolve capture file download link from a user's cloud storage
-- [ ] Delete capture file from a user's cloud storage
+- [x] Upload save files to a user's cloud storage - POST /files
+- [x] Resolve save file download link from a user's cloud storage - GET /files resolve
+- [x] Delete save file from user's cloud storage - DELETE /files
+- [x] Upload capture file to a user's cloud storage - POST /files
+- [x] Resolve capture file download link from a user's cloud storage - GET /files resolve
+- [x] Delete capture file from a user's cloud storage - DELETE /files
+- [x] Move save file - PATCH /files
 
 ## Games API
-- [ ] Check if a torrent is cached
-- [ ] Add file(s) from torrent to debrid service
-- [ ] Upload file(s), file links, or current storage file ids to cloud storage
-- [ ] Add file(s) to storage records from http links
-- [ ] Resolve file(s) download links from debrid service, http links, or cloud storage
-- [ ] Get file status / details
-- [ ] Delete files
+- [x] Check if a torrent is cached - GET /torrents
+- [x] Add file(s) from torrent to debrid service - POST /files
+- [x] Upload file(s), file links, or current storage file ids to cloud storage - POST /files
+- [x] Add file(s) to storage records from http links - POST /files
+- [x] Resolve file(s) download links from debrid service, http links, or cloud storage - GET /files resolve
+- [x] Get file status / details - GET /files
+- [x] Delete files - DELETE /files
 
 ## Arcade API
-- [ ] Add new emulator or fimware file to user's cloud storage
-- [ ] Resolve emulator or fimware file download link from user's cloud storage
-- [ ] Delete emulator or fimrware file from user's cloud storage
+- [x] Add new emulator or fimware file to user's cloud storage - POST /files
+- [x] Resolve emulator or fimware file download link from user's cloud storage - GET /files resolve
+- [x] Delete emulator or fimrware file from user's cloud storage - DELETE /files
+
+
+# Endpoints
+
+## Files Route
+- [ ] POST /files
+- [ ] GET /files/{id}
+- [ ] GET /files/{id}/resolve
+- [ ] DELETE /files/{id}
+- [ ] PATCH /files{id}
+
+## Torrents Route
+- [ ] GET /torrents/{id}
+
+

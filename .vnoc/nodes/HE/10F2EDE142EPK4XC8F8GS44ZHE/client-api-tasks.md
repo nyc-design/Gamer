@@ -28,8 +28,7 @@ hint: services/backend/client_api
 - [ ] Download / view capture for a game / save slot through saves api
 - [ ] Delete capture for a game / save slot throguh saves api
 - [ ] Edit capture for a game / save slot through saves api
-- [ ] Create an empty save slot through saves api
-- [ ] Create a save slot from imported save files through saves api
+
 
 ## Save Slot Modal (from Game Details Page)
 - [ ] Show save versions and branches for a save slot through saves api
@@ -39,7 +38,14 @@ hint: services/backend/client_api
 - [ ] End a branch through saves api
 - [ ] Pin / unpin a save version through saves api
 - [ ] Download a save version in a chosen format through saves api
-- [ ] Create a save slot from an existing save version through saves api
+- [ ] Upload a save version to a save slot
+- [ ] Create a save slot from an existing current or branch version of save slot through saves api
+
+
+## Save Slot Creation Modal
+- [ ] Create an empty save slot through saves api
+- [ ] Create a save slot from uploaded save version
+
 
 ## Game Library Page
 - [ ] games lists + search through games api
