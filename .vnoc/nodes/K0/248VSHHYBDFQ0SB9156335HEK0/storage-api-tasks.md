@@ -21,6 +21,9 @@ hint: services/backend/storage_api
 - [x] Resolve file(s) download links from debrid service, http links, or cloud storage - GET /files resolve
 - [x] Get file status / details - GET /files
 - [x] Delete files - DELETE /files
+- [x] Upload game/platform/manufacturer assets - POST /files
+- [x] Download game/platform/manufacturer assets - GET /files resolve
+- [x] Delete assets - DELET /files
 
 ## Arcade API
 - [x] Add new emulator or fimware file to user's cloud storage - POST /files
