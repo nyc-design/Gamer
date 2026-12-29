@@ -7,32 +7,32 @@ hint: services/backend/credentials_api
 ## Client API
 
 ### Connections Route
-- [x] Show list of connected / not connected providers - GET /providers
-- [x] Login to a cloud storage provider - POST /connections
-- [x] Login to a debrid service - POST /connections
-- [x] Login to Steam - POST /connections
-- [x] Add a Tailscale credential - POST /connections
-- [x] Show login status while a provider waits for approval (such as the Steam QR code) - GET /connections/{connection_id}
-- [x] Finish a login after the provider sends the user back to the web app - POST /connections/{connection_id}/complete
-- [x] Logout from a provider - DELETE /connections/{connection_id}
+- CAP(Client API, #Connections: GET /providers, #Connection): Show list of connected / not connected providers
+- CAP(Client API, #Connections: POST /connections, #Connection): Login to a cloud storage provider
+- CAP(Client API, #Connections: POST /connections, #Connection): Login to a debrid service
+- CAP(Client API, #Connections: POST /connections, #Connection): Login to Steam
+- CAP(Client API, #Connections: POST /connections, #Connection): Add a Tailscale credential
+- CAP(Client API, #Connections: GET /connections/{connection_id}, #Connection): Show login status while a provider waits for approval (such as the Steam QR code)
+- CAP(Client API, #Connections: POST /connections/{connection_id}/complete, #Connection): Finish a login after the provider sends the user back to the web app
+- CAP(Client API, #Connections: DELETE /connections/{connection_id}, #Connection): Logout from a provider
 
 ## Storage API
 
 ### Connections Route
-- [x] List a user's connected storage providers and debrid services - GET /connections
+- CAP(Storage API, #Connections: GET /connections, #Connection): List a user's connected storage providers and debrid services
 
 ### Credentials Route
-- [x] Get a user's credentials for a cloud storage provider - GET /connections/{connection_id}/credentials
-- [x] Get a user's credentials for a debrid service - GET /connections/{connection_id}/credentials
+- CAP(Storage API, #Credentials: GET /connections/{connection_id}/credentials, #Connection): Get a user's credentials for a cloud storage provider
+- CAP(Storage API, #Credentials: GET /connections/{connection_id}/credentials, #Connection): Get a user's credentials for a debrid service
 
 ## Arcade API
 
 ### Connections Route
-- [x] Check whether a user has a Steam login - GET /connections
+- CAP(Arcade API, #Connections: GET /connections, #Connection): Check whether a user has a Steam login
 
 ### Credentials Route
-- [x] Get a user's Steam login to install or launch a Steam game - GET /connections/{connection_id}/credentials
-- [x] Get a Tailscale key for an arcade joining the user's tailnet - POST /connections/{connection_id}/auth-keys
+- CAP(Arcade API, #Credentials: GET /connections/{connection_id}/credentials, #Connection): Get a user's Steam login to install or launch a Steam game
+- CAP(Arcade API, #Credentials: POST /connections/{connection_id}/auth-keys, #Connection): Get a Tailscale key for an arcade joining the user's tailnet
 
 
 # Endpoints

@@ -7,160 +7,160 @@ hint: services/backend/client_api
 ## Game Search Page
 
 ### Game Search Page Route
-- [x] Game search through games api - GET /search
+- CAP(Game Search Page, #Game Search Page: GET /search, #Game): Game search through games api
 
 ## Sources Page
 
 ### Sources Page Route
-- [x] List game sources with their status through Games API - GET /sources
-- [x] Add a game source or catalog through Games API - POST /sources
-- [x] Delete a game source or catalog through Games API - DELETE /sources/{source_id}
-- [x] Search all game sources and catalogs through Games API - GET /sources/entries
-- [x] Refresh a game source through Games API - POST /sources/{source_id}/refresh
-- [x] Disable / enable a game source through Games API - PUT /sources/{source_id}/enabled
-- [x] Correct the game or content type matched to a source entry through Games API - PUT /sources/entries/{entry_id}/match
+- CAP(Sources Page, #Sources Page: GET /sources, #Source): List game sources with their status through Games API
+- CAP(Sources Page, #Sources Page: POST /sources, #Source): Add a game source or catalog through Games API
+- CAP(Sources Page, #Sources Page: DELETE /sources/{source_id}, #Source): Delete a game source or catalog through Games API
+- CAP(Sources Page, #Sources Page: GET /sources/entries, #SourceEntry): Search all game sources and catalogs through Games API
+- CAP(Sources Page, #Sources Page: POST /sources/{source_id}/refresh, #Source, #SourceEntry): Refresh a game source through Games API
+- CAP(Sources Page, #Sources Page: PUT /sources/{source_id}/enabled, #Source): Disable / enable a game source through Games API
+- CAP(Sources Page, #Sources Page: PUT /sources/entries/{entry_id}/match, #SourceEntry): Correct the game or content type matched to a source entry through Games API
 
 ## Game Details Page
 
 ### Game Details Page Route
-- [x] game details, DLC / updates, sources, saves, and statuses through games api + storage api + saves api - GET /games/{game_id}
-- [x] Show game / platform / manufacturer assets through games api - GET /games/{game_id}
-- [x] Show captures for a game / save slot through saves api - GET /games/{game_id}
-- [x] game addition or DLC / update addition through ROM upload, torrent magnet, or http link through games api - POST /games/{game_id}/additions
-- [x] Replace the release of a game through games api - POST /games/{game_id}/additions
-- [x] game addition status through games api - GET /games/{game_id}/additions
-- [x] DLC / update addition status through games api - GET /games/{game_id}/additions
-- [x] game deletion through games api - DELETE /games/{game_id}/additions/{item_id}
-- [x] DLC / update deletion through games api - DELETE /games/{game_id}/additions/{item_id}
-- [x] DLC / update modification through games api - PUT /games/{game_id}/additions/{item_id}/identification
-- [x] Move storage location for game or DLC / update through games api - POST /games/{game_id}/additions/{item_id}/move
-- [x] Dismiss validation warnings for games and DLC / updates through games api - POST /games/{game_id}/additions/{item_id}/dismiss-warnings
-- [x] Source search broadly or game specific through games API - GET /games/{game_id}/sources
-- [x] Upload game / platform / manufacturer assets through games api - POST /games/{game_id}/assets
-- [x] Delete game / platform / manufacturer assets through games api - DELETE /games/{game_id}/assets/{asset_id}
-- [x] Download / view capture for a game / save slot through saves api - GET /games/{game_id}/captures/{capture_id}/download
-- [x] Edit capture for a game / save slot through saves api - PATCH /games/{game_id}/captures/{capture_id}
-- [x] Delete capture for a game / save slot through saves api - DELETE /games/{game_id}/captures/{capture_id}
+- CAP(Game Details Page, #Game Details Page: GET /games/{game_id}, #Game, #LibraryItem, #SourceEntry, #SaveSlot): game details, DLC / updates, sources, saves, and statuses through games api + storage api + saves api
+- CAP(Game Details Page, #Game Details Page: GET /games/{game_id}, #Asset): Show game / platform / manufacturer assets through games api
+- CAP(Game Details Page, #Game Details Page: GET /games/{game_id}, #Capture): Show captures for a game / save slot through saves api
+- CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/additions, #LibraryItem): game addition or DLC / update addition through ROM upload, torrent magnet, or http link through games api
+- CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/additions, #LibraryItem): Replace the release of a game through games api
+- CAP(Game Details Page, #Game Details Page: GET /games/{game_id}/additions, #LibraryItem): game addition status through games api
+- CAP(Game Details Page, #Game Details Page: GET /games/{game_id}/additions, #LibraryItem): DLC / update addition status through games api
+- CAP(Game Details Page, #Game Details Page: DELETE /games/{game_id}/additions/{item_id}, #LibraryItem): game deletion through games api
+- CAP(Game Details Page, #Game Details Page: DELETE /games/{game_id}/additions/{item_id}, #LibraryItem): DLC / update deletion through games api
+- CAP(Game Details Page, #Game Details Page: PUT /games/{game_id}/additions/{item_id}/identification, #LibraryItem): DLC / update modification through games api
+- CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/additions/{item_id}/move, #LibraryItem): Move storage location for game or DLC / update through games api
+- CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/additions/{item_id}/dismiss-warnings, #LibraryItem): Dismiss validation warnings for games and DLC / updates through games api
+- CAP(Game Details Page, #Game Details Page: GET /games/{game_id}/sources, #SourceEntry): Source search broadly or game specific through games API
+- CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/assets, #Asset): Upload game / platform / manufacturer assets through games api
+- CAP(Game Details Page, #Game Details Page: DELETE /games/{game_id}/assets/{asset_id}, #Asset): Delete game / platform / manufacturer assets through games api
+- CAP(Game Details Page, #Game Details Page: GET /games/{game_id}/captures/{capture_id}/download, #Capture): Download / view capture for a game / save slot through saves api
+- CAP(Game Details Page, #Game Details Page: PATCH /games/{game_id}/captures/{capture_id}, #Capture): Edit capture for a game / save slot through saves api
+- CAP(Game Details Page, #Game Details Page: DELETE /games/{game_id}/captures/{capture_id}, #Capture): Delete capture for a game / save slot through saves api
 
 ## Save Slot Modal (from Game Details Page)
 
 ### Save Slot Modal Route
-- [x] Show save slot details through saves api - GET /save-slots/{slot_id}
-- [x] Show save versions and branches for a save slot through saves api - GET /save-slots/{slot_id}
-- [x] Rename a save slot through saves api - PUT /save-slots/{slot_id}/name
-- [x] Delete a save slot through saves api - DELETE /save-slots/{slot_id}
-- [x] Set the current save version (restore an older version or promote a branch) through saves api - PUT /save-slots/{slot_id}/current-version
-- [x] End a branch through saves api - DELETE /save-slots/{slot_id}/branches/{version_id}
-- [x] Pin / unpin a save version through saves api - PUT /save-slots/{slot_id}/versions/{version_id}/pin
-- [x] Download a save version in a chosen format through saves api - GET /save-slots/{slot_id}/versions/{version_id}/download
-- [x] Upload a save version to a save slot through saves api - POST /save-slots/{slot_id}/versions
-- [x] Create a save slot from an existing current or branch version of save slot through saves api - POST /save-slots/{slot_id}/versions/{version_id}/copy
+- CAP(Save Slot Modal, #Save Slot Modal: GET /save-slots/{slot_id}, #SaveSlot): Show save slot details through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: GET /save-slots/{slot_id}, #SaveVersion): Show save versions and branches for a save slot through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/{slot_id}/name, #SaveSlot): Rename a save slot through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: DELETE /save-slots/{slot_id}, #SaveSlot, #SaveVersion): Delete a save slot through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/{slot_id}/current-version, #SaveSlot, #SaveVersion): Set the current save version (restore an older version or promote a branch) through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: DELETE /save-slots/{slot_id}/branches/{version_id}, #SaveSlot, #SaveVersion): End a branch through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/{slot_id}/versions/{version_id}/pin, #SaveVersion): Pin / unpin a save version through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: GET /save-slots/{slot_id}/versions/{version_id}/download, #SaveVersion): Download a save version in a chosen format through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/{slot_id}/versions, #SaveSlot, #SaveVersion): Upload a save version to a save slot through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/{slot_id}/versions/{version_id}/copy, #SaveSlot, #SaveVersion): Create a save slot from an existing current or branch version of save slot through saves api
 
 ## Save Slot Creation Modal
 
 ### Game Details Page Route
-- [x] Create an empty save slot through saves api - POST /games/{game_id}/save-slots
-- [x] Create a save slot from uploaded save version through saves api - POST /games/{game_id}/save-slots
+- CAP(Save Slot Creation Modal, #Game Details Page: POST /games/{game_id}/save-slots, #SaveSlot): Create an empty save slot through saves api
+- CAP(Save Slot Creation Modal, #Game Details Page: POST /games/{game_id}/save-slots, #SaveSlot, #SaveVersion): Create a save slot from uploaded save version through saves api
 
 ## Game Library Page
 
 ### Game Library Page Route
-- [x] games lists + search through games api - GET /library
-- [x] game deletions through games api - DELETE /library/{game_id}
+- CAP(Game Library Page, #Game Library Page: GET /library, #LibraryItem): games lists + search through games api
+- CAP(Game Library Page, #Game Library Page: DELETE /library/{game_id}, #LibraryItem): game deletions through games api
 
 ## Session Builder Page
 
 ### Session Builder Page Route
-- [x] Show list of available arcades through arcade api - GET /session-builder
-- [x] games list + search through games api - GET /session-builder/games
-- [x] saves slots through saves api - GET /session-builder/choices
-- [x] emulators, arcades, tools, and configurations through arcade api - GET /session-builder/choices
-- [x] Show missing firmware for the selected emulator through arcade api - GET /session-builder/choices
-- [x] session start through arcade api - POST /session-builder/start
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder, #Arcade): Show list of available arcades through arcade api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/games, #LibraryItem): games list + search through games api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #SaveSlot): saves slots through saves api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Emulator, #Arcade, #Tool, #Configuration): emulators, arcades, tools, and configurations through arcade api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #FirmwareFile): Show missing firmware for the selected emulator through arcade api
+- CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session): session start through arcade api
 
 ## Arcade Management Page
 
 ### Arcade Management Page Route
-- [x] Show list of arcades with online status through Arcade API - GET /arcades
-- [x] request arcade enrollment code from Arcade API - POST /arcades/enrollment-codes
-- [x] delete an arcade through the Arcade API - DELETE /arcades/{arcade_id}
+- CAP(Arcade Management Page, #Arcade Management Page: GET /arcades, #Arcade): Show list of arcades with online status through Arcade API
+- CAP(Arcade Management Page, #Arcade Management Page: POST /arcades/enrollment-codes, #EnrollmentCode): request arcade enrollment code from Arcade API
+- CAP(Arcade Management Page, #Arcade Management Page: DELETE /arcades/{arcade_id}, #Arcade): delete an arcade through the Arcade API
 
 ## Emulator Page
 
 ### Emulator Pages Route
-- [x] List available emulators through arcade api - GET /emulators
+- CAP(Emulator Page, #Emulator Pages: GET /emulators, #Emulator): List available emulators through arcade api
 
 ## Emulator Details Page
 
 ### Emulator Pages Route
-- [x] Show emulator details and releases through arcade api - GET /emulators/{emulator_id}
-- [x] List required and added firmware files through arcade api - GET /emulators/{emulator_id}
-- [x] List emulator configurations through arcade api - GET /emulators/{emulator_id}
-- [x] List controller mappings through arcade api - GET /emulators/{emulator_id}
-- [x] Add emulator release through arcade api - POST /emulators/{emulator_id}/releases
-- [x] Delete emulator release through arcade api - DELETE /emulators/{emulator_id}/releases/{release_id}
-- [x] Add firmware file through arcade api - POST /emulators/{emulator_id}/firmware
-- [x] Delete firmware file through arcade api - DELETE /emulators/{emulator_id}/firmware/{firmware_id}
-- [x] create emulator configuration through arcade api - POST /emulators/{emulator_id}/configurations
-- [x] show emulator configuration details through arcade api - GET /emulators/{emulator_id}/configurations/{configuration_id}
-- [x] modify emulator configuration through arcade api - PATCH /emulators/{emulator_id}/configurations/{configuration_id}
-- [x] delete emulator configuration through arcade api - DELETE /emulators/{emulator_id}/configurations/{configuration_id}
-- [x] List available controls for controller mappings through arcade api - GET /emulators/{emulator_id}/controls
-- [x] create controller mapping through arcade api - POST /emulators/{emulator_id}/controller-mappings
-- [x] show controller mapping details through arcade api - GET /emulators/{emulator_id}/controller-mappings/{mapping_id}
-- [x] modify controller mapping through arcade api - PATCH /emulators/{emulator_id}/controller-mappings/{mapping_id}
-- [x] delete controller mapping through arcade api - DELETE /emulators/{emulator_id}/controller-mappings/{mapping_id}
+- CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Emulator): Show emulator details and releases through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #FirmwareFile): List required and added firmware files through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Configuration): List emulator configurations through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Configuration): List controller mappings through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: POST /emulators/{emulator_id}/releases, #Emulator): Add emulator release through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/{emulator_id}/releases/{release_id}, #Emulator): Delete emulator release through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: POST /emulators/{emulator_id}/firmware, #FirmwareFile): Add firmware file through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/{emulator_id}/firmware/{firmware_id}, #FirmwareFile): Delete firmware file through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: POST /emulators/{emulator_id}/configurations, #Configuration): create emulator configuration through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}/configurations/{configuration_id}, #Configuration): show emulator configuration details through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: PATCH /emulators/{emulator_id}/configurations/{configuration_id}, #Configuration): modify emulator configuration through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/{emulator_id}/configurations/{configuration_id}, #Configuration): delete emulator configuration through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}/controls, #Configuration): List available controls for controller mappings through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: POST /emulators/{emulator_id}/controller-mappings, #Configuration): create controller mapping through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}/controller-mappings/{mapping_id}, #Configuration): show controller mapping details through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: PATCH /emulators/{emulator_id}/controller-mappings/{mapping_id}, #Configuration): modify controller mapping through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/{emulator_id}/controller-mappings/{mapping_id}, #Configuration): delete controller mapping through arcade api
 
 ## Tools Page
 
 ### Tools Pages Route
-- [x] List available tools through arcade api - GET /tools
-- [x] Create new tool through arcade api - POST /tools
+- CAP(Tools Page, #Tools Pages: GET /tools, #Tool): List available tools through arcade api
+- CAP(Tools Page, #Tools Pages: POST /tools, #Tool): Create new tool through arcade api
 
 ## Tools Detail Page
 
 ### Tools Pages Route
-- [x] Show tool details and releases through arcade api - GET /tools/{tool_id}
-- [x] Add tool release through arcade api - POST /tools/{tool_id}/releases
-- [x] Delete tool release through arcade api - DELETE /tools/{tool_id}/releases/{release_id}
-- [x] Modify tool settings through arcade api - PATCH /tools/{tool_id}
-- [x] Delete tool through arcade api - DELETE /tools/{tool_id}
+- CAP(Tools Detail Page, #Tools Pages: GET /tools/{tool_id}, #Tool): Show tool details and releases through arcade api
+- CAP(Tools Detail Page, #Tools Pages: POST /tools/{tool_id}/releases, #Tool): Add tool release through arcade api
+- CAP(Tools Detail Page, #Tools Pages: DELETE /tools/{tool_id}/releases/{release_id}, #Tool): Delete tool release through arcade api
+- CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Modify tool settings through arcade api
+- CAP(Tools Detail Page, #Tools Pages: DELETE /tools/{tool_id}, #Tool): Delete tool through arcade api
 
 ## Session Management Page
 
 ### Session Management Page Route
-- [x] List the user's sessions through Arcade API - GET /sessions
-- [x] show session status through Arcade API - GET /sessions/{session_id}
-- [x] Show status of configuration change through Arcade API - GET /sessions/{session_id}
-- [x] Show status of additions to session through Arcade API - GET /sessions/{session_id}
-- [x] Show status of actions through Arcade API - GET /sessions/{session_id}
-- [x] show Punktfunk connection details through Arcade API - GET /sessions/{session_id}
-- [x] show save slot result through Arcade API + Saves API - GET /sessions/{session_id}
-- [x] Change controls, hotkeys, or shaders during session through Arcade API - PUT /sessions/{session_id}/configurations
-- [x] Add game, save slot, or tool during session through Arcade API - POST /sessions/{session_id}/additions
-- [x] Initiate action through Arcade API - POST /sessions/{session_id}/actions
-- [x] Choose the executable of a PC game when installation finds several through Arcade API - PUT /sessions/{session_id}/executable
-- [x] end session through Arcade API - POST /sessions/{session_id}/end
+- CAP(Session Management Page, #Session Management Page: GET /sessions, #Session): List the user's sessions through Arcade API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session): show session status through Arcade API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show status of configuration change through Arcade API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show status of additions to session through Arcade API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show status of actions through Arcade API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session): show Punktfunk connection details through Arcade API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #SaveVersion): show save slot result through Arcade API + Saves API
+- CAP(Session Management Page, #Session Management Page: PUT /sessions/{session_id}/configurations, #Session, #Configuration): Change controls, hotkeys, or shaders during session through Arcade API
+- CAP(Session Management Page, #Session Management Page: POST /sessions/{session_id}/additions, #Session): Add game, save slot, or tool during session through Arcade API
+- CAP(Session Management Page, #Session Management Page: POST /sessions/{session_id}/actions, #Session, #Command): Initiate action through Arcade API
+- CAP(Session Management Page, #Session Management Page: PUT /sessions/{session_id}/executable, #Session): Choose the executable of a PC game when installation finds several through Arcade API
+- CAP(Session Management Page, #Session Management Page: POST /sessions/{session_id}/end, #Session): end session through Arcade API
 
 ## Settings / Account Page
 
 ### Settings / Account Page Route
-- [x] List settings for user - GET /settings
-- [x] Show list of connected / not connected providers through Credentials API - GET /settings
-- [x] List hotkey profiles through arcade api - GET /settings
-- [x] Set settings (including defaults for providers) - PATCH /settings
-- [x] Login to providers through Credentials API - POST /settings/providers/{provider_id}/login
-- [x] Show login status while a provider waits for approval through Credentials API - GET /settings/providers/{provider_id}/login
-- [x] Finish a login after the provider sends the user back to the web app through Credentials API - POST /settings/providers/{provider_id}/login/complete
-- [x] Logout from providers through Credentials API - POST /settings/providers/{provider_id}/logout
-- [x] List available actions for hotkeys through arcade api - GET /settings/hotkey-actions
-- [x] Show hotkey profile details through arcade api - GET /settings/hotkey-profiles/{profile_id}
-- [x] Create hotkey profile through arcade api - POST /settings/hotkey-profiles
-- [x] Modify hotkey profile through arcade api - PATCH /settings/hotkey-profiles/{profile_id}
-- [x] Delete hotkey profile through arcade api - DELETE /settings/hotkey-profiles/{profile_id}
+- CAP(Settings / Account Page, #Settings / Account Page: GET /settings, #UserSettings): List settings for user
+- CAP(Settings / Account Page, #Settings / Account Page: GET /settings, #Connection): Show list of connected / not connected providers through Credentials API
+- CAP(Settings / Account Page, #Settings / Account Page: GET /settings, #Configuration): List hotkey profiles through arcade api
+- CAP(Settings / Account Page, #Settings / Account Page: PATCH /settings, #UserSettings): Set settings (including defaults for providers)
+- CAP(Settings / Account Page, #Settings / Account Page: POST /settings/providers/{provider_id}/login, #Connection): Login to providers through Credentials API
+- CAP(Settings / Account Page, #Settings / Account Page: GET /settings/providers/{provider_id}/login, #Connection): Show login status while a provider waits for approval through Credentials API
+- CAP(Settings / Account Page, #Settings / Account Page: POST /settings/providers/{provider_id}/login/complete, #Connection): Finish a login after the provider sends the user back to the web app through Credentials API
+- CAP(Settings / Account Page, #Settings / Account Page: POST /settings/providers/{provider_id}/logout, #Connection): Logout from providers through Credentials API
+- CAP(Settings / Account Page, #Settings / Account Page: GET /settings/hotkey-actions, #Emulator, #Tool): List available actions for hotkeys through arcade api
+- CAP(Settings / Account Page, #Settings / Account Page: GET /settings/hotkey-profiles/{profile_id}, #Configuration): Show hotkey profile details through arcade api
+- CAP(Settings / Account Page, #Settings / Account Page: POST /settings/hotkey-profiles, #Configuration): Create hotkey profile through arcade api
+- CAP(Settings / Account Page, #Settings / Account Page: PATCH /settings/hotkey-profiles/{profile_id}, #Configuration): Modify hotkey profile through arcade api
+- CAP(Settings / Account Page, #Settings / Account Page: DELETE /settings/hotkey-profiles/{profile_id}, #Configuration): Delete hotkey profile through arcade api
 
 ### Not mapped yet
-- [ ] User account creation and login
+- CAP(Settings / Account Page, #unmapped): User account creation and login
 
 
 # Endpoints

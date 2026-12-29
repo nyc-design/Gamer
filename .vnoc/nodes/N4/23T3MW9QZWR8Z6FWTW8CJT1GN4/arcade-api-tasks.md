@@ -7,85 +7,85 @@ hint: services/backend/arcade_api
 ## Client API
 
 ### Arcades Route
-- [x] Show list of available arcades - GET /arcades
-- [x] Delete an arcade - DELETE /arcades/{arcade_id}
-- [x] give arcade enrollment code - POST /arcades/enrollment-codes
+- CAP(Client API, #Arcades: GET /arcades, #Arcade): Show list of available arcades
+- CAP(Client API, #Arcades: DELETE /arcades/{arcade_id}, #Arcade): Delete an arcade
+- CAP(Client API, #Arcades: POST /arcades/enrollment-codes, #EnrollmentCode): give arcade enrollment code
 
 ### Sessions Route
-- [x] Start session - POST /sessions
-- [x] List the user's sessions - GET /sessions
-- [x] Check session status, including recovering or removing a stale or failed session - GET /sessions/{session_id}
-- [x] Show save version result upon session end - GET /sessions/{session_id}
-- [x] Show Punktfunk connection details - GET /sessions/{session_id}
-- [x] End session - POST /sessions/{session_id}/stop
-- [x] Allow configuration change during session - PATCH /sessions/{session_id}/configurations
-- [x] Show status of configuration change during session - GET /sessions/{session_id}
-- [x] Add game, save slot, or tool during session - POST /sessions/{session_id}/additions
-- [x] Show status of additions to session - GET /sessions/{session_id}
-- [x] Initiate action - POST /sessions/{session_id}/actions
-- [x] Show status of actions - GET /sessions/{session_id}/actions
-- [x] Choose the executable of a PC game when installation finds several - PUT /sessions/{session_id}/executable
+- CAP(Client API, #Sessions: POST /sessions, #Session, #Command): Start session
+- CAP(Client API, #Sessions: GET /sessions, #Session): List the user's sessions
+- CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session): Check session status, including recovering or removing a stale or failed session
+- CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session): Show save version result upon session end
+- CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session): Show Punktfunk connection details
+- CAP(Client API, #Sessions: POST /sessions/{session_id}/stop, #Session, #Command): End session
+- CAP(Client API, #Sessions: PATCH /sessions/{session_id}/configurations, #Session, #Configuration, #Command): Allow configuration change during session
+- CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #Command): Show status of configuration change during session
+- CAP(Client API, #Sessions: POST /sessions/{session_id}/additions, #Session, #Command): Add game, save slot, or tool during session
+- CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #Command): Show status of additions to session
+- CAP(Client API, #Sessions: POST /sessions/{session_id}/actions, #Session, #Command): Initiate action
+- CAP(Client API, #Sessions: GET /sessions/{session_id}/actions, #Session, #Command): Show status of actions
+- CAP(Client API, #Sessions: PUT /sessions/{session_id}/executable, #Session): Choose the executable of a PC game when installation finds several
 
 ### Emulators Route
-- [x] Add emulator release - POST /emulators/{emulator_id}/releases
-- [x] Delete emulator release - DELETE /emulators/{emulator_id}/releases/{release_id}
-- [x] List emulators - GET /emulators
-- [x] Get emulator details and releases - GET /emulators/{emulator_id}
+- CAP(Client API, #Emulators: POST /emulators/{emulator_id}/releases, #Emulator): Add emulator release
+- CAP(Client API, #Emulators: DELETE /emulators/{emulator_id}/releases/{release_id}, #Emulator): Delete emulator release
+- CAP(Client API, #Emulators: GET /emulators, #Emulator): List emulators
+- CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): Get emulator details and releases
 
 ### Firmware Route
-- [x] List required and added firmware files - GET /firmware
-- [x] Add firmware file - POST /firmware
-- [x] Delete firmware file - DELETE /firmware/{firmware_id}
+- CAP(Client API, #Firmware: GET /firmware, #FirmwareFile): List required and added firmware files
+- CAP(Client API, #Firmware: POST /firmware, #FirmwareFile): Add firmware file
+- CAP(Client API, #Firmware: DELETE /firmware/{firmware_id}, #FirmwareFile): Delete firmware file
 
 ### Tools Route
-- [x] Add tools - POST /tools
-- [x] Modify tool settings - PATCH /tools/{tool_id}
-- [x] List tools - GET /tools
-- [x] Show tool details and releases - GET /tools/{tool_id}
-- [x] Delete tools - DELETE /tools/{tool_id}
-- [x] Add tool release - POST /tools/{tool_id}/releases
-- [x] Delete tool release - DELETE /tools/{tool_id}/releases/{release_id}
+- CAP(Client API, #Tools: POST /tools, #Tool): Add tools
+- CAP(Client API, #Tools: PATCH /tools/{tool_id}, #Tool): Modify tool settings
+- CAP(Client API, #Tools: GET /tools, #Tool): List tools
+- CAP(Client API, #Tools: GET /tools/{tool_id}, #Tool): Show tool details and releases
+- CAP(Client API, #Tools: DELETE /tools/{tool_id}, #Tool): Delete tools
+- CAP(Client API, #Tools: POST /tools/{tool_id}/releases, #Tool): Add tool release
+- CAP(Client API, #Tools: DELETE /tools/{tool_id}/releases/{release_id}, #Tool): Delete tool release
 
 ### Configurations Route
-- [x] Create new controller mapping - POST /configurations
-- [x] List available controls for controller mappings - GET /configurations/controls
-- [x] Modify controller mapping - PATCH /configurations/{configuration_id}
-- [x] List controller mappings - GET /configurations
-- [x] Show controller mapping details - GET /configurations/{configuration_id}
-- [x] Delete controller mapping - DELETE /configurations/{configuration_id}
-- [x] Create new emulator configuration - POST /configurations
-- [x] Modify emulator configuration - PATCH /configurations/{configuration_id}
-- [x] List emulator configurations for emulator - GET /configurations
-- [x] Show emulator configuration details - GET /configurations/{configuration_id}
-- [x] Delete emulator configuration - DELETE /configurations/{configuration_id}
-- [x] Create new hotkey profile - POST /configurations
-- [x] Modify hotkey profile - PATCH /configurations/{configuration_id}
-- [x] List available actions for hotkeys - GET /configurations/hotkey-actions
-- [x] List hotkey profiles - GET /configurations
-- [x] Show hotkey profile details - GET /configurations/{configuration_id}
-- [x] Delete hotkey profile - DELETE /configurations/{configuration_id}
-- [x] List shader presets - GET /configurations
+- CAP(Client API, #Configurations: POST /configurations, #Configuration): Create new controller mapping
+- CAP(Client API, #Configurations: GET /configurations/controls, #Configuration): List available controls for controller mappings
+- CAP(Client API, #Configurations: PATCH /configurations/{configuration_id}, #Configuration): Modify controller mapping
+- CAP(Client API, #Configurations: GET /configurations, #Configuration): List controller mappings
+- CAP(Client API, #Configurations: GET /configurations/{configuration_id}, #Configuration): Show controller mapping details
+- CAP(Client API, #Configurations: DELETE /configurations/{configuration_id}, #Configuration): Delete controller mapping
+- CAP(Client API, #Configurations: POST /configurations, #Configuration): Create new emulator configuration
+- CAP(Client API, #Configurations: PATCH /configurations/{configuration_id}, #Configuration): Modify emulator configuration
+- CAP(Client API, #Configurations: GET /configurations, #Configuration): List emulator configurations for emulator
+- CAP(Client API, #Configurations: GET /configurations/{configuration_id}, #Configuration): Show emulator configuration details
+- CAP(Client API, #Configurations: DELETE /configurations/{configuration_id}, #Configuration): Delete emulator configuration
+- CAP(Client API, #Configurations: POST /configurations, #Configuration): Create new hotkey profile
+- CAP(Client API, #Configurations: PATCH /configurations/{configuration_id}, #Configuration): Modify hotkey profile
+- CAP(Client API, #Configurations: GET /configurations/hotkey-actions, #Emulator, #Tool): List available actions for hotkeys
+- CAP(Client API, #Configurations: GET /configurations, #Configuration): List hotkey profiles
+- CAP(Client API, #Configurations: GET /configurations/{configuration_id}, #Configuration): Show hotkey profile details
+- CAP(Client API, #Configurations: DELETE /configurations/{configuration_id}, #Configuration): Delete hotkey profile
+- CAP(Client API, #Configurations: GET /configurations, #Configuration): List shader presets
 
 ## Arcade Agent
 
 ### Arcades Route
-- [x] Enrollment code validation and registration info return - POST /arcades/enroll
+- CAP(Arcade Agent, #Arcades: POST /arcades/enroll, #EnrollmentCode, #Arcade): Enrollment code validation and registration info return
 
 ### Commands Route
-- [x] Claim commands - POST /arcades/{arcade_id}/commands/claim
-- [x] Report commands progress and results - POST /arcades/{arcade_id}/commands/{command_id}/markers
-- [x] Report tailnet address - POST /arcades/{arcade_id}/commands/{command_id}/markers
-- [x] Report that a command finished - POST /arcades/{arcade_id}/commands/{command_id}/finished
+- CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/claim, #Command, #Arcade): Claim commands
+- CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/{command_id}/markers, #Command): Report commands progress and results
+- CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/{command_id}/markers, #Command): Report tailnet address
+- CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/{command_id}/finished, #Command, #Session): Report that a command finished
 
 ## rclone through WebDAV
 
 ### WebDAV Route
-- [x] WebDAV PROPFIND - PROPFIND /webdav/{session_id}/{path}
-- [x] WebDAV read files - GET /webdav/{session_id}/{path} and HEAD /webdav/{session_id}/{path}
-- [x] WebDAV write files - PUT /webdav/{session_id}/{path}
-- [x] WebDAV rename files in save folders - MOVE /webdav/{session_id}/{path}
-- [x] WebDAV delete files in save folders - DELETE /webdav/{session_id}/{path}
-- [x] WebDAV create folders in save folders - MKCOL /webdav/{session_id}/{path}
+- CAP(rclone through WebDAV, #WebDAV: PROPFIND /webdav/{session_id}/{path}, #Session): WebDAV PROPFIND
+- CAP(rclone through WebDAV, #WebDAV: GET /webdav/{session_id}/{path}, #WebDAV: HEAD /webdav/{session_id}/{path}, #Session): WebDAV read files
+- CAP(rclone through WebDAV, #WebDAV: PUT /webdav/{session_id}/{path}, #Session): WebDAV write files
+- CAP(rclone through WebDAV, #WebDAV: MOVE /webdav/{session_id}/{path}, #Session): WebDAV rename files in save folders
+- CAP(rclone through WebDAV, #WebDAV: DELETE /webdav/{session_id}/{path}, #Session): WebDAV delete files in save folders
+- CAP(rclone through WebDAV, #WebDAV: MKCOL /webdav/{session_id}/{path}, #Session): WebDAV create folders in save folders
 
 
 # Endpoints
