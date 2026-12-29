@@ -24,6 +24,7 @@ Wireframe: [game-search-page.excalidraw](../../../../.excalidraw/mobile/game-sea
 
 ### Game Search Page Route
 - CAP(Game Search Page, #Game Search Page: GET /search, #Game): Game search through games api
+- CAP(Game Search Page, #Game Search Page: GET /search, #Game, #LibraryItem): Mark each search result that is already in the library through games api
 
 ## Game Library Page
 
