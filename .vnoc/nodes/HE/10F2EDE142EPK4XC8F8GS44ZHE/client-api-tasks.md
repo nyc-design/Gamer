@@ -4,11 +4,6 @@ hint: services/backend/client_api
 ---
 # client-api-tasks
 
-## Game Search Page
-
-### Game Search Page Route
-- CAP(Game Search Page, #Game Search Page: GET /search, #Game): Game search through games api
-
 ## Sources Page
 
 ### Sources Page Route
@@ -19,6 +14,18 @@ hint: services/backend/client_api
 - CAP(Sources Page, #Sources Page: POST /sources/{source_id}/refresh, #Source, #SourceEntry): Refresh a game source through Games API
 - CAP(Sources Page, #Sources Page: PUT /sources/{source_id}/enabled, #Source): Disable / enable a game source through Games API
 - CAP(Sources Page, #Sources Page: PUT /sources/entries/{entry_id}/match, #SourceEntry): Correct the game or content type matched to a source entry through Games API
+
+
+## Game Search Page
+
+### Game Search Page Route
+- CAP(Game Search Page, #Game Search Page: GET /search, #Game): Game search through games api
+
+## Game Library Page
+
+### Game Library Page Route
+- CAP(Game Library Page, #Game Library Page: GET /library, #LibraryItem): games lists + search through games api
+- CAP(Game Library Page, #Game Library Page: DELETE /library/{game_id}, #LibraryItem): game deletions through games api
 
 ## Game Details Page
 
@@ -61,22 +68,6 @@ hint: services/backend/client_api
 ### Game Details Page Route
 - CAP(Save Slot Creation Modal, #Game Details Page: POST /games/{game_id}/save-slots, #SaveSlot): Create an empty save slot through saves api
 - CAP(Save Slot Creation Modal, #Game Details Page: POST /games/{game_id}/save-slots, #SaveSlot, #SaveVersion): Create a save slot from uploaded save version through saves api
-
-## Game Library Page
-
-### Game Library Page Route
-- CAP(Game Library Page, #Game Library Page: GET /library, #LibraryItem): games lists + search through games api
-- CAP(Game Library Page, #Game Library Page: DELETE /library/{game_id}, #LibraryItem): game deletions through games api
-
-## Session Builder Page
-
-### Session Builder Page Route
-- CAP(Session Builder Page, #Session Builder Page: GET /session-builder, #Arcade): Show list of available arcades through arcade api
-- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/games, #LibraryItem): games list + search through games api
-- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #SaveSlot): saves slots through saves api
-- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Emulator, #Arcade, #Tool, #Configuration): emulators, arcades, tools, and configurations through arcade api
-- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #FirmwareFile): Show missing firmware for the selected emulator through arcade api
-- CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session): session start through arcade api
 
 ## Arcade Management Page
 
@@ -125,6 +116,17 @@ hint: services/backend/client_api
 - CAP(Tools Detail Page, #Tools Pages: DELETE /tools/{tool_id}/releases/{release_id}, #Tool): Delete tool release through arcade api
 - CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Modify tool settings through arcade api
 - CAP(Tools Detail Page, #Tools Pages: DELETE /tools/{tool_id}, #Tool): Delete tool through arcade api
+
+
+## Session Builder Page
+
+### Session Builder Page Route
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder, #Arcade): Show list of available arcades through arcade api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/games, #LibraryItem): games list + search through games api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #SaveSlot): saves slots through saves api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Emulator, #Arcade, #Tool, #Configuration): emulators, arcades, tools, and configurations through arcade api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #FirmwareFile): Show missing firmware for the selected emulator through arcade api
+- CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session): session start through arcade api
 
 ## Session Management Page
 
