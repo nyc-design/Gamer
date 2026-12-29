@@ -375,7 +375,7 @@ The sequence views are `Flow: Session start` and `Flow: Session end` in the Like
 - The user can change the controller mapping, the hotkeys and the appearance from the web app. These three run on the host and not in the emulator, so the Arcade API stores the change on the session and queues an **apply** command that makes the running session use it. The emulator configuration cannot change during play.
 - A hotkey is caught on the host and starts its action there, with no request to the server. This works the same from the web player, the Punktfunk client and Moonlight.
 - The user can also start an action from a button in the web app. That is one **action** command, released at once. An emulator action, such as save state, presses the key that Gamer fixed in the emulator's config, through the `shortcut` procedure. A tool action that has a key is pressed the same way. Four actions belong to the session and not to an emulator or a tool: `screenshot`, `save_replay` (save the replay buffer as a clip), `list_windows` and `place_window`. Version 1 of the arcade contract has no procedure that runs a tool's own script, so the Session Route answers `422` to a tool action that has no key. A file an action makes goes into `/outputs/<type>/` and uploads from there.
-- A second game with its own save, such as the other side of a Pokémon trade, is a separate session. A session's `game_ids` are the files of one playthrough, such as the discs of a multi-disc game.
+- A second game with its own save, such as the other side of a Pokémon trade, is a separate session. A multi-disc game is one game with one release, whose files are the discs and a playlist the Games API generates, so it is one entry of a session's `game_ids`.
 
 ### Session end
 

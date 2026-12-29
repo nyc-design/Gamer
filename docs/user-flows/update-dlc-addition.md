@@ -19,11 +19,11 @@ sequenceDiagram
     G->>D: Check parent game, content type and version
     D-->>G: Available compatibility evidence
     alt Compatible and stored
-        G->>G: Attach to release for future sessions
+        G->>G: Create a new release for an update, or attach DLC to the game
     else Unknown or incompatible
         G->>G: Keep inactive and record reason
     end
     G-->>C: Updated status
 ```
 
-Use [library acquisition](library-management.md) without changing provider torrent selection. An inseparable bundle cannot supply standalone DLC. A PC installer may require [installation](pc-game-installation.md) before confirmation.
+Use [library acquisition](library-management.md) without changing provider torrent selection. An update never changes the release it was added to: the result is a new release, and the older one stays playable. An inseparable bundle cannot supply standalone DLC. A PC installer may require [installation](pc-game-installation.md) before confirmation.

@@ -39,18 +39,23 @@ Wireframe: [game-library-page.excalidraw](../../../../.excalidraw/mobile/game-li
 Wireframe: [game-details-page.excalidraw](../../../../.excalidraw/mobile/game-details-page.excalidraw)
 
 ### Game Details Page Route
-- CAP(Game Details Page, #Game Details Page: GET /games/{game_id}, #Game, #LibraryItem, #SourceEntry, #SaveSlot): game details, DLC / updates, sources, saves, and statuses through games api + storage api + saves api
+- CAP(Game Details Page, #Game Details Page: GET /games/{game_id}, #Game, #LibraryItem, #GameRelease, #GameDlc, #SourceEntry, #SaveSlot): game details, releases, DLC, sources, saves, and statuses through games api + storage api + saves api
 - CAP(Game Details Page, #Game Details Page: GET /games/{game_id}, #Asset): Show game / platform / manufacturer assets through games api
 - CAP(Game Details Page, #Game Details Page: GET /games/{game_id}, #Capture): Show captures for a game / save slot through saves api
-- CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/additions, #LibraryItem): game addition or DLC / update addition through ROM upload, torrent magnet, or http link through games api
-- CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/additions, #LibraryItem): Replace the release of a game through games api
-- CAP(Game Details Page, #Game Details Page: GET /games/{game_id}/additions, #LibraryItem): game addition status through games api
-- CAP(Game Details Page, #Game Details Page: GET /games/{game_id}/additions, #LibraryItem): DLC / update addition status through games api
-- CAP(Game Details Page, #Game Details Page: DELETE /games/{game_id}/additions/{item_id}, #LibraryItem): game deletion through games api
-- CAP(Game Details Page, #Game Details Page: DELETE /games/{game_id}/additions/{item_id}, #LibraryItem): DLC / update deletion through games api
-- CAP(Game Details Page, #Game Details Page: PUT /games/{game_id}/additions/{item_id}/identification, #LibraryItem): DLC / update modification through games api
-- CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/additions/{item_id}/move, #LibraryItem): Move storage location for game or DLC / update through games api
-- CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/additions/{item_id}/dismiss-warnings, #LibraryItem): Dismiss validation warnings for games and DLC / updates through games api
+- CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/releases, #LibraryItem, #GameRelease, #GameFile): Add a release of a game through ROM upload, torrent magnet, http link or a source entry through games api
+- CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/releases, #GameRelease, #GameFile): Add an update to a release, which creates a new release and keeps the old one, through games api
+- CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/releases, #GameRelease, #GameFile): Replace a release of a game through games api
+- CAP(Game Details Page, #Game Details Page: GET /games/{game_id}/additions, #GameRelease, #GameDlc, #GameFile): release and DLC addition status through games api
+- CAP(Game Details Page, #Game Details Page: PUT /games/{game_id}/preferred-release, #LibraryItem): Choose the release that Play launches, or clear the choice so the most recently added release launches, through games api
+- CAP(Game Details Page, #Game Details Page: PUT /games/{game_id}/releases/{release_id}/identification, #GameRelease): Correct the identification of a release through games api
+- CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/releases/{release_id}/move, #GameRelease, #GameFile): Move storage location of a release through games api
+- CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/releases/{release_id}/dismiss-warnings, #GameRelease): Dismiss identification warnings of a release through games api
+- CAP(Game Details Page, #Game Details Page: DELETE /games/{game_id}/releases/{release_id}, #GameRelease, #GameFile): release deletion through games api
+- CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/dlc, #GameDlc, #GameFile): DLC addition through ROM upload, torrent magnet, http link or a source entry through games api
+- CAP(Game Details Page, #Game Details Page: PUT /games/{game_id}/dlc/{dlc_id}/identification, #GameDlc): Correct the identification of a DLC through games api
+- CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/dlc/{dlc_id}/move, #GameDlc, #GameFile): Move storage location of a DLC through games api
+- CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/dlc/{dlc_id}/dismiss-warnings, #GameDlc): Dismiss identification warnings of a DLC through games api
+- CAP(Game Details Page, #Game Details Page: DELETE /games/{game_id}/dlc/{dlc_id}, #GameDlc, #GameFile): DLC deletion through games api
 - CAP(Game Details Page, #Game Details Page: GET /games/{game_id}/sources, #SourceEntry): Source search broadly or game specific through games API
 - CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/assets, #Asset): Upload game / platform / manufacturer assets through games api
 - CAP(Game Details Page, #Game Details Page: DELETE /games/{game_id}/assets/{asset_id}, #Asset): Delete game / platform / manufacturer assets through games api
@@ -214,11 +219,17 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] GET /games/{game_id}
 - [ ] GET /games/{game_id}/sources
 - [ ] GET /games/{game_id}/additions
-- [ ] POST /games/{game_id}/additions
-- [ ] PUT /games/{game_id}/additions/{item_id}/identification
-- [ ] POST /games/{game_id}/additions/{item_id}/move
-- [ ] POST /games/{game_id}/additions/{item_id}/dismiss-warnings
-- [ ] DELETE /games/{game_id}/additions/{item_id}
+- [ ] PUT /games/{game_id}/preferred-release
+- [ ] POST /games/{game_id}/releases
+- [ ] PUT /games/{game_id}/releases/{release_id}/identification
+- [ ] POST /games/{game_id}/releases/{release_id}/move
+- [ ] POST /games/{game_id}/releases/{release_id}/dismiss-warnings
+- [ ] DELETE /games/{game_id}/releases/{release_id}
+- [ ] POST /games/{game_id}/dlc
+- [ ] PUT /games/{game_id}/dlc/{dlc_id}/identification
+- [ ] POST /games/{game_id}/dlc/{dlc_id}/move
+- [ ] POST /games/{game_id}/dlc/{dlc_id}/dismiss-warnings
+- [ ] DELETE /games/{game_id}/dlc/{dlc_id}
 - [ ] POST /games/{game_id}/assets
 - [ ] DELETE /games/{game_id}/assets/{asset_id}
 - [ ] GET /games/{game_id}/captures/{capture_id}/download

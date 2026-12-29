@@ -14,6 +14,9 @@ This note proposes the database models of the Games API, so the game addition fl
 - A release is identified by the best evidence its platform offers: a hash found in a dump database, a title ID read from the file, a MAME set, or a store ID for a PC game. A file that matches nothing becomes an unidentified release with a warning.
 - **Updates are part of a release.** "Chrono Trigger v1.0" and "Chrono Trigger v1.0 plus update 1.2" are two releases that share the base file.
 - **DLC stays separate** from releases, and belongs to a title ID or store ID, not to the game as a whole.
+- **An update never replaces a release.** Adding update 1.4 to v1.0 creates a new release and keeps v1.0 and v1.0 plus 1.1, because the user may need an older version, for example for a glitch that a later update removed. Only the user deletes a release.
+- **A file is stored in the form its identification reads.** A dump database such as No-Intro or Redump lists the hash of the unarchived file, so a zip or 7z from a source is unpacked when it is acquired and the files inside are stored. A MAME set is identified and loaded as its zip, so it is stored zipped. A format the database or the emulator reads directly, such as CHD or RVZ, is stored as it is.
+- **What the Games API hands to a session is ready to play.** The Games API generates the `.m3u` playlist of a multi-disc release, and the arcade does not unpack or assemble anything. RomM does the same: `generate_m3u_content` in `backend/utils/m3u.py` writes the playlist into a multi-file download when the files hold discs and no playlist.
 - A game launches with the release the user prefers. Without a preference it launches with the **most recently added** release that is ready, plus every active DLC that is compatible with that release.
 
 ## The models at a glance
@@ -130,7 +133,8 @@ One file, stored once and referenced by any number of releases and DLC. This is 
 | `identity` | `ContentIdentity` | What the release is and how that is known. |
 | `label` | str | Display name, such as `Chrono Trigger (USA) (Rev 1)` or `v1.0 + update 1.2`. |
 | `files` | list[`PlacedFile`] | Every file of the release with its place in the game folder. |
-| `launch_path` | str or None | The relative path the emulator is started with. None for a store game. |
+| `launch_path` | str or None | The relative path the emulator is started with. None for a store game. For a multi-disc release it is the generated playlist. |
+| `generated_playlist` | str or None | The content of the `.m3u` file the Games API generated: one disc path per line, in `order`. It is no `GameFile`, because nothing is stored for it. A sheet file such as `cue` or `gdi` stands for its disc, and its track files are not listed. |
 | `pc` | `PcRelease` or None | For PC games: `release_type` (`portable`, `installer`, `steam`, `gog`), `store_app_id`, `build_id` and `executable_path`. |
 | `status` | `adding`, `ready`, `failed` or `inactive` | `ready` when every file is ready and the identity check has run. `inactive` when an update did not fit its base. |
 | `warnings` | list[`ContentWarning`] | Such as "hash does not match". |
@@ -183,18 +187,19 @@ One file, stored once and referenced by any number of releases and DLC. This is 
 ## How the flow uses the models
 
 1. **Refresh a source.** The Games API reads the feed or torrent listing and writes one `SourceEntry` per item. It guesses `game_id`, `content_type` and `expected_identity` from the name. The user corrects a wrong guess on the entry.
-2. **Add a game.** The user picks a `SourceEntry` or uploads a file. The Games API creates the `LibraryItem` if the game is new to the library, one `GameFile` per file through the Storage API, and one `GameRelease` with status `adding`.
+2. **Add a game.** The user picks a `SourceEntry` or uploads a file. An archive is unpacked first, except on a platform that is identified by the archive, such as MAME. The Games API creates the `LibraryItem` if the game is new to the library, one `GameFile` per file through the Storage API, and one `GameRelease` with status `adding`.
 3. **Identify.** When the files are readable, the Games API computes the hash or reads the header and fills `identity`. If the result differs from `expected_identity`, or nothing matches, the release gets a `ContentWarning` and still becomes `ready`.
-4. **Add an update.** The user names a target release. The Games API creates a new `GameRelease` whose `files` are the target's files plus the update file. An update whose `family_key` differs from the base becomes `inactive` with the reason.
+4. **Add an update.** The user names a target release. The Games API creates a new `GameRelease` whose `files` are the target's base files plus the update file, and the target release stays as it is. An update whose `family_key` differs from the base becomes `inactive` with the reason.
 5. **Add DLC.** The Games API creates a `GameDlc`. It is offered at launch only with releases of the same `family_key`.
-6. **Launch.** The Arcade API asks for the files of a library item. The Games API picks `preferred_release_id`, or else the `ready` release with the latest `added_at`, adds every `ready` DLC whose `family_key` matches, and returns the files with their `relative_path` and `role`. The procedure script of the emulator decides where update and DLC files are installed.
+6. **Launch.** The Arcade API asks for the files of a library item. The Games API picks `preferred_release_id`, or else the `ready` release with the latest `added_at`, adds every `ready` DLC whose `family_key` matches, and returns the files with their `relative_path` and `role`, plus the generated playlist as one more file. The procedure script of the emulator decides where update and DLC files are installed.
 7. **Replace or delete.** A replacement is a new release with `replaces_release_id`. Deleting a release or DLC deletes a `GameFile` only when no other release or DLC references it, and only when the user asked for the stored file to be deleted.
+
+## Capability labels
+
+The Library Route of the Games API and the Game Details Page Route of the Client API were relabelled on 2026-12-29 for these models. A release and a DLC each have their own endpoints, and an update is added through the release endpoint.
 
 ## Open questions
 
-1. **Where `Game` documents come from.** The flows name a "Game Catalog". Is it IGDB read on demand and cached as `Game` documents, or a catalog we import?
-2. **Which service does the hash lookup.** RomM asks Hasheous, which answers a hash with the dump database entry and metadata IDs. Using it means no collection of dump database entries here. The alternative is importing the DAT files into a collection of our own.
-3. **Archives.** A source often lists a zip or 7z that holds the ROM. Do we store the archive and extract on the arcade, or extract when the file is acquired? MAME needs the zip kept as it is.
-4. **An update creates a second release.** Should the release without the update be removed automatically, or kept until the user deletes it?
-5. **Multi-disc launch file.** Emulators take an `.m3u` list for multi-disc games. Should the Games API generate one as `launch_path`, or should the procedure script do it?
-6. **The Library Route.** Its endpoints use one `#LibraryItem` label for games, releases, updates and DLC. With these models they would be relabelled `#LibraryItem`, `#GameRelease`, `#GameDlc` and `#GameFile`, and the DLC / update capabilities would be split.
+1. **Where `Game` documents come from.** The flows name a "Game Catalog". Which third-party database answers game search and metadata, and is it read on demand or imported?
+2. **How a source entry is matched to a game.** Indexing has only a name, a size and sometimes an ID from the feed, so the match is mostly by title, aliases and platform, not by hash. Which database supplies the titles and aliases?
+3. **Which service identifies a release or DLC.** RomM asks Hasheous, which answers a hash with the dump database entry and metadata IDs. The alternative is importing the DAT files into a collection of our own. Platforms without a dump database need the title ID read from the file, for which RomM uses Sigil and rom-converto.
