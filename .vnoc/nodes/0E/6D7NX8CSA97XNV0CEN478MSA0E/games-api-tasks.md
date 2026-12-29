@@ -5,8 +5,12 @@ hint: services/backend/games_api
 # games-api-tasks
 
 ## Client API
+
+### Games Route
 - [x] Game search - GET /games
 - [x] Game metadata - GET /games/{game_id}
+
+### Sources Route
 - [x] Add game source - POST /sources
 - [x] List game sources with their status - GET /sources
 - [x] Refresh a game source - POST /sources/{source_id}/refresh
@@ -15,10 +19,12 @@ hint: services/backend/games_api
 - [x] Search game sources - GET /sources/entries
 - [x] List available sources for a game - GET /sources/entries
 - [x] Correct the game or content type matched to a source entry - PATCH /sources/entries/{entry_id}
+- [x] List available sources for a DLC / update - GET /sources/entries
+
+### Library Route
 - [x] Game addition - POST /library
 - [x] Replace the release of a game - POST /library
 - [x] Game addition progress / status (including hash validation) - GET /library/{item_id}
-- [x] List available sources for a DLC / update - GET /sources/entries
 - [x] DLC / update addition - POST /library
 - [x] DLC / update progress / status (including hash validation) - GET /library/{item_id}
 - [x] List DLC / update details for a game - GET /library
@@ -30,6 +36,8 @@ hint: services/backend/games_api
 - [x] List and search games - GET /library
 - [x] Delete games - DELETE /library/{item_id}
 - [x] Game library details - GET /library/{item_id}
+
+### Assets Route
 - [x] Get Platform assets - GET /assets
 - [x] Get Game assets - GET /assets
 - [x] Get Manufacturer assets - GET /assets
@@ -37,6 +45,8 @@ hint: services/backend/games_api
 - [x] Delete game/platform/manufacturer assets - DELETE /assets/{asset_id}
 
 ## Arcade API
+
+### Library Route
 - [x] Check that a user has the requested games and that they are on one platform - GET /library
 - [x] Get release type and store IDs of a PC game - GET /library/{item_id}
 - [x] Check release availability for a game added during a session - GET /library/{item_id}

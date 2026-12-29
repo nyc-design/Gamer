@@ -5,6 +5,8 @@ hint: services/backend/storage_api
 # API Tasks Ideation
 
 ## Saves API
+
+### Files Route
 - [x] Upload save files to a user's cloud storage - POST /files, then PUT /files/{file_id}/content
 - [x] Resolve save file download link from a user's cloud storage - GET /files/{file_id}/resolve
 - [x] Delete save file from user's cloud storage - DELETE /files/{file_id}
@@ -14,7 +16,8 @@ hint: services/backend/storage_api
 - [x] Move save file - PATCH /files/{file_id}
 
 ## Games API
-- [x] Check if a torrent is cached - GET /torrents/{info_hash}
+
+### Files Route
 - [x] Add file(s) from torrent to debrid service - POST /files
 - [x] Upload file(s), file links, or current storage file ids to cloud storage - POST /files, then PUT /files/{file_id}/content for an uploaded file
 - [x] Add file(s) to storage records from http links - POST /files
@@ -26,7 +29,12 @@ hint: services/backend/storage_api
 - [x] Download game/platform/manufacturer assets - GET /files/{file_id}/resolve
 - [x] Delete assets - DELETE /files/{file_id}
 
+### Torrents Route
+- [x] Check if a torrent is cached - GET /torrents/{info_hash}
+
 ## Arcade API
+
+### Files Route
 - [x] Add new emulator package, tool package or firmware file to user's cloud storage - POST /files, then PUT /files/{file_id}/content for an uploaded file
 - [x] Resolve emulator package, tool package or firmware file download link from user's cloud storage - GET /files/{file_id}/resolve
 - [x] Delete emulator package, tool package or firmware file from user's cloud storage - DELETE /files/{file_id}
