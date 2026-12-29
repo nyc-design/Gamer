@@ -1,0 +1,200 @@
+---
+node: 6D7NX8CSA97XNV0CEN478MSA0E
+hint: services/backend/games_api
+author: Claude
+tags: [plan]
+---
+# Games API database models
+
+This note proposes the database models of the Games API, so the game addition flow can be reviewed before any model is written in code. It follows the decisions of 2026-12-29 and leaves the Saves API out. Every name here is a proposal.
+
+## Decisions this note follows
+
+- A **release** is an identified edition of a game, such as "Pokemon Ruby (USA) (Rev 1)". It is a list of files, not one file. A multi-disc game is one release with one file per disc.
+- A release is identified by the best evidence its platform offers: a hash found in a dump database, a title ID read from the file, a MAME set, or a store ID for a PC game. A file that matches nothing becomes an unidentified release with a warning.
+- **Updates are part of a release.** "Chrono Trigger v1.0" and "Chrono Trigger v1.0 plus update 1.2" are two releases that share the base file.
+- **DLC stays separate** from releases, and belongs to a title ID or store ID, not to the game as a whole.
+- A game launches with the release the user prefers. Without a preference it launches with the **most recently added** release that is ready, plus every active DLC that is compatible with that release.
+
+## The models at a glance
+
+```mermaid
+erDiagram
+    Source ||--o{ SourceEntry : lists
+    Game ||--o{ SourceEntry : "matched to"
+    Game ||--o{ LibraryItem : "added by a user as"
+    LibraryItem ||--o{ GameRelease : has
+    LibraryItem ||--o{ GameDlc : has
+    GameRelease }o--o{ GameFile : "references, with a path"
+    GameDlc }o--o{ GameFile : "references, with a path"
+    SourceEntry ||--o{ GameFile : "acquired as"
+    Game ||--o{ Asset : "shown with"
+```
+
+| Model | One document stands for | Belongs to |
+|---|---|---|
+| `Game` | One title on one platform, from the game catalog | everyone |
+| `Source` | One feed, catalog, link or torrent the user registered | a user |
+| `SourceEntry` | One obtainable item inside a source, matched to a game | a source |
+| `LibraryItem` | One game in a user's library, with the release preference | a user |
+| `GameFile` | One file the Games API has asked the Storage API to hold | a user |
+| `GameRelease` | One identified edition of a game: base files plus update files | a library item |
+| `GameDlc` | One piece of add-on content for a game | a library item |
+| `Asset` | One image of a game, platform or manufacturer | everyone or a user |
+
+Three small models are embedded in the documents above and have no collection: `ContentIdentity`, `PlacedFile` and `ContentWarning`.
+
+## Game
+
+A game is one title on one platform. "Chrono Trigger" on the SNES and on the DS are two `Game` documents with the same `game_key`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `game_id` | str | Identifier of this document. |
+| `game_key` | str | Key of the title across platforms, such as `igdb:1234`. The Saves API already keys save slots by `game_key` and platform. |
+| `platform_slug` | str | RomM's universal platform slug, such as `snes` or `switch`. |
+| `title` | str | Display title. |
+| `alternative_titles` | list[str] | Aliases and regional titles, used when a source entry is matched by name. |
+| `first_release_year` | int or None | Shown on the game page. |
+| `developer`, `publisher` | str or None | Shown on the game page. |
+| `summary` | str or None | Shown on the game page. |
+| `metadata_ids` | dict[str, str] | Identifiers at metadata providers, such as `igdb` and `hasheous`. |
+
+## Source
+
+| Field | Type | Meaning |
+|---|---|---|
+| `source_id` | str | Identifier of this document. |
+| `user_id` | str | The user who registered the source. |
+| `name` | str | Name the user gave it. |
+| `kind` | `json_feed`, `uploaded_catalog`, `http_link` or `torrent` | How the entries are read. |
+| `location` | str or None | The feed address, link or magnet link. None for an uploaded catalog. |
+| `catalog_file_id` | str or None | Storage API file of an uploaded catalog. |
+| `enabled` | bool | A disabled source is not offered when the user adds a game. Files already in the library stay. |
+| `last_refresh_at` | datetime or None | When the entries were last read successfully. |
+| `last_refresh_error` | str or None | Why the last refresh failed. The entries of the last successful refresh are kept. |
+| `entry_count`, `unresolved_entry_count` | int | Shown in the source list. |
+
+## SourceEntry
+
+One thing a source offers. Indexing reads only names, sizes and listed paths. It never opens a game file, so the identity of an entry is a guess until the file has been acquired.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `entry_id` | str | Identifier of this document. |
+| `source_id` | str | The source that lists the entry. |
+| `name` | str | The name as the source gives it, such as `Chrono Trigger (USA).sfc`. |
+| `files` | list[`SourceEntryFile`] | The files that make up the entry. Each has `path` (inside the torrent or pack), `size_bytes` and `location` (a link, or None inside a torrent). A cartridge game has one, and a `bin`/`cue` disc has several. |
+| `info_hash` | str or None | The torrent the files are in. |
+| `is_unlisted_pack` | bool | True for an archive whose contents the source does not list. It is kept whole until the user selects it. |
+| `game_id` | str or None | The game the entry was matched to. None while unresolved. |
+| `content_type` | `game`, `update` or `dlc` | What the entry is. |
+| `expected_identity` | `ContentIdentity` or None | Region, version and title ID read from the name, such as `(USA) (Rev 1)`. |
+| `match_status` | `matched`, `needs_review`, `unresolved` or `corrected` | `corrected` means the user set `game_id` or `content_type` by hand, and a refresh must not overwrite it. |
+
+## LibraryItem
+
+| Field | Type | Meaning |
+|---|---|---|
+| `item_id` | str | Identifier of this document. |
+| `user_id` | str | The owner. |
+| `game_id` | str | The game. One item per user and game. |
+| `preferred_release_id` | str or None | The release the user chose to launch. None means the most recently added release that is ready. |
+| `added_at` | datetime | When the game entered the library. |
+
+## GameFile
+
+One file, stored once and referenced by any number of releases and DLC. This is what lets a release with an update share the base file with the release without it.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `game_file_id` | str | Identifier of this document. |
+| `user_id` | str | The owner. |
+| `storage_file_id` | str | The Storage API file. The Storage API knows where it is (debrid, direct link or cloud). |
+| `pending_storage_file_id` | str or None | The copy being made during a move or a copy to cloud. It replaces `storage_file_id` when it is ready. |
+| `file_name` | str | The original name. A `cue` file names its track files, so the name must be kept. |
+| `size_bytes` | int or None | Known once the source or the Storage API reports it. |
+| `hashes` | dict[str, str] | `crc32`, `md5` and `sha1`, once computed. For a format with a header or with compression, the hash is the one the dump database uses. |
+| `embedded_identity` | `ContentIdentity` or None | Title ID, version and content type read from the file's header, on platforms that have one. |
+| `source_entry_id` | str or None | Where the file came from. None for an upload. |
+| `status` | `registered`, `caching`, `uploading`, `ready` or `failed` | The last state read from the Storage API. |
+| `progress_percent` | int or None | Shown as "caching 40 %". |
+| `failure_reason` | str or None | Why acquiring the file failed. |
+
+## GameRelease
+
+| Field | Type | Meaning |
+|---|---|---|
+| `release_id` | str | Identifier of this document. |
+| `item_id` | str | The library item, and through it the user and the game. |
+| `identity` | `ContentIdentity` | What the release is and how that is known. |
+| `label` | str | Display name, such as `Chrono Trigger (USA) (Rev 1)` or `v1.0 + update 1.2`. |
+| `files` | list[`PlacedFile`] | Every file of the release with its place in the game folder. |
+| `launch_path` | str or None | The relative path the emulator is started with. None for a store game. |
+| `pc` | `PcRelease` or None | For PC games: `release_type` (`portable`, `installer`, `steam`, `gog`), `store_app_id`, `build_id` and `executable_path`. |
+| `status` | `adding`, `ready`, `failed` or `inactive` | `ready` when every file is ready and the identity check has run. `inactive` when an update did not fit its base. |
+| `warnings` | list[`ContentWarning`] | Such as "hash does not match". |
+| `replaces_release_id` | str or None | Set while this release replaces another. The other release is removed only when this one becomes ready. |
+| `added_at` | datetime | Decides the default release. |
+
+## GameDlc
+
+| Field | Type | Meaning |
+|---|---|---|
+| `dlc_id` | str | Identifier of this document. |
+| `item_id` | str | The library item. |
+| `identity` | `ContentIdentity` | What the DLC is. Its `family_key` says which releases it fits. |
+| `label` | str | Display name. |
+| `files` | list[`PlacedFile`] | One file on Switch and 3DS, a folder on Wii U and Vita, a package plus a licence on PS3. Empty for Steam DLC. |
+| `minimum_version` | str or None | The lowest release version the DLC loads on, when known. |
+| `status` | `adding`, `ready`, `failed` or `inactive` | `inactive` keeps content that could not be confirmed as compatible. |
+| `warnings` | list[`ContentWarning`] | As for a release. |
+| `added_at` | datetime | When it was added. |
+
+## Embedded models
+
+**`ContentIdentity`** says what a release, DLC or file is.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `method` | `dump_database`, `embedded_title`, `mame_set`, `store` or `unidentified` | The evidence. |
+| `database` | str or None | `no-intro`, `redump`, `mame` and so on. |
+| `entry_name` | str or None | The database's name for the entry. |
+| `family_key` | str or None | What ties base, updates and DLC together: the title ID on Switch, 3DS, Wii U, Vita and PS3, and the store app ID on PC. None on platforms without updates or DLC. |
+| `regions` | list[str] | Such as `USA` or `Europe`. |
+| `languages` | list[str] | When the database gives them. |
+| `version` | str or None | A revision such as `Rev 1`, or an update version such as `1.2.0`. |
+
+**`PlacedFile`** puts one `GameFile` in a release or DLC.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `game_file_id` | str | The file. |
+| `relative_path` | str | Where the file sits in the game folder of the session. A bare file name for most games, and a path with folders for PS3, Wii U and PC games. |
+| `role` | `base`, `disc`, `update` or `licence` | What the file is for. |
+| `order` | int | The disc number, or the order in which updates are installed. |
+
+**`ContentWarning`** has `kind` (`hash_mismatch`, `unidentified`, `incompatible`, `missing_file`), `message` and `dismissed_at`.
+
+## Asset
+
+`asset_id`, `owner_kind` (`game`, `platform` or `manufacturer`), `owner_id`, `asset_kind` (`cover`, `logo`, `background` and so on), `storage_file_id`, and `user_id` when a user uploaded it.
+
+## How the flow uses the models
+
+1. **Refresh a source.** The Games API reads the feed or torrent listing and writes one `SourceEntry` per item. It guesses `game_id`, `content_type` and `expected_identity` from the name. The user corrects a wrong guess on the entry.
+2. **Add a game.** The user picks a `SourceEntry` or uploads a file. The Games API creates the `LibraryItem` if the game is new to the library, one `GameFile` per file through the Storage API, and one `GameRelease` with status `adding`.
+3. **Identify.** When the files are readable, the Games API computes the hash or reads the header and fills `identity`. If the result differs from `expected_identity`, or nothing matches, the release gets a `ContentWarning` and still becomes `ready`.
+4. **Add an update.** The user names a target release. The Games API creates a new `GameRelease` whose `files` are the target's files plus the update file. An update whose `family_key` differs from the base becomes `inactive` with the reason.
+5. **Add DLC.** The Games API creates a `GameDlc`. It is offered at launch only with releases of the same `family_key`.
+6. **Launch.** The Arcade API asks for the files of a library item. The Games API picks `preferred_release_id`, or else the `ready` release with the latest `added_at`, adds every `ready` DLC whose `family_key` matches, and returns the files with their `relative_path` and `role`. The procedure script of the emulator decides where update and DLC files are installed.
+7. **Replace or delete.** A replacement is a new release with `replaces_release_id`. Deleting a release or DLC deletes a `GameFile` only when no other release or DLC references it, and only when the user asked for the stored file to be deleted.
+
+## Open questions
+
+1. **Where `Game` documents come from.** The flows name a "Game Catalog". Is it IGDB read on demand and cached as `Game` documents, or a catalog we import?
+2. **Which service does the hash lookup.** RomM asks Hasheous, which answers a hash with the dump database entry and metadata IDs. Using it means no collection of dump database entries here. The alternative is importing the DAT files into a collection of our own.
+3. **Archives.** A source often lists a zip or 7z that holds the ROM. Do we store the archive and extract on the arcade, or extract when the file is acquired? MAME needs the zip kept as it is.
+4. **An update creates a second release.** Should the release without the update be removed automatically, or kept until the user deletes it?
+5. **Multi-disc launch file.** Emulators take an `.m3u` list for multi-disc games. Should the Games API generate one as `launch_path`, or should the procedure script do it?
+6. **The Library Route.** Its endpoints use one `#LibraryItem` label for games, releases, updates and DLC. With these models they would be relabelled `#LibraryItem`, `#GameRelease`, `#GameDlc` and `#GameFile`, and the DLC / update capabilities would be split.
