@@ -6,6 +6,8 @@ hint: services/backend/client_api
 
 ## Sources Page
 
+Wireframe: [sources-page.excalidraw](../../../../.excalidraw/mobile/sources-page.excalidraw)
+
 ### Sources Page Route
 - CAP(Sources Page, #Sources Page: GET /sources, #Source): List game sources with their status through Games API
 - CAP(Sources Page, #Sources Page: POST /sources, #Source): Add a game source or catalog through Games API
@@ -18,16 +20,22 @@ hint: services/backend/client_api
 
 ## Game Search Page
 
+Wireframe: [game-search-page.excalidraw](../../../../.excalidraw/mobile/game-search-page.excalidraw)
+
 ### Game Search Page Route
 - CAP(Game Search Page, #Game Search Page: GET /search, #Game): Game search through games api
 
 ## Game Library Page
+
+Wireframe: [game-library-page.excalidraw](../../../../.excalidraw/mobile/game-library-page.excalidraw)
 
 ### Game Library Page Route
 - CAP(Game Library Page, #Game Library Page: GET /library, #LibraryItem): games lists + search through games api
 - CAP(Game Library Page, #Game Library Page: DELETE /library/{game_id}, #LibraryItem): game deletions through games api
 
 ## Game Details Page
+
+Wireframe: [game-details-page.excalidraw](../../../../.excalidraw/mobile/game-details-page.excalidraw)
 
 ### Game Details Page Route
 - CAP(Game Details Page, #Game Details Page: GET /games/{game_id}, #Game, #LibraryItem, #SourceEntry, #SaveSlot): game details, DLC / updates, sources, saves, and statuses through games api + storage api + saves api
@@ -51,6 +59,8 @@ hint: services/backend/client_api
 
 ## Save Slot Modal (from Game Details Page)
 
+Wireframe: [save-slot-modal.excalidraw](../../../../.excalidraw/mobile/save-slot-modal.excalidraw)
+
 ### Save Slot Modal Route
 - CAP(Save Slot Modal, #Save Slot Modal: GET /save-slots/{slot_id}, #SaveSlot): Show save slot details through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: GET /save-slots/{slot_id}, #SaveVersion): Show save versions and branches for a save slot through saves api
@@ -65,11 +75,15 @@ hint: services/backend/client_api
 
 ## Save Slot Creation Modal
 
+Wireframe: [save-slot-creation-modal.excalidraw](../../../../.excalidraw/mobile/save-slot-creation-modal.excalidraw)
+
 ### Game Details Page Route
 - CAP(Save Slot Creation Modal, #Game Details Page: POST /games/{game_id}/save-slots, #SaveSlot): Create an empty save slot through saves api
 - CAP(Save Slot Creation Modal, #Game Details Page: POST /games/{game_id}/save-slots, #SaveSlot, #SaveVersion): Create a save slot from uploaded save version through saves api
 
 ## Arcade Management Page
+
+Wireframe: [arcade-management-page.excalidraw](../../../../.excalidraw/mobile/arcade-management-page.excalidraw)
 
 ### Arcade Management Page Route
 - CAP(Arcade Management Page, #Arcade Management Page: GET /arcades, #Arcade): Show list of arcades with online status through Arcade API
@@ -78,10 +92,14 @@ hint: services/backend/client_api
 
 ## Emulator Page
 
+Wireframe: [emulator-page.excalidraw](../../../../.excalidraw/mobile/emulator-page.excalidraw)
+
 ### Emulator Pages Route
 - CAP(Emulator Page, #Emulator Pages: GET /emulators, #Emulator): List available emulators through arcade api
 
 ## Emulator Details Page
+
+Wireframe: [emulator-details-page.excalidraw](../../../../.excalidraw/mobile/emulator-details-page.excalidraw)
 
 ### Emulator Pages Route
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Emulator): Show emulator details and releases through arcade api
@@ -104,11 +122,15 @@ hint: services/backend/client_api
 
 ## Tools Page
 
+Wireframe: [tools-page.excalidraw](../../../../.excalidraw/mobile/tools-page.excalidraw)
+
 ### Tools Pages Route
 - CAP(Tools Page, #Tools Pages: GET /tools, #Tool): List available tools through arcade api
 - CAP(Tools Page, #Tools Pages: POST /tools, #Tool): Create new tool through arcade api
 
 ## Tools Detail Page
+
+Wireframe: [tools-detail-page.excalidraw](../../../../.excalidraw/mobile/tools-detail-page.excalidraw)
 
 ### Tools Pages Route
 - CAP(Tools Detail Page, #Tools Pages: GET /tools/{tool_id}, #Tool): Show tool details and releases through arcade api
@@ -120,6 +142,8 @@ hint: services/backend/client_api
 
 ## Session Builder Page
 
+Wireframe: [session-builder-page.excalidraw](../../../../.excalidraw/mobile/session-builder-page.excalidraw)
+
 ### Session Builder Page Route
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder, #Arcade): Show list of available arcades through arcade api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/games, #LibraryItem): games list + search through games api
@@ -129,6 +153,8 @@ hint: services/backend/client_api
 - CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session): session start through arcade api
 
 ## Session Management Page
+
+Wireframe: [session-management-page.excalidraw](../../../../.excalidraw/mobile/session-management-page.excalidraw)
 
 ### Session Management Page Route
 - CAP(Session Management Page, #Session Management Page: GET /sessions, #Session): List the user's sessions through Arcade API
@@ -145,6 +171,8 @@ hint: services/backend/client_api
 - CAP(Session Management Page, #Session Management Page: POST /sessions/{session_id}/end, #Session): end session through Arcade API
 
 ## Settings / Account Page
+
+Wireframe: [settings-account-page.excalidraw](../../../../.excalidraw/mobile/settings-account-page.excalidraw)
 
 ### Settings / Account Page Route
 - CAP(Settings / Account Page, #Settings / Account Page: GET /settings, #UserSettings): List settings for user
