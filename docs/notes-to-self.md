@@ -10,3 +10,10 @@ Review order of wireframes + caps:
 - Session
 - Commands
 - Captures
+- Assets
+- 
+
+Updates to Fullstack Workflow:
+- as part of capabilities map, or after, map out third party apis and runtime dependencies
+
+
