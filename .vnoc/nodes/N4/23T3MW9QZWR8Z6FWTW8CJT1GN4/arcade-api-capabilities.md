@@ -30,19 +30,19 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Sessions: PUT /sessions/{session_id}/executable, #Session): Choose the executable of a PC game when installation finds several
 
 ### Emulators Route
-- CAP(Client API, #Emulators: POST /emulators/{emulator_id}/releases, #Emulator): Add emulator release, which takes its launch command, action keys and config locations from the shipped definition
+- CAP(Client API, #Emulators: POST /emulators/{emulator_id}/releases, #Emulator): Add emulator release, which takes its launch command and action triggers from the shipped definition
 - CAP(Client API, #Emulators: DELETE /emulators/{emulator_id}/releases/{release_id}, #Emulator): Delete emulator release
 - CAP(Client API, #Emulators: GET /emulators, #Emulator): List emulators
 - CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): Get emulator details and releases
 - CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): Show the platforms an emulator runs, with the core and whether the emulator is the default for each
-- CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): List the actions an emulator offers during play, with the fixed key of each
+- CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): List the actions an emulator offers during play, with the platforms each is limited to
 - CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): List the settings a configuration can change, with their allowed values, for each release
 - CAP(Client API, #Emulators: PATCH /emulators/{emulator_id}, #Emulator): Set the default release of an emulator
 - CAP(Client API, #Emulators: PUT /emulators/{emulator_id}/platforms/{platform}/default, #Emulator): Make an emulator the default for a platform
-- CAP(Client API, #Emulators: GET /emulators/{emulator_id}/releases/{release_id}, #Emulator): Show a release with its packages, launch command and config locations, and which of them were overridden
+- CAP(Client API, #Emulators: GET /emulators/{emulator_id}/releases/{release_id}, #Emulator): Show a release with its packages, launch command and action triggers, and which of them were overridden
 - CAP(Client API, #Emulators: GET /emulators/{emulator_id}/releases/{release_id}, #Emulator): List the placeholders a launch command can use
 - CAP(Client API, #Emulators: PATCH /emulators/{emulator_id}/releases/{release_id}, #Emulator): Override the launch arguments and environment variables of a release, for every package or for one
-- CAP(Client API, #Emulators: PATCH /emulators/{emulator_id}/releases/{release_id}, #Emulator): Override where the action keys and controller bindings are written in the config files of a release
+- CAP(Client API, #Emulators: PATCH /emulators/{emulator_id}/releases/{release_id}, #Emulator): Override how each action is triggered inside the emulator, and where the controller bindings are written, for a release
 - CAP(Client API, #Emulators: PATCH /emulators/{emulator_id}/releases/{release_id}, #Emulator): Reset an overridden value of a release to the shipped definition
 - CAP(Client API, #Emulators: POST /emulators/{emulator_id}/releases/{release_id}/packages, #Emulator): Add a package for one operating system and CPU, with its executable path and whether it is unpacked
 - CAP(Client API, #Emulators: DELETE /emulators/{emulator_id}/releases/{release_id}/packages/{package_id}, #Emulator): Remove a package from a release
@@ -106,8 +106,8 @@ hint: services/backend/arcade_api
 - CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/claim, #Command, #Arcade): Claim commands
 - CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/claim, #Command, #Session, #Emulator): Get the launch command with the release's arguments and environment filled in for the session
 - CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/claim, #Command, #Session, #Tool): Get each selected tool's part of the start: a command before launch, arguments around the emulator, or a process alongside it
-- CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/claim, #Command, #Session, #Configuration): Get the config files to place, with the fixed action keys and controller bindings written at the release's config locations
-- CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/claim, #Command, #Session, #Emulator, #Tool): Get an action to carry out: the key to press for an emulator action, or the command to run for a tool action
+- CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/claim, #Command, #Session, #Configuration): Get the config files to place, with the release's action triggers and controller bindings written in
+- CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/claim, #Command, #Session, #Emulator, #Tool): Get an action to carry out: the release's trigger for an emulator action, or the command to run for a tool action
 - CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/{command_id}/markers, #Command): Report commands progress and results
 - CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/{command_id}/markers, #Command): Report tailnet address
 - CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/{command_id}/finished, #Command, #Session): Report that a command finished
@@ -116,7 +116,7 @@ hint: services/backend/arcade_api
 
 ### Not mapped
 - CAP(Gamer deployment, #unmapped, #Emulator, #Tool, #Runner): Load the shipped definitions of emulators, tools and runners when the service starts
-- CAP(Gamer deployment, #unmapped, #Emulator): Give a new release the launch command, action keys and config locations of the definition that covers its version
+- CAP(Gamer deployment, #unmapped, #Emulator): Give a new release the launch command and action triggers of the definition that covers its version
 
 ## rclone through WebDAV
 

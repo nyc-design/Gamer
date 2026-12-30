@@ -121,7 +121,7 @@ Wireframe: [emulator-details-page.excalidraw](../../../../.excalidraw/mobile/emu
 ### Emulator Pages Route
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Emulator): Show emulator details and releases through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Emulator): Show the platforms the emulator runs, with the core and whether the emulator is the default for each, through arcade api
-- CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Emulator): List the actions the emulator offers during play, such as save state, with the fixed key of each, through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Emulator): List the actions the emulator offers during play, such as save state, with the platforms each is limited to, through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: PATCH /emulators/{emulator_id}, #Emulator): Set the default release of the emulator through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: PUT /emulators/{emulator_id}/platforms/{platform}/default, #Emulator): Make the emulator the default for a platform through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #FirmwareFile): List required and added firmware files through arcade api
@@ -141,11 +141,11 @@ Wireframe: [emulator-release-modal.excalidraw](../../../../.excalidraw/mobile/em
 - CAP(Emulator Release Modal, #Emulator Pages: GET /emulators/{emulator_id}/releases/{release_id}, #Emulator): Show a release with its packages for each operating system and CPU through arcade api
 - CAP(Emulator Release Modal, #Emulator Pages: GET /emulators/{emulator_id}/releases/{release_id}, #Emulator): Show the launch command of a release, and whether each part comes from Gamer's definition or was overridden, through arcade api
 - CAP(Emulator Release Modal, #Emulator Pages: GET /emulators/{emulator_id}/releases/{release_id}, #Emulator): List the placeholders a launch command can use, such as the game file and the state file, through arcade api
-- CAP(Emulator Release Modal, #Emulator Pages: POST /emulators/{emulator_id}/releases, #Emulator): Add a release, which takes its launch command, action keys and config locations from Gamer's definition, through arcade api
+- CAP(Emulator Release Modal, #Emulator Pages: POST /emulators/{emulator_id}/releases, #Emulator): Add a release, which takes its launch command and action triggers from Gamer's definition, through arcade api
 - CAP(Emulator Release Modal, #Emulator Pages: POST /emulators/{emulator_id}/releases/{release_id}/packages, #Emulator): Add a package for one operating system and CPU, with its executable path and whether it is unpacked, through arcade api
 - CAP(Emulator Release Modal, #Emulator Pages: DELETE /emulators/{emulator_id}/releases/{release_id}/packages/{package_id}, #Emulator): Remove a package from a release through arcade api
 - CAP(Emulator Release Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/releases/{release_id}, #Emulator): Override the launch arguments and environment variables of a release, for every package or for one, through arcade api
-- CAP(Emulator Release Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/releases/{release_id}, #Emulator): Override where Gamer writes the action keys and controller bindings in the config files of a release through arcade api
+- CAP(Emulator Release Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/releases/{release_id}, #Emulator): Override how Gamer triggers each action inside the emulator, and where it writes the controller bindings, for a release through arcade api
 - CAP(Emulator Release Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/releases/{release_id}, #Emulator): Reset an overridden value of a release to Gamer's definition through arcade api
 
 ## Emulator Configuration Modal (from Emulator Details Page)
