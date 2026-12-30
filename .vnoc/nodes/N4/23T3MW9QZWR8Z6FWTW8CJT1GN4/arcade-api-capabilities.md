@@ -36,14 +36,10 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): Get emulator details and releases
 - CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): Show the platforms an emulator runs, with the core and whether the emulator is the default for each
 - CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): List the actions an emulator offers during play, with the platforms each is limited to
-- CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): List the settings a configuration can change, with their allowed values, for each release
+- CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): List the fixed set of settings an emulator's definition offers, with the allowed values, the default and the releases of each
 - CAP(Client API, #Emulators: PATCH /emulators/{emulator_id}, #Emulator): Set the default release of an emulator
 - CAP(Client API, #Emulators: PUT /emulators/{emulator_id}/platforms/{platform}/default, #Emulator): Make an emulator the default for a platform
-- CAP(Client API, #Emulators: GET /emulators/{emulator_id}/releases/{release_id}, #Emulator): Show a release with its packages, launch command and action triggers, and which of them were overridden
-- CAP(Client API, #Emulators: GET /emulators/{emulator_id}/releases/{release_id}, #Emulator): List the placeholders a launch command can use
-- CAP(Client API, #Emulators: PATCH /emulators/{emulator_id}/releases/{release_id}, #Emulator): Override the launch arguments and environment variables of a release, for every package or for one
-- CAP(Client API, #Emulators: PATCH /emulators/{emulator_id}/releases/{release_id}, #Emulator): Override how each action is triggered inside the emulator, and where the controller bindings are written, for a release
-- CAP(Client API, #Emulators: PATCH /emulators/{emulator_id}/releases/{release_id}, #Emulator): Reset an overridden value of a release to the shipped definition
+- CAP(Client API, #Emulators: GET /emulators/{emulator_id}/releases/{release_id}, #Emulator): Show a release with its packages and the launch command that is run for it
 - CAP(Client API, #Emulators: POST /emulators/{emulator_id}/releases/{release_id}/packages, #Emulator): Add a package for one operating system and CPU, with its executable path and whether it is unpacked
 - CAP(Client API, #Emulators: DELETE /emulators/{emulator_id}/releases/{release_id}/packages/{package_id}, #Emulator): Remove a package from a release
 
@@ -64,15 +60,15 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Tools: POST /tools/{tool_id}/releases, #Tool): Add tool release
 - CAP(Client API, #Tools: DELETE /tools/{tool_id}/releases/{release_id}, #Tool): Delete tool release
 - CAP(Client API, #Tools: GET /tools, #Tool): Mark which tools are shipped and which the user created
-- CAP(Client API, #Tools: GET /tools/{tool_id}, #Tool): Show which values of a shipped tool come from its definition
+- CAP(Client API, #Tools: GET /tools/{tool_id}, #Tool): Show whether a tool is shipped, and so cannot be changed
 - CAP(Client API, #Tools: PATCH /tools/{tool_id}, #Tool): Set when a tool runs: before launch, around the emulator, alongside it, or loaded by the emulator
 - CAP(Client API, #Tools: PATCH /tools/{tool_id}, #Tool): Set the operating systems, platforms, emulators and runners a tool works with
 - CAP(Client API, #Tools: PATCH /tools/{tool_id}, #Tool): Define the options a user sets for a tool when building a session
 - CAP(Client API, #Tools: PATCH /tools/{tool_id}, #Tool): Define the actions of a tool, with the command each runs and its parameters
 - CAP(Client API, #Tools: PATCH /tools/{tool_id}, #Tool): Set the default release of a tool
 - CAP(Client API, #Tools: GET /tools/{tool_id}/releases/{release_id}, #Tool): Show a release with its packages, launch command and file placements
-- CAP(Client API, #Tools: PATCH /tools/{tool_id}/releases/{release_id}, #Tool): Set the launch arguments and environment variables of a release, for every package or for one
-- CAP(Client API, #Tools: PATCH /tools/{tool_id}/releases/{release_id}, #Tool): Set the files a release places inside the emulator's folders, for a tool the emulator loads
+- CAP(Client API, #Tools: PATCH /tools/{tool_id}/releases/{release_id}, #Tool): Set the launch arguments and environment variables of a release of a tool the user created, for every package or for one
+- CAP(Client API, #Tools: PATCH /tools/{tool_id}/releases/{release_id}, #Tool): Set the files a release of a tool the user created places inside the emulator's folders, for a tool the emulator loads
 - CAP(Client API, #Tools: POST /tools/{tool_id}/releases/{release_id}/packages, #Tool): Add a package for one operating system and CPU, with its executable path and whether it is unpacked
 - CAP(Client API, #Tools: DELETE /tools/{tool_id}/releases/{release_id}/packages/{package_id}, #Tool): Remove a package from a release
 
@@ -87,7 +83,6 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Configurations: PATCH /configurations/{configuration_id}, #Configuration): Modify emulator configuration
 - CAP(Client API, #Configurations: GET /configurations, #Configuration): List emulator configurations for emulator
 - CAP(Client API, #Configurations: GET /configurations/{configuration_id}, #Configuration): Show emulator configuration details
-- CAP(Client API, #Configurations: PATCH /configurations/{configuration_id}, #Configuration): Set which releases an emulator configuration covers
 - CAP(Client API, #Configurations: DELETE /configurations/{configuration_id}, #Configuration): Delete emulator configuration
 - CAP(Client API, #Configurations: POST /configurations, #Configuration): Create new hotkey profile
 - CAP(Client API, #Configurations: PATCH /configurations/{configuration_id}, #Configuration): Modify hotkey profile
@@ -160,7 +155,6 @@ hint: services/backend/arcade_api
 - [ ] PUT /emulators/{emulator_id}/platforms/{platform}/default
 - [ ] POST /emulators/{emulator_id}/releases
 - [ ] GET /emulators/{emulator_id}/releases/{release_id}
-- [ ] PATCH /emulators/{emulator_id}/releases/{release_id}
 - [ ] DELETE /emulators/{emulator_id}/releases/{release_id}
 - [ ] POST /emulators/{emulator_id}/releases/{release_id}/packages
 - [ ] DELETE /emulators/{emulator_id}/releases/{release_id}/packages/{package_id}

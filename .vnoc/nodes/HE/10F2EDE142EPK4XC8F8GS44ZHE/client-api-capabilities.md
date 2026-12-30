@@ -139,14 +139,10 @@ Wireframe: [emulator-release-modal.excalidraw](../../../../.excalidraw/mobile/em
 
 ### Emulator Pages Route
 - CAP(Emulator Release Modal, #Emulator Pages: GET /emulators/{emulator_id}/releases/{release_id}, #Emulator): Show a release with its packages for each operating system and CPU through arcade api
-- CAP(Emulator Release Modal, #Emulator Pages: GET /emulators/{emulator_id}/releases/{release_id}, #Emulator): Show the launch command of a release, and whether each part comes from Gamer's definition or was overridden, through arcade api
-- CAP(Emulator Release Modal, #Emulator Pages: GET /emulators/{emulator_id}/releases/{release_id}, #Emulator): List the placeholders a launch command can use, such as the game file and the state file, through arcade api
+- CAP(Emulator Release Modal, #Emulator Pages: GET /emulators/{emulator_id}/releases/{release_id}, #Emulator): Show the launch command Gamer runs for a release, read-only, through arcade api
 - CAP(Emulator Release Modal, #Emulator Pages: POST /emulators/{emulator_id}/releases, #Emulator): Add a release, which takes its launch command and action triggers from Gamer's definition, through arcade api
 - CAP(Emulator Release Modal, #Emulator Pages: POST /emulators/{emulator_id}/releases/{release_id}/packages, #Emulator): Add a package for one operating system and CPU, with its executable path and whether it is unpacked, through arcade api
 - CAP(Emulator Release Modal, #Emulator Pages: DELETE /emulators/{emulator_id}/releases/{release_id}/packages/{package_id}, #Emulator): Remove a package from a release through arcade api
-- CAP(Emulator Release Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/releases/{release_id}, #Emulator): Override the launch arguments and environment variables of a release, for every package or for one, through arcade api
-- CAP(Emulator Release Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/releases/{release_id}, #Emulator): Override how Gamer triggers each action inside the emulator, and where it writes the controller bindings, for a release through arcade api
-- CAP(Emulator Release Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/releases/{release_id}, #Emulator): Reset an overridden value of a release to Gamer's definition through arcade api
 
 ## Emulator Configuration Modal (from Emulator Details Page)
 
@@ -154,10 +150,9 @@ Wireframe: [emulator-configuration-modal.excalidraw](../../../../.excalidraw/mob
 
 ### Emulator Pages Route
 - CAP(Emulator Configuration Modal, #Emulator Pages: GET /emulators/{emulator_id}/configurations/{configuration_id}, #Configuration): Show emulator configuration details through arcade api
-- CAP(Emulator Configuration Modal, #Emulator Pages: GET /emulators/{emulator_id}/configuration-settings, #Emulator): List the settings a configuration can change, with their allowed values, for a release of the emulator through arcade api
+- CAP(Emulator Configuration Modal, #Emulator Pages: GET /emulators/{emulator_id}/configuration-settings, #Emulator): List the fixed set of settings the emulator's definition offers, with the allowed values and default of each, through arcade api
 - CAP(Emulator Configuration Modal, #Emulator Pages: POST /emulators/{emulator_id}/configurations, #Configuration): Create emulator configuration through arcade api
 - CAP(Emulator Configuration Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/configurations/{configuration_id}, #Configuration): Modify emulator configuration through arcade api
-- CAP(Emulator Configuration Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/configurations/{configuration_id}, #Configuration): Set which releases an emulator configuration covers through arcade api
 
 ## Controller Mapping Modal (from Emulator Details Page)
 
@@ -184,7 +179,7 @@ Wireframe: [tools-detail-page.excalidraw](../../../../.excalidraw/mobile/tools-d
 
 ### Tools Pages Route
 - CAP(Tools Detail Page, #Tools Pages: GET /tools/{tool_id}, #Tool): Show tool details and releases through arcade api
-- CAP(Tools Detail Page, #Tools Pages: GET /tools/{tool_id}, #Tool): Show which values of a shipped tool come from Gamer's definition through arcade api
+- CAP(Tools Detail Page, #Tools Pages: GET /tools/{tool_id}, #Tool): Show a tool Gamer ships as read-only, because only a tool the user created can be changed, through arcade api
 - CAP(Tools Detail Page, #Tools Pages: DELETE /tools/{tool_id}/releases/{release_id}, #Tool): Delete tool release through arcade api
 - CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Modify tool settings through arcade api
 - CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Set when the tool runs: before launch, around the emulator, alongside it, or loaded by the emulator, through arcade api
@@ -204,8 +199,8 @@ Wireframe: [tool-release-modal.excalidraw](../../../../.excalidraw/mobile/tool-r
 - CAP(Tool Release Modal, #Tools Pages: POST /tools/{tool_id}/releases, #Tool): Add a release, which for a shipped tool takes its launch command and file placements from Gamer's definition, through arcade api
 - CAP(Tool Release Modal, #Tools Pages: POST /tools/{tool_id}/releases/{release_id}/packages, #Tool): Add a package for one operating system and CPU, with its executable path and whether it is unpacked, through arcade api
 - CAP(Tool Release Modal, #Tools Pages: DELETE /tools/{tool_id}/releases/{release_id}/packages/{package_id}, #Tool): Remove a package from a release through arcade api
-- CAP(Tool Release Modal, #Tools Pages: PATCH /tools/{tool_id}/releases/{release_id}, #Tool): Set the launch arguments and environment variables of a release, for every package or for one, through arcade api
-- CAP(Tool Release Modal, #Tools Pages: PATCH /tools/{tool_id}/releases/{release_id}, #Tool): Set the files a release places inside the emulator's folders, for a tool the emulator loads, through arcade api
+- CAP(Tool Release Modal, #Tools Pages: PATCH /tools/{tool_id}/releases/{release_id}, #Tool): Set the launch arguments and environment variables of a release of a tool the user created, for every package or for one, through arcade api
+- CAP(Tool Release Modal, #Tools Pages: PATCH /tools/{tool_id}/releases/{release_id}, #Tool): Set the files a release of a tool the user created places inside the emulator's folders, for a tool the emulator loads, through arcade api
 
 
 ## Session Builder Page
@@ -219,7 +214,7 @@ Wireframe: [session-builder-page.excalidraw](../../../../.excalidraw/mobile/sess
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Emulator, #Arcade, #Tool, #Configuration): emulators, arcades, tools, and configurations through arcade api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #FirmwareFile): Show missing firmware for the selected emulator through arcade api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Tool): Show the options of each selected tool, with their defaults, through arcade api
-- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Configuration, #Emulator): Warn when the chosen emulator configuration does not cover the chosen emulator release through arcade api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Configuration, #Emulator): Warn about each setting of the chosen emulator configuration that the chosen emulator release does not have, through arcade api
 - CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session): session start through arcade api
 
 ## Session Management Page
@@ -339,7 +334,6 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] PUT /emulators/{emulator_id}/platforms/{platform}/default
 - [ ] POST /emulators/{emulator_id}/releases
 - [ ] GET /emulators/{emulator_id}/releases/{release_id}
-- [ ] PATCH /emulators/{emulator_id}/releases/{release_id}
 - [ ] DELETE /emulators/{emulator_id}/releases/{release_id}
 - [ ] POST /emulators/{emulator_id}/releases/{release_id}/packages
 - [ ] DELETE /emulators/{emulator_id}/releases/{release_id}/packages/{package_id}
