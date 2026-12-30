@@ -165,16 +165,21 @@ Two different things are identified at two different times. A **source entry** i
 
 ### Source entries
 
-| Platforms | How the game is found | How game, update and DLC are told apart |
-|---|---|---|
-| Cartridge and disc consoles named in the No-Intro or Redump style | Strip the bracketed tags, then search IGDB titles and alternative titles on the platform; LaunchBox `Files.xml` second | Always a game. Region, revision and disc number come from the tags |
-| PS1, PS2, PSP named by serial | Sony serial index, then the title search | Always a game |
-| Switch | Title ID in the name through the Switch title database, else the title search | From the title ID, else from tags such as `[UPD]`, `[DLC]` or `v65536` |
-| 3DS, Wii U, Vita, PS3 | Title search | From words in the name such as Update or DLC; often left at `needs_review` |
-| Arcade | Set name through LaunchBox `Mame.xml`, then the title search | Always a game |
-| PC | Title search, or a store ID when the feed gives one | From words in the name; often left at `needs_review` |
+Each row names the third parties in the order they are asked. The next one is asked only when the one before finds nothing. "Own code" means a rule on the name that needs no third party. An ID the feed itself supplies, such as an IGDB ID, is used before everything in the table.
 
-Any ID the feed itself supplies, such as an IGDB ID, is used before all of the above.
+| Platforms | 1. Turn the name into a title or ID | 2. Find the game | 3. Fallback | Game, update or DLC | Region and version |
+|---|---|---|---|---|---|
+| Cartridge consoles and handhelds up to DS | Own code: strip the bracketed tags | IGDB title and alternative title search on the platform | LaunchBox Games Database `Files.xml`, then Playmatch if adopted | Always a game | Own code: the No-Intro tags of the name |
+| Disc consoles: Saturn, Dreamcast, GameCube, Wii | Own code: strip the bracketed tags | IGDB | LaunchBox Games Database `Files.xml` | Always a game | Own code: the Redump tags, including the disc number |
+| PS1, PS2, PSP | Sony serial indexes when the name is or holds a serial; else own code strips the tags | IGDB | LaunchBox Games Database `Files.xml` | Always a game | Sony serial indexes: the serial prefix gives the region; else the tags |
+| Switch | Switch title database when the name holds a title ID in brackets; else own code strips the tags | IGDB | LaunchBox Games Database `Files.xml` | Switch title database from the title ID; else own code on tags such as `[UPD]`, `[DLC]` and `[v65536]` | Switch title database and the version tag |
+| 3DS | Own code: strip the tags | IGDB | LaunchBox Games Database `Files.xml` | Own code: a title ID in the name whose high half is `0004000E` is an update and `0004008C` is DLC; else words in the name | Own code: tags |
+| Wii U | Own code: strip the tags | IGDB | LaunchBox Games Database `Files.xml` | Own code: a title ID in the name whose high half is `0005000E` is an update and `0005000C` is DLC; else words in the name | Own code: tags |
+| Vita, PS3 | Own code: strip the tags and any title ID such as `PCSE00001` or `BLUS30001` | IGDB | LaunchBox Games Database `Files.xml` | Own code: words in the name. The title ID is the same for game, update and DLC, so it does not help | Own code: the title ID prefix gives the region |
+| Arcade | LaunchBox Games Database `Mame.xml`: set name to full title | IGDB on the Arcade platform | None | Always a game | None. The set name is the identity |
+| PC from a store | Own code: a Steam or GOG ID in the feed or the name | IGDB, which lists the store IDs of a game | Steam, GOG | Steam or GOG: a DLC is its own app ID | None |
+
+An entry that no row resolves stays `unresolved`, and one whose content type came from words in the name is set to `needs_review`.
 
 ### Releases, updates and DLC
 
@@ -184,10 +189,22 @@ Any ID the feed itself supplies, such as an IGDB ID, is used before all of the a
 | Disc consoles: PS1, PS2, Saturn, Dreamcast, GameCube, Wii, PSP | Hash of the disc image, or the SHA-1 stored in a CHD; else the serial or game ID in the header | Hasheous (Redump); Sigil and the Sony serial indexes | None, apart from rare PSP updates |
 | Switch | Title ID, version and content type in the file | Sigil, Switch title database | Update and DLC title IDs derive from the base title ID |
 | 3DS | Title ID in the file; a hash for cartridge dumps | Sigil; Hasheous (No-Intro) | Update and DLC title IDs share the base ID's low half |
-| Wii U, Vita, PS3 | Title ID in the file or in its metadata file | Sigil | Tied by title ID. No dataset of updates and DLC is chosen yet |
+| Wii U | Title ID in the file | Sigil | Own code: the high half of the title ID says base (`00050000`), update (`0005000E`) or DLC (`0005000C`), and the low half is shared with the base |
+| Vita, PS3 | Title ID and category in the file's `param.sfo` | Sigil | Own code: game, update and DLC carry the same title ID, and the category field says which one a file is. Whether Sigil returns the category is not checked |
 | Arcade | Set name and the hashes of the ROMs in the zip | MAME set list | None. A parent set and a BIOS set may be required |
 | PC from a store | Store app ID and build | Steam, GOG | A DLC is its own app ID. A version is a store build |
-| PC without a store | Nothing reliable | None | The user names the release and marks updates and DLC |
+| PC without a store | Deferred | None | Deferred |
+
+### What RomM does for Wii U, Vita and PS3
+
+RomM does less than this note proposes for these three, as its code at commit `d2734fc` shows:
+
+- **Finding the game:** by searching the metadata providers with the file name, as for every platform. Only the Switch has a title database lookup (`_switch_titledb_entry` in `backend/handler/metadata/base_handler.py`).
+- **Title ID:** read from the file by Sigil and rom-converto and stored on the file (`SIGIL_EXTRACT_PLATFORM_SLUGS` and `CONVERTO_PLATFORM_SLUGS`). It is used for save handling, not for finding updates or DLC.
+- **Hashes:** PS3 and Wii U files are not hashed at all (`NON_HASHABLE_PLATFORMS` in `backend/handler/filesystem/roms_handler.py`).
+- **Game, update or DLC:** decided by the folder the user put the file in. A file under a game's `update` or `dlc` folder gets that category (`category_for_path_parts`). RomM reads a content type from the file only for the Switch (`switch_content_type`), and never checks that an update or DLC belongs to the base game.
+
+So RomM has no dataset of updates and DLC for these platforms either, and none seems to be needed: the title ID in the file ties an update or DLC to its base game, and the file says what kind it is. What stays unverifiable is whether a given update is the latest one.
 
 ## Not third parties of the Games API
 
@@ -201,5 +218,5 @@ Any ID the feed itself supplies, such as an IGDB ID, is used before all of the a
 3. Which platforms can Sigil read, and where is rom-converto needed?
 4. Where does unpacking an archive run: in the Games API, in the Storage API, or in a job?
 5. In which order are the image sources asked for a game, a platform and a manufacturer? ScreenScraper is the only confirmed source of manufacturer images.
-6. Wii U, Vita and PS3 have no chosen dataset that lists the updates and DLC of a title. Is reading the title ID enough?
+6. Does Sigil return the `param.sfo` category of a Vita or PS3 file, so game, update and DLC can be told apart without the user?
 7. ScreenScraper needs an account per user and limits requests per day. Is that acceptable, and does its key live in the Credentials API?
