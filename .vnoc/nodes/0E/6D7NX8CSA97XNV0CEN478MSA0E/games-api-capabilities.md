@@ -23,6 +23,8 @@ hint: services/backend/games_api
 - CAP(Client API, #Sources: GET /sources/entries, #SourceEntry): Filter source entries by match status
 - CAP(Client API, #Sources: GET /sources/entries, #SourceEntry): List available sources for a game
 - CAP(Client API, #Sources: PATCH /sources/entries/{entry_id}, #SourceEntry): Correct the game or content type matched to a source entry
+- CAP(Client API, #Sources: PATCH /sources/entries/{entry_id}, #SourceEntry): Confirm that a match that needs review is right, so a refresh does not change it
+- CAP(Client API, #Sources: POST /sources/{source_id}/refresh, #SourceEntry): Mark an entry as needing review when its game came from a weak title comparison or its content type was guessed from its name
 - CAP(Client API, #Sources: GET /sources/entries, #SourceEntry): List available sources for an update or a DLC of a game
 
 ### Library Route

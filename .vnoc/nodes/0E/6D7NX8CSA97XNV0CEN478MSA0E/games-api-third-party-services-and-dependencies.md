@@ -185,7 +185,7 @@ Each row names the third parties in the order they are asked. The next one is as
 | Arcade | LaunchBox Games Database `Mame.xml`: set name to full title | IGDB on the Arcade platform | None | Always a game | None. The set name is the identity |
 | PC from a store | Own code: a Steam or GOG ID in the feed or the name | IGDB, which lists the store IDs of a game | Steam, GOG | Steam or GOG: a DLC is its own app ID | None |
 
-An entry that no row resolves stays `unresolved`, and one whose content type came from words in the name is set to `needs_review`.
+An entry that no row resolves stays `unresolved`, and one whose game came from a weak title comparison, or whose content type came from words in the name, is set to `needs_review`.
 
 ### Releases, updates and DLC
 

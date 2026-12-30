@@ -93,7 +93,7 @@ One thing a source offers. Indexing reads only names, sizes and listed paths. It
 | `game_id` | str or None | The game the entry was matched to. None while unresolved. |
 | `content_type` | `game`, `update` or `dlc` | What the entry is. |
 | `expected_identity` | `ContentIdentity` or None | Region, version and title ID read from the name, such as `(USA) (Rev 1)`. |
-| `match_status` | `matched`, `needs_review`, `unresolved` or `corrected` | `corrected` means the user set `game_id` or `content_type` by hand, and a refresh must not overwrite it. |
+| `match_status` | `matched`, `needs_review`, `unresolved` or `corrected` | `needs_review` means the game came from a weak title comparison, or `content_type` was guessed from words in the name. `corrected` means the user set `game_id` or `content_type` by hand, or confirmed a `needs_review` match as right, and a refresh must not overwrite it. |
 
 ## LibraryItem
 

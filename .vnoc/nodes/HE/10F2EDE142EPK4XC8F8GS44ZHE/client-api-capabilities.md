@@ -35,6 +35,7 @@ Wireframe: [source-entry-search-modal.excalidraw](../../../../.excalidraw/mobile
 - CAP(Source Entry Search Modal, #Source Entry Search Modal: GET /source-entries, #SourceEntry): Filter entries by match status, such as needs review or unresolved, through Games API
 - CAP(Source Entry Search Modal, #Source Entry Search Modal: GET /source-entries/game-options, #Game): Show live game search results while the user types the game an entry belongs to, through Games API
 - CAP(Source Entry Search Modal, #Source Entry Search Modal: PUT /source-entries/{entry_id}/match, #SourceEntry): Correct the game or content type matched to a source entry through Games API
+- CAP(Source Entry Search Modal, #Source Entry Search Modal: PUT /source-entries/{entry_id}/match, #SourceEntry): Confirm that a match that needs review is right, without opening the correction sheet, through Games API
 - CAP(Source Entry Search Modal, #Source Entry Search Modal: PUT /source-entries/{entry_id}/match, #SourceEntry): Match an entry to the game the modal was opened from in one tap, through Games API
 
 ## Game Search Page
