@@ -111,7 +111,8 @@ Wireframe: [arcade-management-page.excalidraw](../../../../.excalidraw/mobile/ar
 Wireframe: [emulator-page.excalidraw](../../../../.excalidraw/mobile/emulator-page.excalidraw)
 
 ### Emulator Pages Route
-- CAP(Emulator Page, #Emulator Pages: GET /emulators, #Emulator): List available emulators through arcade api
+- CAP(Emulator Page, #Emulator Pages: GET /emulators, #Emulator): List the emulators Gamer ships a definition for, with whether each has a release, through arcade api
+- CAP(Emulator Page, #Emulator Pages: GET /emulators, #Runner): List the runners that start PC games, such as Proton and Steam, through arcade api
 
 ## Emulator Details Page
 
@@ -119,22 +120,54 @@ Wireframe: [emulator-details-page.excalidraw](../../../../.excalidraw/mobile/emu
 
 ### Emulator Pages Route
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Emulator): Show emulator details and releases through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Emulator): Show the platforms the emulator runs, with the core and whether the emulator is the default for each, through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Emulator): List the actions the emulator offers during play, such as save state, with the fixed key of each, through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: PATCH /emulators/{emulator_id}, #Emulator): Set the default release of the emulator through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: PUT /emulators/{emulator_id}/platforms/{platform}/default, #Emulator): Make the emulator the default for a platform through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #FirmwareFile): List required and added firmware files through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Configuration): List emulator configurations through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Configuration): List controller mappings through arcade api
-- CAP(Emulator Details Page, #Emulator Pages: POST /emulators/{emulator_id}/releases, #Emulator): Add emulator release through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/{emulator_id}/releases/{release_id}, #Emulator): Delete emulator release through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: POST /emulators/{emulator_id}/firmware, #FirmwareFile): Add firmware file through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/{emulator_id}/firmware/{firmware_id}, #FirmwareFile): Delete firmware file through arcade api
-- CAP(Emulator Details Page, #Emulator Pages: POST /emulators/{emulator_id}/configurations, #Configuration): create emulator configuration through arcade api
-- CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}/configurations/{configuration_id}, #Configuration): show emulator configuration details through arcade api
-- CAP(Emulator Details Page, #Emulator Pages: PATCH /emulators/{emulator_id}/configurations/{configuration_id}, #Configuration): modify emulator configuration through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/{emulator_id}/configurations/{configuration_id}, #Configuration): delete emulator configuration through arcade api
-- CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}/controls, #Configuration): List available controls for controller mappings through arcade api
-- CAP(Emulator Details Page, #Emulator Pages: POST /emulators/{emulator_id}/controller-mappings, #Configuration): create controller mapping through arcade api
-- CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}/controller-mappings/{mapping_id}, #Configuration): show controller mapping details through arcade api
-- CAP(Emulator Details Page, #Emulator Pages: PATCH /emulators/{emulator_id}/controller-mappings/{mapping_id}, #Configuration): modify controller mapping through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/{emulator_id}/controller-mappings/{mapping_id}, #Configuration): delete controller mapping through arcade api
+
+## Emulator Release Modal (from Emulator Details Page)
+
+Wireframe: [emulator-release-modal.excalidraw](../../../../.excalidraw/mobile/emulator-release-modal.excalidraw)
+
+### Emulator Pages Route
+- CAP(Emulator Release Modal, #Emulator Pages: GET /emulators/{emulator_id}/releases/{release_id}, #Emulator): Show a release with its packages for each operating system and CPU through arcade api
+- CAP(Emulator Release Modal, #Emulator Pages: GET /emulators/{emulator_id}/releases/{release_id}, #Emulator): Show the launch command of a release, and whether each part comes from Gamer's definition or was overridden, through arcade api
+- CAP(Emulator Release Modal, #Emulator Pages: GET /emulators/{emulator_id}/releases/{release_id}, #Emulator): List the placeholders a launch command can use, such as the game file and the state file, through arcade api
+- CAP(Emulator Release Modal, #Emulator Pages: POST /emulators/{emulator_id}/releases, #Emulator): Add a release, which takes its launch command, action keys and config locations from Gamer's definition, through arcade api
+- CAP(Emulator Release Modal, #Emulator Pages: POST /emulators/{emulator_id}/releases/{release_id}/packages, #Emulator): Add a package for one operating system and CPU, with its executable path and whether it is unpacked, through arcade api
+- CAP(Emulator Release Modal, #Emulator Pages: DELETE /emulators/{emulator_id}/releases/{release_id}/packages/{package_id}, #Emulator): Remove a package from a release through arcade api
+- CAP(Emulator Release Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/releases/{release_id}, #Emulator): Override the launch arguments and environment variables of a release, for every package or for one, through arcade api
+- CAP(Emulator Release Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/releases/{release_id}, #Emulator): Override where Gamer writes the action keys and controller bindings in the config files of a release through arcade api
+- CAP(Emulator Release Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/releases/{release_id}, #Emulator): Reset an overridden value of a release to Gamer's definition through arcade api
+
+## Emulator Configuration Modal (from Emulator Details Page)
+
+Wireframe: [emulator-configuration-modal.excalidraw](../../../../.excalidraw/mobile/emulator-configuration-modal.excalidraw)
+
+### Emulator Pages Route
+- CAP(Emulator Configuration Modal, #Emulator Pages: GET /emulators/{emulator_id}/configurations/{configuration_id}, #Configuration): Show emulator configuration details through arcade api
+- CAP(Emulator Configuration Modal, #Emulator Pages: GET /emulators/{emulator_id}/configuration-settings, #Emulator): List the settings a configuration can change, with their allowed values, for a release of the emulator through arcade api
+- CAP(Emulator Configuration Modal, #Emulator Pages: POST /emulators/{emulator_id}/configurations, #Configuration): Create emulator configuration through arcade api
+- CAP(Emulator Configuration Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/configurations/{configuration_id}, #Configuration): Modify emulator configuration through arcade api
+- CAP(Emulator Configuration Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/configurations/{configuration_id}, #Configuration): Set which releases an emulator configuration covers through arcade api
+
+## Controller Mapping Modal (from Emulator Details Page)
+
+Wireframe: [controller-mapping-modal.excalidraw](../../../../.excalidraw/mobile/controller-mapping-modal.excalidraw)
+
+### Emulator Pages Route
+- CAP(Controller Mapping Modal, #Emulator Pages: GET /emulators/{emulator_id}/controller-mappings/{mapping_id}, #Configuration): Show controller mapping details through arcade api
+- CAP(Controller Mapping Modal, #Emulator Pages: GET /emulators/{emulator_id}/controls, #Configuration): List available controls for controller mappings through arcade api
+- CAP(Controller Mapping Modal, #Emulator Pages: POST /emulators/{emulator_id}/controller-mappings, #Configuration): Create controller mapping through arcade api
+- CAP(Controller Mapping Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/controller-mappings/{mapping_id}, #Configuration): Modify controller mapping through arcade api
 
 ## Tools Page
 
@@ -142,6 +175,7 @@ Wireframe: [tools-page.excalidraw](../../../../.excalidraw/mobile/tools-page.exc
 
 ### Tools Pages Route
 - CAP(Tools Page, #Tools Pages: GET /tools, #Tool): List available tools through arcade api
+- CAP(Tools Page, #Tools Pages: GET /tools, #Tool): Mark which tools Gamer ships and which the user created through arcade api
 - CAP(Tools Page, #Tools Pages: POST /tools, #Tool): Create new tool through arcade api
 
 ## Tools Detail Page
@@ -150,10 +184,28 @@ Wireframe: [tools-detail-page.excalidraw](../../../../.excalidraw/mobile/tools-d
 
 ### Tools Pages Route
 - CAP(Tools Detail Page, #Tools Pages: GET /tools/{tool_id}, #Tool): Show tool details and releases through arcade api
-- CAP(Tools Detail Page, #Tools Pages: POST /tools/{tool_id}/releases, #Tool): Add tool release through arcade api
+- CAP(Tools Detail Page, #Tools Pages: GET /tools/{tool_id}, #Tool): Show which values of a shipped tool come from Gamer's definition through arcade api
 - CAP(Tools Detail Page, #Tools Pages: DELETE /tools/{tool_id}/releases/{release_id}, #Tool): Delete tool release through arcade api
 - CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Modify tool settings through arcade api
+- CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Set when the tool runs: before launch, around the emulator, alongside it, or loaded by the emulator, through arcade api
+- CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Set the operating systems, platforms, emulators and runners the tool works with through arcade api
+- CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Define the options a user sets for the tool in the Session Builder through arcade api
+- CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Define the actions of the tool, with the command each runs and its parameters, through arcade api
+- CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Set the default release of the tool through arcade api
 - CAP(Tools Detail Page, #Tools Pages: DELETE /tools/{tool_id}, #Tool): Delete tool through arcade api
+
+## Tool Release Modal (from Tools Detail Page)
+
+Wireframe: [tool-release-modal.excalidraw](../../../../.excalidraw/mobile/tool-release-modal.excalidraw)
+
+### Tools Pages Route
+- CAP(Tool Release Modal, #Tools Pages: GET /tools/{tool_id}/releases/{release_id}, #Tool): Show a release with its packages for each operating system and CPU through arcade api
+- CAP(Tool Release Modal, #Tools Pages: GET /tools/{tool_id}/releases/{release_id}, #Tool): Show the launch command of a release and the placeholders it can use through arcade api
+- CAP(Tool Release Modal, #Tools Pages: POST /tools/{tool_id}/releases, #Tool): Add a release, which for a shipped tool takes its launch command and file placements from Gamer's definition, through arcade api
+- CAP(Tool Release Modal, #Tools Pages: POST /tools/{tool_id}/releases/{release_id}/packages, #Tool): Add a package for one operating system and CPU, with its executable path and whether it is unpacked, through arcade api
+- CAP(Tool Release Modal, #Tools Pages: DELETE /tools/{tool_id}/releases/{release_id}/packages/{package_id}, #Tool): Remove a package from a release through arcade api
+- CAP(Tool Release Modal, #Tools Pages: PATCH /tools/{tool_id}/releases/{release_id}, #Tool): Set the launch arguments and environment variables of a release, for every package or for one, through arcade api
+- CAP(Tool Release Modal, #Tools Pages: PATCH /tools/{tool_id}/releases/{release_id}, #Tool): Set the files a release places inside the emulator's folders, for a tool the emulator loads, through arcade api
 
 
 ## Session Builder Page
@@ -166,6 +218,8 @@ Wireframe: [session-builder-page.excalidraw](../../../../.excalidraw/mobile/sess
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #SaveSlot): saves slots through saves api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Emulator, #Arcade, #Tool, #Configuration): emulators, arcades, tools, and configurations through arcade api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #FirmwareFile): Show missing firmware for the selected emulator through arcade api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Tool): Show the options of each selected tool, with their defaults, through arcade api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Configuration, #Emulator): Warn when the chosen emulator configuration does not cover the chosen emulator release through arcade api
 - CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session): session start through arcade api
 
 ## Session Management Page
@@ -177,7 +231,9 @@ Wireframe: [session-management-page.excalidraw](../../../../.excalidraw/mobile/s
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session): show session status through Arcade API
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show status of configuration change through Arcade API
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show status of additions to session through Arcade API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Emulator, #Tool): List the actions the session's emulator and tools offer, with the parameters of each, through Arcade API
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show status of actions through Arcade API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show the error and the end of the log when a command such as launch fails through Arcade API
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session): show Punktfunk connection details through Arcade API
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #SaveVersion): show save slot result through Arcade API + Saves API
 - CAP(Session Management Page, #Session Management Page: PUT /sessions/{session_id}/configurations, #Session, #Configuration): Change controls, hotkeys, or shaders during session through Arcade API
@@ -279,10 +335,17 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 ## Emulator Pages Route
 - [ ] GET /emulators
 - [ ] GET /emulators/{emulator_id}
+- [ ] PATCH /emulators/{emulator_id}
+- [ ] PUT /emulators/{emulator_id}/platforms/{platform}/default
 - [ ] POST /emulators/{emulator_id}/releases
+- [ ] GET /emulators/{emulator_id}/releases/{release_id}
+- [ ] PATCH /emulators/{emulator_id}/releases/{release_id}
 - [ ] DELETE /emulators/{emulator_id}/releases/{release_id}
+- [ ] POST /emulators/{emulator_id}/releases/{release_id}/packages
+- [ ] DELETE /emulators/{emulator_id}/releases/{release_id}/packages/{package_id}
 - [ ] POST /emulators/{emulator_id}/firmware
 - [ ] DELETE /emulators/{emulator_id}/firmware/{firmware_id}
+- [ ] GET /emulators/{emulator_id}/configuration-settings
 - [ ] POST /emulators/{emulator_id}/configurations
 - [ ] GET /emulators/{emulator_id}/configurations/{configuration_id}
 - [ ] PATCH /emulators/{emulator_id}/configurations/{configuration_id}
@@ -300,7 +363,11 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] PATCH /tools/{tool_id}
 - [ ] DELETE /tools/{tool_id}
 - [ ] POST /tools/{tool_id}/releases
+- [ ] GET /tools/{tool_id}/releases/{release_id}
+- [ ] PATCH /tools/{tool_id}/releases/{release_id}
 - [ ] DELETE /tools/{tool_id}/releases/{release_id}
+- [ ] POST /tools/{tool_id}/releases/{release_id}/packages
+- [ ] DELETE /tools/{tool_id}/releases/{release_id}/packages/{package_id}
 
 ## Session Management Page Route
 - [ ] GET /sessions
