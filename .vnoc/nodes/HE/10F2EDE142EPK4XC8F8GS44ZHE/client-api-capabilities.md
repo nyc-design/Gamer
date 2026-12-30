@@ -122,6 +122,8 @@ Wireframe: [emulator-details-page.excalidraw](../../../../.excalidraw/mobile/emu
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Emulator): Show emulator details and releases through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Emulator): Show the platforms the emulator runs, with the core and whether the emulator is the default for each, through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Emulator): List the actions the emulator offers during play, such as save state, with the platforms each is limited to, through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Emulator): Mark which actions Gamer ships and which the user added through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/{emulator_id}/actions/{action_id}, #Emulator): Delete an action the user added to an emulator through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: PATCH /emulators/{emulator_id}, #Emulator): Set the default release of the emulator through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: PUT /emulators/{emulator_id}/platforms/{platform}/default, #Emulator): Make the emulator the default for a platform through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #FirmwareFile): List required and added firmware files through arcade api
@@ -185,7 +187,8 @@ Wireframe: [tools-detail-page.excalidraw](../../../../.excalidraw/mobile/tools-d
 - CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Set when the tool runs: before launch, around the emulator, alongside it, or loaded by the emulator, through arcade api
 - CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Set the operating systems, platforms, emulators and runners the tool works with through arcade api
 - CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Define the options a user sets for the tool in the Session Builder through arcade api
-- CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Define the actions of the tool, with the command each runs and its parameters, through arcade api
+- CAP(Tools Detail Page, #Tools Pages: GET /tools/{tool_id}, #Tool): List the actions of the tool, each as a key press or a command, through arcade api
+- CAP(Tools Detail Page, #Tools Pages: DELETE /tools/{tool_id}/actions/{action_id}, #Tool): Delete an action of a tool the user created through arcade api
 - CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Set the default release of the tool through arcade api
 - CAP(Tools Detail Page, #Tools Pages: DELETE /tools/{tool_id}, #Tool): Delete tool through arcade api
 
@@ -201,6 +204,21 @@ Wireframe: [tool-release-modal.excalidraw](../../../../.excalidraw/mobile/tool-r
 - CAP(Tool Release Modal, #Tools Pages: DELETE /tools/{tool_id}/releases/{release_id}/packages/{package_id}, #Tool): Remove a package from a release through arcade api
 - CAP(Tool Release Modal, #Tools Pages: PATCH /tools/{tool_id}/releases/{release_id}, #Tool): Set the launch arguments and environment variables of a release of a tool the user created, for every package or for one, through arcade api
 - CAP(Tool Release Modal, #Tools Pages: PATCH /tools/{tool_id}/releases/{release_id}, #Tool): Set the files a release of a tool the user created places inside the emulator's folders, for a tool the emulator loads, through arcade api
+
+## Action Modal (from Emulator Details Page and Tools Detail Page)
+
+Wireframe: [action-modal.excalidraw](../../../../.excalidraw/mobile/action-modal.excalidraw)
+
+### Emulator Pages Route
+- CAP(Action Modal, #Emulator Pages: POST /emulators/{emulator_id}/actions, #Emulator): Add an action to an emulator, next to the actions Gamer ships, as a key press with modifiers or a command, through arcade api
+- CAP(Action Modal, #Emulator Pages: POST /emulators/{emulator_id}/actions, #Emulator): Reject an action whose name one of Gamer's actions uses, or whose key one of Gamer's action triggers uses, through arcade api
+- CAP(Action Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/actions/{action_id}, #Emulator): Modify an action the user added to an emulator through arcade api
+
+### Tools Pages Route
+- CAP(Action Modal, #Tools Pages: POST /tools/{tool_id}/actions, #Tool): Add an action to a tool the user created, as a key press with modifiers or a command with parameters, through arcade api
+- CAP(Action Modal, #Tools Pages: POST /tools/{tool_id}/actions, #Tool): Choose the window a tool's key press goes to, the emulator's or the tool's own, through arcade api
+- CAP(Action Modal, #Tools Pages: POST /tools/{tool_id}/actions, #Tool): Reject an action whose name the tool already uses through arcade api
+- CAP(Action Modal, #Tools Pages: PATCH /tools/{tool_id}/actions/{action_id}, #Tool): Modify an action of a tool the user created through arcade api
 
 
 ## Session Builder Page
@@ -337,6 +355,9 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] DELETE /emulators/{emulator_id}/releases/{release_id}
 - [ ] POST /emulators/{emulator_id}/releases/{release_id}/packages
 - [ ] DELETE /emulators/{emulator_id}/releases/{release_id}/packages/{package_id}
+- [ ] POST /emulators/{emulator_id}/actions
+- [ ] PATCH /emulators/{emulator_id}/actions/{action_id}
+- [ ] DELETE /emulators/{emulator_id}/actions/{action_id}
 - [ ] POST /emulators/{emulator_id}/firmware
 - [ ] DELETE /emulators/{emulator_id}/firmware/{firmware_id}
 - [ ] GET /emulators/{emulator_id}/configuration-settings
@@ -362,6 +383,9 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] DELETE /tools/{tool_id}/releases/{release_id}
 - [ ] POST /tools/{tool_id}/releases/{release_id}/packages
 - [ ] DELETE /tools/{tool_id}/releases/{release_id}/packages/{package_id}
+- [ ] POST /tools/{tool_id}/actions
+- [ ] PATCH /tools/{tool_id}/actions/{action_id}
+- [ ] DELETE /tools/{tool_id}/actions/{action_id}
 
 ## Session Management Page Route
 - [ ] GET /sessions
