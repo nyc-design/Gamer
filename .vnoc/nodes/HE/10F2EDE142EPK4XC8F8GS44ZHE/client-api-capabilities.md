@@ -10,11 +10,20 @@ Wireframe: [sources-page.excalidraw](../../../../.excalidraw/mobile/sources-page
 
 ### Sources Page Route
 - CAP(Sources Page, #Sources Page: GET /sources, #Source): List game sources with their status through Games API
-- CAP(Sources Page, #Sources Page: POST /sources, #Source): Add a game source or catalog through Games API
 - CAP(Sources Page, #Sources Page: DELETE /sources/{source_id}, #Source): Delete a game source or catalog through Games API
 - CAP(Sources Page, #Sources Page: POST /sources/{source_id}/refresh, #Source, #SourceEntry): Refresh a game source through Games API
 - CAP(Sources Page, #Sources Page: PUT /sources/{source_id}/enabled, #Source): Disable / enable a game source through Games API
 
+
+## Source Addition Modal (from Sources Page)
+
+Wireframe: [source-addition-modal.excalidraw](../../../../.excalidraw/mobile/source-addition-modal.excalidraw)
+
+### Sources Page Route
+- CAP(Source Addition Modal, #Sources Page: POST /sources, #Source): Add a game source that is a JSON feed, by its address, through Games API
+- CAP(Source Addition Modal, #Sources Page: POST /sources, #Source): Add a game source that is a catalog file, by uploading the file, through Games API
+- CAP(Source Addition Modal, #Sources Page: POST /sources, #Source): Add a game source that is a single link or a torrent, by its address, magnet link or torrent file, through Games API
+- CAP(Source Addition Modal, #Sources Page: POST /sources, #Source, #SourceEntry): Show how many entries the new source has, and how many are matched, need review or are unresolved, through Games API
 
 ## Source Entry Search Modal (from Sources Page and Game Details Page)
 

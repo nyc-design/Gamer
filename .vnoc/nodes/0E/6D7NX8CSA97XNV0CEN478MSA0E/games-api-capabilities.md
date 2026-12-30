@@ -12,7 +12,8 @@ hint: services/backend/games_api
 - CAP(Client API, #Games: GET /games/{game_id}, #Game): Game metadata
 
 ### Sources Route
-- CAP(Client API, #Sources: POST /sources, #Source): Add game source
+- CAP(Client API, #Sources: POST /sources, #Source): Add game source from a JSON feed, an uploaded catalog file, a link or a torrent
+- CAP(Client API, #Sources: POST /sources, #Source, #SourceEntry): Report how many entries a new source has, and how many are matched, need review or are unresolved
 - CAP(Client API, #Sources: GET /sources, #Source): List game sources with their status
 - CAP(Client API, #Sources: POST /sources/{source_id}/refresh, #Source, #SourceEntry): Refresh a game source
 - CAP(Client API, #Sources: PATCH /sources/{source_id}, #Source): Disable / enable a game source
