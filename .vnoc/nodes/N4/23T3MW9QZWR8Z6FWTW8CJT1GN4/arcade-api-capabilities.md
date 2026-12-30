@@ -25,6 +25,8 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Sessions: POST /sessions/{session_id}/actions, #Session, #Command): Initiate action
 - CAP(Client API, #Sessions: GET /sessions/{session_id}/actions, #Session, #Command): Show status of actions
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #Emulator, #Tool): List the actions the session's emulator and tools offer, with the parameters of each
+- CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #Configuration): List the bindings of the session's hotkey profile that work in the session, which are those whose action the session's emulator or tools offer
+- CAP(Client API, #Sessions: POST /sessions, #Session, #Configuration, #Command): Give the arcade only the bindings of the hotkey profile whose action the session's emulator or tools offer, each with the trigger of that action
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #Command): Show the error and the end of the log when a command such as launch fails
 - CAP(Client API, #Sessions: POST /sessions, #Session, #Tool): Take the option values of each selected tool when a session starts
 - CAP(Client API, #Sessions: PUT /sessions/{session_id}/executable, #Session): Choose the executable of a PC game when installation finds several
@@ -40,6 +42,7 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Emulators: POST /emulators/{emulator_id}/actions, #Emulator): Reject an action whose name a shipped action uses, or whose key a shipped action trigger uses
 - CAP(Client API, #Emulators: PATCH /emulators/{emulator_id}/actions/{action_id}, #Emulator): Modify an action the user added to an emulator
 - CAP(Client API, #Emulators: DELETE /emulators/{emulator_id}/actions/{action_id}, #Emulator): Delete an action the user added to an emulator
+- CAP(Client API, #Emulators: DELETE /emulators/{emulator_id}/actions/{action_id}, #Emulator, #Configuration): Remove the hotkey bindings of an action when the action is deleted
 - CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): List the fixed set of settings an emulator's definition offers, with the allowed values, the default and the releases of each
 - CAP(Client API, #Emulators: PATCH /emulators/{emulator_id}, #Emulator): Set the default release of an emulator
 - CAP(Client API, #Emulators: PUT /emulators/{emulator_id}/platforms/{platform}/default, #Emulator): Make an emulator the default for a platform
@@ -77,6 +80,7 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Tools: POST /tools/{tool_id}/actions, #Tool): Reject an action whose name the tool already uses
 - CAP(Client API, #Tools: PATCH /tools/{tool_id}/actions/{action_id}, #Tool): Modify an action of a tool the user created
 - CAP(Client API, #Tools: DELETE /tools/{tool_id}/actions/{action_id}, #Tool): Delete an action of a tool the user created
+- CAP(Client API, #Tools: DELETE /tools/{tool_id}/actions/{action_id}, #Tool, #Configuration): Remove the hotkey bindings of an action when the action is deleted
 - CAP(Client API, #Tools: PATCH /tools/{tool_id}, #Tool): Set the default release of a tool
 - CAP(Client API, #Tools: GET /tools/{tool_id}/releases/{release_id}, #Tool): Show a release with its packages, launch command and file placements
 - CAP(Client API, #Tools: PATCH /tools/{tool_id}/releases/{release_id}, #Tool): Set the launch arguments and environment variables of a release of a tool the user created, for every package or for one
@@ -96,9 +100,11 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Configurations: GET /configurations, #Configuration): List emulator configurations for emulator
 - CAP(Client API, #Configurations: GET /configurations/{configuration_id}, #Configuration): Show emulator configuration details
 - CAP(Client API, #Configurations: DELETE /configurations/{configuration_id}, #Configuration): Delete emulator configuration
-- CAP(Client API, #Configurations: POST /configurations, #Configuration): Create new hotkey profile
+- CAP(Client API, #Configurations: POST /configurations, #Configuration): Create new hotkey profile for a controller or a keyboard, which starts with Gamer's default bindings
 - CAP(Client API, #Configurations: PATCH /configurations/{configuration_id}, #Configuration): Modify hotkey profile
-- CAP(Client API, #Configurations: GET /configurations/hotkey-actions, #Emulator, #Tool): List available actions for hotkeys
+- CAP(Client API, #Configurations: PATCH /configurations/{configuration_id}, #Configuration): Add, change or remove a binding of a hotkey profile, in one of three groups: Gamer actions, common emulator actions, and actions of one emulator or tool
+- CAP(Client API, #Configurations: PATCH /configurations/{configuration_id}, #Configuration): Reject a change that gives two bindings of a hotkey profile the same combination, and name the binding that has it
+- CAP(Client API, #Configurations: GET /configurations/hotkey-actions, #Emulator, #Tool): List the actions a hotkey can be bound to: Gamer's actions, the common emulator actions with the emulators that support each, and the specific actions of each emulator and tool
 - CAP(Client API, #Configurations: GET /configurations, #Configuration): List hotkey profiles
 - CAP(Client API, #Configurations: GET /configurations/{configuration_id}, #Configuration): Show hotkey profile details
 - CAP(Client API, #Configurations: DELETE /configurations/{configuration_id}, #Configuration): Delete hotkey profile

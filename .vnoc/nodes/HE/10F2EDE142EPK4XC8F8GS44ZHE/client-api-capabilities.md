@@ -272,6 +272,7 @@ Wireframe: [session-management-page.excalidraw](../../../../.excalidraw/mobile/s
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show status of additions to session through Arcade API
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Emulator, #Tool): List the actions the session's emulator and tools offer, with the parameters of each, through Arcade API
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show status of actions through Arcade API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Configuration): List the bindings of the session's hotkey profile that work in this session through Arcade API
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show the error and the end of the log when a command such as launch fails through Arcade API
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session): show Punktfunk connection details through Arcade API
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #SaveVersion): show save slot result through Arcade API + Saves API
@@ -294,14 +295,35 @@ Wireframe: [settings-account-page.excalidraw](../../../../.excalidraw/mobile/set
 - CAP(Settings / Account Page, #Settings / Account Page: GET /settings/providers/{provider_id}/login, #Connection): Show login status while a provider waits for approval through Credentials API
 - CAP(Settings / Account Page, #Settings / Account Page: POST /settings/providers/{provider_id}/login/complete, #Connection): Finish a login after the provider sends the user back to the web app through Credentials API
 - CAP(Settings / Account Page, #Settings / Account Page: POST /settings/providers/{provider_id}/logout, #Connection): Logout from providers through Credentials API
-- CAP(Settings / Account Page, #Settings / Account Page: GET /settings/hotkey-actions, #Emulator, #Tool): List available actions for hotkeys through arcade api
-- CAP(Settings / Account Page, #Settings / Account Page: GET /settings/hotkey-profiles/{profile_id}, #Configuration): Show hotkey profile details through arcade api
-- CAP(Settings / Account Page, #Settings / Account Page: POST /settings/hotkey-profiles, #Configuration): Create hotkey profile through arcade api
-- CAP(Settings / Account Page, #Settings / Account Page: PATCH /settings/hotkey-profiles/{profile_id}, #Configuration): Modify hotkey profile through arcade api
-- CAP(Settings / Account Page, #Settings / Account Page: DELETE /settings/hotkey-profiles/{profile_id}, #Configuration): Delete hotkey profile through arcade api
+- CAP(Settings / Account Page, #Settings / Account Page: POST /settings/hotkey-profiles, #Configuration): Create a hotkey profile for a controller or a keyboard, which starts with Gamer's default bindings, through arcade api
+- CAP(Settings / Account Page, #Settings / Account Page: PATCH /settings, #UserSettings): Set the default hotkey profile
 
 ### Not mapped yet
 - CAP(Settings / Account Page, #unmapped): User account creation and login
+
+## Hotkey Profile Page (from Settings / Account Page)
+
+A profile binds a combination of controller buttons or keys to an action. Its bindings are in three groups: Gamer's own actions, the common emulator actions that are bound by name for every emulator, and the actions of one emulator or one tool. A session uses the bindings whose action its emulator or tools offer, and the rest do nothing in that session.
+
+Wireframe: [hotkey-profile-page.excalidraw](../../../../.excalidraw/mobile/hotkey-profile-page.excalidraw)
+
+### Settings / Account Page Route
+- CAP(Hotkey Profile Page, #Settings / Account Page: GET /settings/hotkey-profiles/{profile_id}, #Configuration): Show a hotkey profile with its bindings in three groups: Gamer actions, common emulator actions, and actions of one emulator or tool, through arcade api
+- CAP(Hotkey Profile Page, #Settings / Account Page: GET /settings/hotkey-profiles/{profile_id}, #Configuration, #Emulator): Show how many emulators support each bound common action through arcade api
+- CAP(Hotkey Profile Page, #Settings / Account Page: PATCH /settings/hotkey-profiles/{profile_id}, #Configuration): Rename a hotkey profile through arcade api
+- CAP(Hotkey Profile Page, #Settings / Account Page: DELETE /settings/hotkey-profiles/{profile_id}, #Configuration): Delete a hotkey profile through arcade api
+- CAP(Hotkey Profile Page, #Settings / Account Page: DELETE /settings/hotkey-profiles/{profile_id}/bindings/{binding_id}, #Configuration): Remove a binding from a hotkey profile through arcade api
+
+## Hotkey Binding Modal (from Hotkey Profile Page)
+
+Wireframe: [hotkey-binding-modal.excalidraw](../../../../.excalidraw/mobile/hotkey-binding-modal.excalidraw)
+
+### Settings / Account Page Route
+- CAP(Hotkey Binding Modal, #Settings / Account Page: GET /settings/hotkey-actions, #Emulator, #Tool): List the actions a binding can use: Gamer's, the common emulator actions, and the specific actions of each emulator and tool, through arcade api
+- CAP(Hotkey Binding Modal, #Settings / Account Page: GET /settings/hotkey-actions, #Emulator): Show which emulators support a common emulator action through arcade api
+- CAP(Hotkey Binding Modal, #Settings / Account Page: POST /settings/hotkey-profiles/{profile_id}/bindings, #Configuration): Bind a combination of controller buttons, or of a key with modifiers, to an action through arcade api
+- CAP(Hotkey Binding Modal, #Settings / Account Page: POST /settings/hotkey-profiles/{profile_id}/bindings, #Configuration): Reject a combination that another binding of the profile uses, and name that binding, through arcade api
+- CAP(Hotkey Binding Modal, #Settings / Account Page: PATCH /settings/hotkey-profiles/{profile_id}/bindings/{binding_id}, #Configuration): Change the combination or the action of a binding through arcade api
 
 
 # Endpoints
@@ -437,3 +459,6 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] GET /settings/hotkey-profiles/{profile_id}
 - [ ] PATCH /settings/hotkey-profiles/{profile_id}
 - [ ] DELETE /settings/hotkey-profiles/{profile_id}
+- [ ] POST /settings/hotkey-profiles/{profile_id}/bindings
+- [ ] PATCH /settings/hotkey-profiles/{profile_id}/bindings/{binding_id}
+- [ ] DELETE /settings/hotkey-profiles/{profile_id}/bindings/{binding_id}
