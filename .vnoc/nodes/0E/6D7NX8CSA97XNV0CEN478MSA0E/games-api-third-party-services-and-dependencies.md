@@ -92,10 +92,63 @@ The list of ROM sets that a MAME version publishes. It changes with each MAME ve
 
 ## SteamGridDB
 
-A candidate for images, if IGDB's covers are not enough. It has covers, logos and backgrounds, and RomM uses it for the same.
+A candidate for PC game images. It has covers, logos and backgrounds per game and nothing for platforms or manufacturers. RomM uses it for covers.
 
 ### Assets Route
-- DEP(SteamGridDB, #Assets: GET /assets, #Asset, #public-api): Get default game, platform and manufacturer images when the user uploaded none
+- DEP(SteamGridDB, #Assets: GET /assets, #Asset, #public-api): Get covers, logos and backgrounds of a PC game, which the retro databases cover poorly
+
+## ScreenScraper
+
+A database of retro games with the widest set of images, and the only one here with images for all three asset owners: games (`mediaJeu`), platforms (`mediaSysteme`: logo, wheel, photo, controller, background) and companies (`mediaCompagnie`: logo). It also answers a file hash with the game and the dump, so it is a second identifier beside Hasheous. Each user needs an account, and requests are limited per day.
+
+### Assets Route
+- DEP(ScreenScraper, #Assets: GET /assets, #Asset, #public-api): Get box art, logo, fan art, screenshot, bezel, manual and video of a game, by region
+- DEP(ScreenScraper, #Assets: GET /assets, #Asset, #public-api): Get logo, wheel, photo, controller and background of a platform
+- DEP(ScreenScraper, #Assets: GET /assets, #Asset, #public-api): Get the logo of a manufacturer, which is the company of a platform, developer or publisher
+
+### Library Route
+- DEP(ScreenScraper, #Library: POST /library/{item_id}/releases, #GameRelease, #GameFile, #public-api): Look up a file's hashes when Hasheous has no match, and read region and revision from the matching dump
+
+## LaunchBox Games Database
+
+A downloadable database (`Metadata.zip`, refreshed daily) with games, platforms, alternate names and image lists, plus `Files.xml`, which maps known file names to games, and `Mame.xml`, which maps MAME set names to titles. The images are fetched from `images.launchbox-app.com`. RomM imports it in a scheduled task. Whether it has manufacturer images is not confirmed: the platform records name the manufacturer as text.
+
+### Assets Route
+- DEP(LaunchBox Games Database, #Assets: GET /assets, #Asset, #dataset): Get box art, clear logo, fan art, screenshots and banners of a game
+- DEP(LaunchBox Games Database, #Assets: GET /assets, #Asset, #dataset): Get clear logo, banner, device photo and fan art of a platform
+
+### Sources Route
+- DEP(LaunchBox Games Database, #Sources: POST /sources/{source_id}/refresh, #SourceEntry, #dataset): Match an entry's file name through Files.xml and its alternate names when the IGDB title search finds nothing
+- DEP(LaunchBox Games Database, #Sources: POST /sources/{source_id}/refresh, #SourceEntry, #dataset): Turn a MAME set name such as sf2 into the full title through Mame.xml before the title search
+
+## Switch title database
+
+The dataset `blawar/titledb`, which lists every Switch title ID with its name, and for each game its update versions and DLC title IDs. RomM downloads it in a scheduled task. It is what tells a Switch base game, update and DLC apart and ties them together.
+
+### Library Route
+- DEP(Switch title database, #Library: POST /library, #GameRelease, #Game, #dataset): Turn the title ID read from a Switch file into the game and its region
+- DEP(Switch title database, #Library: POST /library/{item_id}/releases, #GameRelease, #dataset): Confirm that an update's title ID and version belong to the base game
+- DEP(Switch title database, #Library: POST /library/{item_id}/dlc, #GameDlc, #dataset): Name a DLC from its title ID and confirm the base game it belongs to
+
+### Sources Route
+- DEP(Switch title database, #Sources: POST /sources/{source_id}/refresh, #SourceEntry, #dataset): Match an entry whose name carries a title ID in brackets, and set its content type to game, update or DLC from the ID
+
+## Sony serial indexes
+
+Lists that map a PlayStation disc serial such as `SLUS-01234` to a title, for PS1, PS2 and PSP. RomM ships them as fixture files (`ps1_serial_index.json` and others).
+
+### Sources Route
+- DEP(Sony serial indexes, #Sources: POST /sources/{source_id}/refresh, #SourceEntry, #dataset): Match an entry that is named by its serial to a title before the title search
+
+### Library Route
+- DEP(Sony serial indexes, #Library: POST /library/{item_id}/releases, #GameRelease, #dataset): Name the region and title of a disc from the serial read from the file, when no hash matches, such as for a CHD
+
+## libretro thumbnails
+
+A public set of box art, title screens and screenshots, named after No-Intro and Redump entries. Because the names are dump names, an image is of the exact regional release. RomM uses it as one more image provider.
+
+### Assets Route
+- DEP(libretro thumbnails, #Assets: GET /assets, #Asset, #dataset): Get the box art of the exact regional release of a game, by the dump name of the release
 
 ## Archive readers
 
@@ -105,6 +158,36 @@ Libraries that read zip and 7z files, such as Python's `zipfile` and `py7zr`. Ro
 - DEP(Archive readers, #Library: POST /library, #GameFile, #library): Unpack an archive from a source or an upload, so files are stored in the form the hash lookup reads, except MAME zips
 - DEP(Archive readers, #Library: POST /library/{item_id}/releases, #GameFile, #library): Unpack the archive of an added release or update
 - DEP(Archive readers, #Library: POST /library/{item_id}/dlc, #GameFile, #library): Unpack the archive of a DLC
+
+## Identification by platform
+
+Two different things are identified at two different times. A **source entry** is identified when a source is indexed, from its name alone, because indexing never opens a file. A **release or DLC** is identified after the file is acquired, from the file itself.
+
+### Source entries
+
+| Platforms | How the game is found | How game, update and DLC are told apart |
+|---|---|---|
+| Cartridge and disc consoles named in the No-Intro or Redump style | Strip the bracketed tags, then search IGDB titles and alternative titles on the platform; LaunchBox `Files.xml` second | Always a game. Region, revision and disc number come from the tags |
+| PS1, PS2, PSP named by serial | Sony serial index, then the title search | Always a game |
+| Switch | Title ID in the name through the Switch title database, else the title search | From the title ID, else from tags such as `[UPD]`, `[DLC]` or `v65536` |
+| 3DS, Wii U, Vita, PS3 | Title search | From words in the name such as Update or DLC; often left at `needs_review` |
+| Arcade | Set name through LaunchBox `Mame.xml`, then the title search | Always a game |
+| PC | Title search, or a store ID when the feed gives one | From words in the name; often left at `needs_review` |
+
+Any ID the feed itself supplies, such as an IGDB ID, is used before all of the above.
+
+### Releases, updates and DLC
+
+| Platforms | Evidence | Service or dataset | Updates and DLC |
+|---|---|---|---|
+| Cartridge consoles and handhelds up to DS | Hash of the unarchived file | Hasheous (No-Intro), ScreenScraper second | None. A revision is its own release |
+| Disc consoles: PS1, PS2, Saturn, Dreamcast, GameCube, Wii, PSP | Hash of the disc image, or the SHA-1 stored in a CHD; else the serial or game ID in the header | Hasheous (Redump); Sigil and the Sony serial indexes | None, apart from rare PSP updates |
+| Switch | Title ID, version and content type in the file | Sigil, Switch title database | Update and DLC title IDs derive from the base title ID |
+| 3DS | Title ID in the file; a hash for cartridge dumps | Sigil; Hasheous (No-Intro) | Update and DLC title IDs share the base ID's low half |
+| Wii U, Vita, PS3 | Title ID in the file or in its metadata file | Sigil | Tied by title ID. No dataset of updates and DLC is chosen yet |
+| Arcade | Set name and the hashes of the ROMs in the zip | MAME set list | None. A parent set and a BIOS set may be required |
+| PC from a store | Store app ID and build | Steam, GOG | A DLC is its own app ID. A version is a store build |
+| PC without a store | Nothing reliable | None | The user names the release and marks updates and DLC |
 
 ## Not third parties of the Games API
 
@@ -117,4 +200,6 @@ Libraries that read zip and 7z files, such as Python's `zipfile` and `py7zr`. Ro
 2. Does IGDB title search match enough source entries, or is Playmatch needed?
 3. Which platforms can Sigil read, and where is rom-converto needed?
 4. Where does unpacking an archive run: in the Games API, in the Storage API, or in a job?
-5. Which service supplies platform and manufacturer images?
+5. In which order are the image sources asked for a game, a platform and a manufacturer? ScreenScraper is the only confirmed source of manufacturer images.
+6. Wii U, Vita and PS3 have no chosen dataset that lists the updates and DLC of a title. Is reading the title ID enough?
+7. ScreenScraper needs an account per user and limits requests per day. Is that acceptable, and does its key live in the Credentials API?
