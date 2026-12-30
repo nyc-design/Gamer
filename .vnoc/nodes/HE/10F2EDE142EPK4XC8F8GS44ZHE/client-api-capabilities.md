@@ -12,11 +12,21 @@ Wireframe: [sources-page.excalidraw](../../../../.excalidraw/mobile/sources-page
 - CAP(Sources Page, #Sources Page: GET /sources, #Source): List game sources with their status through Games API
 - CAP(Sources Page, #Sources Page: POST /sources, #Source): Add a game source or catalog through Games API
 - CAP(Sources Page, #Sources Page: DELETE /sources/{source_id}, #Source): Delete a game source or catalog through Games API
-- CAP(Sources Page, #Sources Page: GET /sources/entries, #SourceEntry): Search all game sources and catalogs through Games API
 - CAP(Sources Page, #Sources Page: POST /sources/{source_id}/refresh, #Source, #SourceEntry): Refresh a game source through Games API
 - CAP(Sources Page, #Sources Page: PUT /sources/{source_id}/enabled, #Source): Disable / enable a game source through Games API
-- CAP(Sources Page, #Sources Page: PUT /sources/entries/{entry_id}/match, #SourceEntry): Correct the game or content type matched to a source entry through Games API
 
+
+## Source Entry Search Modal (from Sources Page and Game Details Page)
+
+Wireframe: [source-entry-search-modal.excalidraw](../../../../.excalidraw/mobile/source-entry-search-modal.excalidraw)
+
+### Source Entry Search Modal Route
+- CAP(Source Entry Search Modal, #Source Entry Search Modal: GET /source-entries, #SourceEntry, #Source): Search the entries of all game sources and catalogs through Games API
+- CAP(Source Entry Search Modal, #Source Entry Search Modal: GET /source-entries, #SourceEntry, #Source): Search the entries of one game source, when the modal is opened from that source, through Games API
+- CAP(Source Entry Search Modal, #Source Entry Search Modal: GET /source-entries, #SourceEntry): Filter entries by match status, such as needs review or unresolved, through Games API
+- CAP(Source Entry Search Modal, #Source Entry Search Modal: GET /source-entries/game-options, #Game): Show live game search results while the user types the game an entry belongs to, through Games API
+- CAP(Source Entry Search Modal, #Source Entry Search Modal: PUT /source-entries/{entry_id}/match, #SourceEntry): Correct the game or content type matched to a source entry through Games API
+- CAP(Source Entry Search Modal, #Source Entry Search Modal: PUT /source-entries/{entry_id}/match, #SourceEntry): Match an entry to the game the modal was opened from in one tap, through Games API
 
 ## Game Search Page
 
@@ -56,7 +66,7 @@ Wireframe: [game-details-page.excalidraw](../../../../.excalidraw/mobile/game-de
 - CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/dlc/{dlc_id}/move, #GameDlc, #GameFile): Move storage location of a DLC through games api
 - CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/dlc/{dlc_id}/dismiss-warnings, #GameDlc): Dismiss identification warnings of a DLC through games api
 - CAP(Game Details Page, #Game Details Page: DELETE /games/{game_id}/dlc/{dlc_id}, #GameDlc, #GameFile): DLC deletion through games api
-- CAP(Game Details Page, #Game Details Page: GET /games/{game_id}/sources, #SourceEntry): Source search broadly or game specific through games API
+- CAP(Game Details Page, #Game Details Page: GET /games/{game_id}/sources, #SourceEntry): List the source entries matched to the game, with their content type, through games API
 - CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/assets, #Asset): Upload game / platform / manufacturer assets through games api
 - CAP(Game Details Page, #Game Details Page: DELETE /games/{game_id}/assets/{asset_id}, #Asset): Delete game / platform / manufacturer assets through games api
 - CAP(Game Details Page, #Game Details Page: GET /games/{game_id}/captures/{capture_id}/download, #Capture): Download / view capture for a game / save slot through saves api
@@ -209,11 +219,14 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 ## Sources Page Route
 - [ ] GET /sources
 - [ ] POST /sources
-- [ ] GET /sources/entries
-- [ ] PUT /sources/entries/{entry_id}/match
 - [ ] POST /sources/{source_id}/refresh
 - [ ] PUT /sources/{source_id}/enabled
 - [ ] DELETE /sources/{source_id}
+
+## Source Entry Search Modal Route
+- [ ] GET /source-entries
+- [ ] GET /source-entries/game-options
+- [ ] PUT /source-entries/{entry_id}/match
 
 ## Game Details Page Route
 - [ ] GET /games/{game_id}

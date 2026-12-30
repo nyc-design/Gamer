@@ -8,6 +8,7 @@ hint: services/backend/games_api
 
 ### Games Route
 - CAP(Client API, #Games: GET /games, #Game): Game search
+- CAP(Client API, #Games: GET /games, #Game): Game search as the user types, for picking the game a source entry belongs to
 - CAP(Client API, #Games: GET /games/{game_id}, #Game): Game metadata
 
 ### Sources Route
@@ -16,7 +17,9 @@ hint: services/backend/games_api
 - CAP(Client API, #Sources: POST /sources/{source_id}/refresh, #Source, #SourceEntry): Refresh a game source
 - CAP(Client API, #Sources: PATCH /sources/{source_id}, #Source): Disable / enable a game source
 - CAP(Client API, #Sources: DELETE /sources/{source_id}, #Source): Delete game source catalogs
-- CAP(Client API, #Sources: GET /sources/entries, #SourceEntry): Search game sources
+- CAP(Client API, #Sources: GET /sources/entries, #SourceEntry): Search the entries of all game sources
+- CAP(Client API, #Sources: GET /sources/entries, #SourceEntry): Search the entries of one game source
+- CAP(Client API, #Sources: GET /sources/entries, #SourceEntry): Filter source entries by match status
 - CAP(Client API, #Sources: GET /sources/entries, #SourceEntry): List available sources for a game
 - CAP(Client API, #Sources: PATCH /sources/entries/{entry_id}, #SourceEntry): Correct the game or content type matched to a source entry
 - CAP(Client API, #Sources: GET /sources/entries, #SourceEntry): List available sources for an update or a DLC of a game
