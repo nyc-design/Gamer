@@ -11,6 +11,5 @@ Review order of wireframes + caps:
 - Commands
 - Captures
 - Assets
--
 
 Updates to Fullstack Workflow:
