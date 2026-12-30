@@ -7,7 +7,7 @@ sequenceDiagram
     participant C as Client API
     participant G as Games API
     participant D as Game Catalog
-    U->>C: Add a JSON feed, uploaded catalog, link or torrent
+    U->>C: Add a feed or catalog in a supported format, a link or a torrent
     C->>G: Register source or refresh existing entries
     G->>G: Read supplied metadata and listed pack paths
     G->>D: Match IDs or compare titles, aliases and platform

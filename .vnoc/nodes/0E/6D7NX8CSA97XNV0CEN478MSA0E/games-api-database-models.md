@@ -70,13 +70,31 @@ A game is one title on one platform. "Chrono Trigger" on the SNES and on the DS 
 | `source_id` | str | Identifier of this document. |
 | `user_id` | str | The user who registered the source. |
 | `name` | str | Name the user gave it. |
-| `kind` | `json_feed`, `uploaded_catalog`, `http_link` or `torrent` | How the entries are read. |
+| `kind` | `feed`, `uploaded_catalog`, `http_link` or `torrent` | How the source reaches Gamer. A feed is read from an address again on every refresh. |
+| `format` | str or None | The named format of a feed or an uploaded catalog, such as `hydra`. None for a link or a torrent. See "Source formats" below. |
 | `location` | str or None | The feed address, link or magnet link. None for an uploaded catalog. |
 | `catalog_file_id` | str or None | Storage API file of an uploaded catalog. |
 | `enabled` | bool | A disabled source is not offered when the user adds a game. Files already in the library stay. |
 | `last_refresh_at` | datetime or None | When the entries were last read successfully. |
 | `last_refresh_error` | str or None | Why the last refresh failed. The entries of the last successful refresh are kept. |
 | `entry_count`, `unresolved_entry_count` | int | Shown in the source list. |
+
+### Source formats
+
+A feed or an uploaded catalog must be in a format that Gamer knows by name. The Games API recognises the format from the content, not from a choice of the user, and rejects a file in no known format with a message that lists the formats. An uploaded catalog is the same formats as a file instead of an address. Every format here already exists and is written by other tools, so Gamer defines no format of its own for now.
+
+| `format` | Platforms | Recognised by | What an entry gives | What it lacks |
+|---|---|---|---|---|
+| `hydra` | PC | JSON with `name` and `downloads` | A title, a size as display text, an upload date, and one or more magnet or file host links (`uris`) | Platform, identifiers and a file list. The size is text such as "Direct DDL", so it may not be a number. |
+| `tinfoil` | Switch | JSON with `files`, and optionally `directories` and `titledb` | One link and size per file. The file name carries the title ID and version in brackets, which tells a game from an update or a DLC. | Hashes. A nested index in `directories` must be read too. |
+| `internet_archive_item` | Any | The address of an item on archive.org. The Games API reads `https://archive.org/metadata/{identifier}`. | Name, size, MD5, SHA-1 and CRC32 of every file, and a link built from the item and the name | Platform. A hash is of the file as stored, so the hash of a zip is not the hash a dump database lists for the ROM inside. |
+| `kekatsu` | Any | Text whose first two lines are a version and a delimiter | Per row: title, platform, region, version, link, file name, size and box art. It is the only format here with a platform on each row. | Hashes. One file per row, so no multi-disc game. |
+| `pkgi` | PS3, Vita, PSP | Text with eight comma-separated columns that start with a content ID | Content ID (which holds the title ID), content type, name, link, size and a checksum | One package per row. |
+| `fpkgi` | PS4, PS5 | JSON with `DATA`, keyed by link | Name, size, title ID, region and version | Hashes. |
+
+`hydra` is built first, as decided. The others are listed in the order proposed for building them. RomM writes `tinfoil`, `kekatsu`, `pkgi` and `fpkgi` from a library (`backend/endpoints/feeds.py`), so a RomM library can be a Gamer source through any of them.
+
+No existing format lists a multi-file entry with hashes for every platform. That case is covered without a feed: an Internet Archive item and a torrent both list their files, and the Games API groups those files into entries itself.
 
 ## SourceEntry
 
@@ -87,9 +105,12 @@ One thing a source offers. Indexing reads only names, sizes and listed paths. It
 | `entry_id` | str | Identifier of this document. |
 | `source_id` | str | The source that lists the entry. |
 | `name` | str | The name as the source gives it, such as `Chrono Trigger (USA).sfc`. |
-| `files` | list[`SourceEntryFile`] | The files that make up the entry. Each has `path` (inside the torrent or pack), `size_bytes` and `location` (a link, or None inside a torrent). A cartridge game has one, and a `bin`/`cue` disc has several. |
+| `platform_slug` | str or None | The platform. The format gives it (`hydra` is always PC, `tinfoil` is always Switch, `kekatsu` has a column), or it is guessed from the folder and the file extension. |
+| `files` | list[`SourceEntryFile`] | The files that make up the entry. Each has `path` (inside the torrent or pack), `size_bytes`, `location` (a link, or None inside a torrent) and `hashes` when the source lists them. A cartridge game has one, and a `bin`/`cue` disc has several. Empty for an unlisted pack. |
+| `locations` | list[str] | Links to the entry as a whole, when the source gives links but no file list. A `hydra` entry has its `uris` here. They are alternatives for the same content. |
+| `size_bytes` | int or None | The size of the whole entry. None when the source gives no size or gives text that is not a size. |
 | `info_hash` | str or None | The torrent the files are in. |
-| `is_unlisted_pack` | bool | True for an archive whose contents the source does not list. It is kept whole until the user selects it. |
+| `is_unlisted_pack` | bool | True for an entry whose files the source does not list: an archive, or every `hydra` entry. `files` is empty, and the entry is matched by its name alone. The files are listed only when the user selects the entry, from the torrent's metadata for a magnet link or from the file host for a link. |
 | `game_id` | str or None | The game the entry was matched to. None while unresolved. |
 | `content_type` | `game`, `update` or `dlc` | What the entry is. |
 | `expected_identity` | `ContentIdentity` or None | Region, version and title ID read from the name, such as `(USA) (Rev 1)`. |

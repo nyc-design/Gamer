@@ -20,8 +20,9 @@ Wireframe: [sources-page.excalidraw](../../../../.excalidraw/mobile/sources-page
 Wireframe: [source-addition-modal.excalidraw](../../../../.excalidraw/mobile/source-addition-modal.excalidraw)
 
 ### Sources Page Route
-- CAP(Source Addition Modal, #Sources Page: POST /sources, #Source): Add a game source that is a JSON feed, by its address, through Games API
-- CAP(Source Addition Modal, #Sources Page: POST /sources, #Source): Add a game source that is a catalog file, by uploading the file, through Games API
+- CAP(Source Addition Modal, #Sources Page: POST /sources, #Source): Add a game source that is a feed in a supported format, by its address, through Games API
+- CAP(Source Addition Modal, #Sources Page: POST /sources, #Source): Add a game source that is a catalog file in a supported format, by uploading the file, through Games API
+- CAP(Source Addition Modal, #Sources Page: POST /sources, #Source): Show that a feed or uploaded file is in no supported format, with the list of supported formats, through Games API
 - CAP(Source Addition Modal, #Sources Page: POST /sources, #Source): Add a game source that is a single link or a torrent, by its address, magnet link or torrent file, through Games API
 - CAP(Source Addition Modal, #Sources Page: POST /sources, #Source, #SourceEntry): Show how many entries the new source has, and how many are matched, need review or are unresolved, through Games API
 

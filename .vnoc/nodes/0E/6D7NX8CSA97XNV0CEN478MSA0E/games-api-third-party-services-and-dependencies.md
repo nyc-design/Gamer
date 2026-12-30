@@ -143,6 +143,14 @@ Lists that map a PlayStation disc serial such as `SLUS-01234` to a title, for PS
 ### Library Route
 - DEP(Sony serial indexes, #Library: POST /library/{item_id}/releases, #GameRelease, #dataset): Name the region and title of a disc from the serial read from the file, when no hash matches, such as for a CHD
 
+## Internet Archive
+
+The item metadata API of archive.org (`https://archive.org/metadata/{identifier}`). It lists every file of an item with its name, size, MD5, SHA-1 and CRC32, and needs no account for a public item.
+
+### Sources Route
+- DEP(Internet Archive, #Sources: POST /sources, #Source, #SourceEntry, #public-api): List the files of an item, with sizes and hashes, when the user adds the item's address as a source
+- DEP(Internet Archive, #Sources: POST /sources/{source_id}/refresh, #SourceEntry, #public-api): Read the file list of the item again
+
 ## libretro thumbnails
 
 A public set of box art, title screens and screenshots, named after No-Intro and Redump entries. Because the names are dump names, an image is of the exact regional release. RomM uses it as one more image provider.

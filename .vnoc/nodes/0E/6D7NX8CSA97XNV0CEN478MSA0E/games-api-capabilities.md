@@ -12,7 +12,8 @@ hint: services/backend/games_api
 - CAP(Client API, #Games: GET /games/{game_id}, #Game): Game metadata
 
 ### Sources Route
-- CAP(Client API, #Sources: POST /sources, #Source): Add game source from a JSON feed, an uploaded catalog file, a link or a torrent
+- CAP(Client API, #Sources: POST /sources, #Source): Add game source from a feed or an uploaded catalog file in a supported format, a link or a torrent
+- CAP(Client API, #Sources: POST /sources, #Source): Recognise the format of a feed or uploaded file from its content, and reject one in no supported format with the list of supported formats
 - CAP(Client API, #Sources: POST /sources, #Source, #SourceEntry): Report how many entries a new source has, and how many are matched, need review or are unresolved
 - CAP(Client API, #Sources: GET /sources, #Source): List game sources with their status
 - CAP(Client API, #Sources: POST /sources/{source_id}/refresh, #Source, #SourceEntry): Refresh a game source
@@ -25,6 +26,7 @@ hint: services/backend/games_api
 - CAP(Client API, #Sources: PATCH /sources/entries/{entry_id}, #SourceEntry): Correct the game or content type matched to a source entry
 - CAP(Client API, #Sources: PATCH /sources/entries/{entry_id}, #SourceEntry): Confirm that a match that needs review is right, so a refresh does not change it
 - CAP(Client API, #Sources: POST /sources/{source_id}/refresh, #SourceEntry): Mark an entry as needing review when its game came from a weak title comparison or its content type was guessed from its name
+- CAP(Client API, #Sources: POST /sources/{source_id}/refresh, #SourceEntry): Index an entry that the format gives no file list for as an unlisted pack, with its links and without files
 - CAP(Client API, #Sources: GET /sources/entries, #SourceEntry): List available sources for an update or a DLC of a game
 
 ### Library Route
