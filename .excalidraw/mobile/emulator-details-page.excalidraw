@@ -1646,7 +1646,7 @@
       "x": 1626,
       "y": 198,
       "width": 48,
-      "height": 43.5,
+      "height": 83.5,
       "angle": 0,
       "strokeColor": "#1971c2",
       "backgroundColor": "transparent",
@@ -1674,7 +1674,7 @@
         ],
         [
           48,
-          43.5
+          83.5
         ]
       ],
       "startBinding": null,
@@ -1689,7 +1689,7 @@
       "x": 1626,
       "y": 277,
       "width": 48,
-      "height": 9.0,
+      "height": 65.0,
       "angle": 0,
       "strokeColor": "#1971c2",
       "backgroundColor": "transparent",
@@ -1717,7 +1717,7 @@
         ],
         [
           48,
-          9.0
+          65.0
         ]
       ],
       "startBinding": null,
@@ -1732,7 +1732,7 @@
       "x": 1626,
       "y": 325,
       "width": 48,
-      "height": 21.75,
+      "height": 77.75,
       "angle": 0,
       "strokeColor": "#1971c2",
       "backgroundColor": "transparent",
@@ -1760,7 +1760,7 @@
         ],
         [
           48,
-          21.75
+          77.75
         ]
       ],
       "startBinding": null,
@@ -1775,7 +1775,7 @@
       "x": 1626,
       "y": 366,
       "width": 48,
-      "height": 9.0,
+      "height": 65.0,
       "angle": 0,
       "strokeColor": "#1971c2",
       "backgroundColor": "transparent",
@@ -1803,7 +1803,7 @@
         ],
         [
           48,
-          9.0
+          65.0
         ]
       ],
       "startBinding": null,
@@ -1818,7 +1818,7 @@
       "x": 1626,
       "y": 473,
       "width": 48,
-      "height": 37.25,
+      "height": 18.75,
       "angle": 0,
       "strokeColor": "#1971c2",
       "backgroundColor": "transparent",
@@ -1846,7 +1846,7 @@
         ],
         [
           48,
-          -37.25
+          18.75
         ]
       ],
       "startBinding": null,
@@ -1861,7 +1861,7 @@
       "x": 1626,
       "y": 525,
       "width": 48,
-      "height": 28.5,
+      "height": 27.5,
       "angle": 0,
       "strokeColor": "#1971c2",
       "backgroundColor": "transparent",
@@ -1889,7 +1889,7 @@
         ],
         [
           48,
-          -28.5
+          27.5
         ]
       ],
       "startBinding": null,
@@ -1904,7 +1904,7 @@
       "x": 1626,
       "y": 566,
       "width": 48,
-      "height": 25.0,
+      "height": 31.0,
       "angle": 0,
       "strokeColor": "#1971c2",
       "backgroundColor": "transparent",
@@ -1932,7 +1932,7 @@
         ],
         [
           48,
-          -25.0
+          31.0
         ]
       ],
       "startBinding": null,
@@ -1947,7 +1947,7 @@
       "x": 1626,
       "y": 611,
       "width": 48,
-      "height": 9.25,
+      "height": 46.75,
       "angle": 0,
       "strokeColor": "#1971c2",
       "backgroundColor": "transparent",
@@ -1975,7 +1975,7 @@
         ],
         [
           48,
-          -9.25
+          46.75
         ]
       ],
       "startBinding": null,
@@ -1990,7 +1990,7 @@
       "x": 1626,
       "y": 663,
       "width": 48,
-      "height": 0.5,
+      "height": 55.5,
       "angle": 0,
       "strokeColor": "#1971c2",
       "backgroundColor": "transparent",
@@ -2018,7 +2018,7 @@
         ],
         [
           48,
-          -0.5
+          55.5
         ]
       ],
       "startBinding": null,
@@ -3703,7 +3703,7 @@
       "x": 1682,
       "y": 123,
       "width": 433.29034423828125,
-      "height": 97.5,
+      "height": 146.25,
       "angle": 0,
       "strokeColor": "#1971c2",
       "backgroundColor": "transparent",
@@ -3725,14 +3725,14 @@
       "created": 1798660501494,
       "link": "../../.vnoc/nodes/HE/10F2EDE142EPK4XC8F8GS44ZHE/client-api-capabilities.md",
       "locked": false,
-      "text": "CAP: GET /emulators/{emulator_id} | actions\n- List the actions the emulator offers during play, such as save\n  state, with the platforms each is limited to, through arcade api\n  [GET /emulators/{emulator_id}]\n- Mark which actions Gamer ships and which the user added through\n  arcade api [GET /emulators/{emulator_id}]",
+      "text": "CAP: GET /emulators/{emulator_id} | actions\n- List the actions the emulator offers during play, such as save\n  state, with the platforms each is limited to, through arcade api\n  [GET /emulators/{emulator_id}]\n- Mark which actions Gamer ships and which the user added through\n  arcade api [GET /emulators/{emulator_id}]\n- Mark which shipped actions are common actions, which a hotkey\n  profile binds once for every emulator, through arcade api\n  [GET /emulators/{emulator_id}]",
       "fontSize": 13,
       "baseFontSize": null,
       "fontFamily": 5,
       "textAlign": "left",
       "verticalAlign": "top",
       "containerId": null,
-      "originalText": "CAP: GET /emulators/{emulator_id} | actions\n- List the actions the emulator offers during play, such as save\n  state, with the platforms each is limited to, through arcade api\n  [GET /emulators/{emulator_id}]\n- Mark which actions Gamer ships and which the user added through\n  arcade api [GET /emulators/{emulator_id}]",
+      "originalText": "CAP: GET /emulators/{emulator_id} | actions\n- List the actions the emulator offers during play, such as save\n  state, with the platforms each is limited to, through arcade api\n  [GET /emulators/{emulator_id}]\n- Mark which actions Gamer ships and which the user added through\n  arcade api [GET /emulators/{emulator_id}]\n- Mark which shipped actions are common actions, which a hotkey\n  profile binds once for every emulator, through arcade api\n  [GET /emulators/{emulator_id}]",
       "autoResize": true,
       "lineHeight": 1.25,
       "labelPosition": null
@@ -3811,9 +3811,9 @@
     {
       "id": "UNTz83FRcVhXcMVY7qUhE",
       "type": "text",
-      "x": 1511,
+      "x": 1461,
       "y": 158,
-      "width": 86.08859252929688,
+      "width": 141.43125915527344,
       "height": 15,
       "angle": 0,
       "strokeColor": "#868e96",
@@ -3836,14 +3836,14 @@
       "created": 1798660501494,
       "link": null,
       "locked": false,
-      "text": "Every platform",
+      "text": "Common - every platform",
       "fontSize": 12,
       "baseFontSize": null,
       "fontFamily": 5,
       "textAlign": "left",
       "verticalAlign": "top",
       "containerId": null,
-      "originalText": "Every platform",
+      "originalText": "Common - every platform",
       "autoResize": true,
       "lineHeight": 1.25,
       "labelPosition": null
@@ -3891,9 +3891,9 @@
     {
       "id": "EW9C6I1ZK5AzEs697y0Ka",
       "type": "text",
-      "x": 1511,
+      "x": 1461,
       "y": 179,
-      "width": 86.08859252929688,
+      "width": 141.43125915527344,
       "height": 15,
       "angle": 0,
       "strokeColor": "#868e96",
@@ -3916,14 +3916,14 @@
       "created": 1798660501494,
       "link": null,
       "locked": false,
-      "text": "Every platform",
+      "text": "Common - every platform",
       "fontSize": 12,
       "baseFontSize": null,
       "fontFamily": 5,
       "textAlign": "left",
       "verticalAlign": "top",
       "containerId": null,
-      "originalText": "Every platform",
+      "originalText": "Common - every platform",
       "autoResize": true,
       "lineHeight": 1.25,
       "labelPosition": null
@@ -3971,9 +3971,9 @@
     {
       "id": "0INUG0cmEV7W_3YKOqtpI",
       "type": "text",
-      "x": 1511,
+      "x": 1461,
       "y": 200,
-      "width": 86.08859252929688,
+      "width": 141.43125915527344,
       "height": 15,
       "angle": 0,
       "strokeColor": "#868e96",
@@ -3996,14 +3996,14 @@
       "created": 1798660501494,
       "link": null,
       "locked": false,
-      "text": "Every platform",
+      "text": "Common - every platform",
       "fontSize": 12,
       "baseFontSize": null,
       "fontFamily": 5,
       "textAlign": "left",
       "verticalAlign": "top",
       "containerId": null,
-      "originalText": "Every platform",
+      "originalText": "Common - every platform",
       "autoResize": true,
       "lineHeight": 1.25,
       "labelPosition": null
@@ -4013,7 +4013,7 @@
       "type": "text",
       "x": 1247,
       "y": 221,
-      "width": 68.0810546875,
+      "width": 61.27294921875,
       "height": 16.25,
       "angle": 0,
       "strokeColor": "#1e1e1e",
@@ -4036,14 +4036,14 @@
       "created": 1798660501494,
       "link": null,
       "locked": false,
-      "text": "Swap discs",
+      "text": "Next disc",
       "fontSize": 13,
       "baseFontSize": null,
       "fontFamily": 5,
       "textAlign": "left",
       "verticalAlign": "top",
       "containerId": null,
-      "originalText": "Swap discs",
+      "originalText": "Next disc",
       "autoResize": true,
       "lineHeight": 1.25,
       "labelPosition": null
@@ -4051,9 +4051,9 @@
     {
       "id": "IRaXIr1TigVrc_FazbDTO",
       "type": "text",
-      "x": 1511,
+      "x": 1461,
       "y": 221,
-      "width": 85.27259826660156,
+      "width": 144.30747398963342,
       "height": 15,
       "angle": 0,
       "strokeColor": "#868e96",
@@ -4076,14 +4076,14 @@
       "created": 1798660501494,
       "link": null,
       "locked": false,
-      "text": "GameCube only",
+      "text": "Common - GameCube only",
       "fontSize": 12,
       "baseFontSize": null,
       "fontFamily": 5,
       "textAlign": "left",
       "verticalAlign": "top",
       "containerId": null,
-      "originalText": "GameCube only",
+      "originalText": "Common - GameCube only",
       "autoResize": true,
       "lineHeight": 1.25,
       "labelPosition": null
@@ -4092,9 +4092,9 @@
       "id": "w6PBbQaM95_DPCdPFYlXQ",
       "type": "text",
       "x": 1682,
-      "y": 232.5,
-      "width": 410.3193664550781,
-      "height": 32.5,
+      "y": 272.5,
+      "width": 622.3177057902018,
+      "height": 48.75,
       "angle": 0,
       "strokeColor": "#868e96",
       "backgroundColor": "transparent",
@@ -4116,14 +4116,14 @@
       "created": 1798660501494,
       "link": null,
       "locked": false,
-      "text": "The four in the box are shipped by Gamer and read-only.\nThe user's shortcuts for actions are hotkey profiles in Settings",
+      "text": "The four in the box are shipped by Gamer and read-only. A common\naction has the same name in every emulator, so one hotkey binding\nserves all of them. Hotkey profiles are in Settings",
       "fontSize": 13,
       "baseFontSize": null,
       "fontFamily": 5,
       "textAlign": "left",
       "verticalAlign": "top",
       "containerId": null,
-      "originalText": "The four in the box are shipped by Gamer and read-only.\nThe user's shortcuts for actions are hotkey profiles in Settings",
+      "originalText": "The four in the box are shipped by Gamer and read-only. A common\naction has the same name in every emulator, so one hotkey binding\nserves all of them. Hotkey profiles are in Settings",
       "autoResize": true,
       "lineHeight": 1.25,
       "labelPosition": null
@@ -4315,7 +4315,7 @@
       "id": "QGZuoYmpcx4SV3_5uttj2",
       "type": "text",
       "x": 1682,
-      "y": 277.0,
+      "y": 333.0,
       "width": 417.18341064453125,
       "height": 48.75,
       "angle": 0,
@@ -4391,7 +4391,7 @@
       "id": "n0zQTTLRUqlpt7v3--ydL",
       "type": "text",
       "x": 1682,
-      "y": 337.75,
+      "y": 393.75,
       "width": 288.4313049316406,
       "height": 16.25,
       "angle": 0,
@@ -4471,7 +4471,7 @@
       "id": "PBREuzJY8-PWD2MmLNfBe",
       "type": "text",
       "x": 1682,
-      "y": 366.0,
+      "y": 422.0,
       "width": 393.79632568359375,
       "height": 48.75,
       "angle": 0,
@@ -4805,7 +4805,7 @@
       "id": "aVqytTeOVn6_RuEikXZh2",
       "type": "text",
       "x": 1682,
-      "y": 426.75,
+      "y": 482.75,
       "width": 476.06036376953125,
       "height": 48.75,
       "angle": 0,
@@ -4881,7 +4881,7 @@
       "id": "HkUSQLnOVVSqfFN5ebh0m",
       "type": "text",
       "x": 1682,
-      "y": 487.5,
+      "y": 543.5,
       "width": 244.6602325439453,
       "height": 32.5,
       "angle": 0,
@@ -4961,7 +4961,7 @@
       "id": "q8jWTnsC88vGv32-8fZTV",
       "type": "text",
       "x": 1682,
-      "y": 532.0,
+      "y": 588.0,
       "width": 364.8453369140625,
       "height": 48.75,
       "angle": 0,
@@ -5184,7 +5184,7 @@
       "id": "l2nRMX8ETC0LeOmDiACgv",
       "type": "text",
       "x": 1682,
-      "y": 592.75,
+      "y": 648.75,
       "width": 470.74334716796875,
       "height": 48.75,
       "angle": 0,
@@ -5260,7 +5260,7 @@
       "id": "eLNNKE3Di5z3R-XbZPwXY",
       "type": "text",
       "x": 1682,
-      "y": 653.5,
+      "y": 709.5,
       "width": 371.0853271484375,
       "height": 16.25,
       "angle": 0,

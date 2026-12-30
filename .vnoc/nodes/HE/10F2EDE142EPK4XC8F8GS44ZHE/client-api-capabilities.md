@@ -138,6 +138,7 @@ Wireframe: [emulator-details-page.excalidraw](../../../../.excalidraw/mobile/emu
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Emulator): Show the platforms the emulator runs, with the core and whether the emulator is the default for each, through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Emulator): List the actions the emulator offers during play, such as save state, with the platforms each is limited to, through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Emulator): Mark which actions Gamer ships and which the user added through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Emulator): Mark which shipped actions are common actions, which a hotkey profile binds once for every emulator, through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/{emulator_id}/actions/{action_id}, #Emulator): Delete an action the user added to an emulator through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: PATCH /emulators/{emulator_id}, #Emulator): Set the default release of the emulator through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: PUT /emulators/{emulator_id}/platforms/{platform}/default, #Emulator): Make the emulator the default for a platform through arcade api
@@ -258,6 +259,7 @@ Wireframe: [session-builder-page.excalidraw](../../../../.excalidraw/mobile/sess
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Emulator, #Arcade, #Tool, #Configuration): emulators, arcades, tools, and configurations through arcade api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #FirmwareFile): Show missing firmware for the selected emulator through arcade api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Tool): Show the options of each selected tool, with their defaults, through arcade api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Configuration, #Emulator, #Tool): Show how many bindings of the chosen hotkey profile work with the chosen emulator and tools through arcade api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Configuration, #Emulator): Warn about each setting of the chosen emulator configuration that the chosen emulator release does not have, through arcade api
 - CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session): session start through arcade api
 

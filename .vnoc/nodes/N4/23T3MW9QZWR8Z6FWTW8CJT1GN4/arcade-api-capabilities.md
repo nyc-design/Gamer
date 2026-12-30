@@ -37,7 +37,7 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Emulators: GET /emulators, #Emulator): List emulators
 - CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): Get emulator details and releases
 - CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): Show the platforms an emulator runs, with the core and whether the emulator is the default for each
-- CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): List the actions an emulator offers during play, with the platforms each is limited to and whether it is shipped or added by the user
+- CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): List the actions an emulator offers during play, with the platforms each is limited to, whether it is shipped or added by the user, and whether it is a common action
 - CAP(Client API, #Emulators: POST /emulators/{emulator_id}/actions, #Emulator): Add an action to an emulator as a key press with modifiers or a command
 - CAP(Client API, #Emulators: POST /emulators/{emulator_id}/actions, #Emulator): Reject an action whose name a shipped action uses, or whose key a shipped action trigger uses
 - CAP(Client API, #Emulators: PATCH /emulators/{emulator_id}/actions/{action_id}, #Emulator): Modify an action the user added to an emulator
