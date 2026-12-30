@@ -254,14 +254,16 @@ Wireframe: [session-builder-page.excalidraw](../../../../.excalidraw/mobile/sess
 
 ### Session Builder Page Route
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder, #Arcade): Show list of available arcades through arcade api
-- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/games, #LibraryItem): games list + search through games api
-- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #SaveSlot): saves slots through saves api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/games, #LibraryItem): Search the library as the user types, to add a game to the session, through games api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #SaveSlot): List the save slots of each added game, to choose one or none per game, through saves api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Emulator, #Arcade, #Tool, #Configuration): emulators, arcades, tools, and configurations through arcade api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #FirmwareFile): Show missing firmware for the selected emulator through arcade api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Tool): Show the options of each selected tool, with their defaults, through arcade api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Configuration, #Emulator, #Tool): Show how many bindings of the chosen hotkey profile work with the chosen emulator and tools through arcade api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Configuration, #Emulator): Warn about each setting of the chosen emulator configuration that the chosen emulator release does not have, through arcade api
 - CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session): session start through arcade api
+- CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session): Mark one added game as the launch game, which is the game the emulator starts, through arcade api
+- CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session, #SaveSlot): Require a save slot, existing or new, for the launch game only through arcade api
 
 ## Session Management Page
 
