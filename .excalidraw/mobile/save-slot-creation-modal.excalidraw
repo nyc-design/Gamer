@@ -1165,7 +1165,7 @@
    "boundElements": null,
    "updated": 1798529225513,
    "created": 1798529225511,
-   "link": "../../.vnoc/nodes/HE/10F2EDE142EPK4XC8F8GS44ZHE/client-api-tasks.md",
+   "link": "../../.vnoc/nodes/HE/10F2EDE142EPK4XC8F8GS44ZHE/client-api-capabilities.md",
    "locked": false,
    "text": "CAP: POST /games/{game_id}/save-slots\n- Create an empty save slot through saves api\n  [POST /games/{game_id}/save-slots]\n- Create a save slot from uploaded save version through saves api\n  [POST /games/{game_id}/save-slots]",
    "fontSize": 13,

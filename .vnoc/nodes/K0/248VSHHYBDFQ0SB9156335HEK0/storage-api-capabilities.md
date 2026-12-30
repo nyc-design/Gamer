@@ -2,7 +2,7 @@
 node: 248VSHHYBDFQ0SB9156335HEK0
 hint: services/backend/storage_api
 ---
-# API Tasks Ideation
+# storage-api-capabilities
 
 ## Saves API
 

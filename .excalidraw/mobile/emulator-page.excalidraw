@@ -634,7 +634,7 @@
    "boundElements": null,
    "updated": 1798529228500,
    "created": 1798529228498,
-   "link": "../../.vnoc/nodes/HE/10F2EDE142EPK4XC8F8GS44ZHE/client-api-tasks.md",
+   "link": "../../.vnoc/nodes/HE/10F2EDE142EPK4XC8F8GS44ZHE/client-api-capabilities.md",
    "locked": false,
    "text": "CAP: GET /emulators\n- List available emulators through arcade api [GET /emulators]",
    "fontSize": 13,

@@ -6,7 +6,7 @@ tags: [plan]
 ---
 # Games API third-party services and dependencies
 
-This note lists every outside service, dataset and library the Games API would depend on, and for each one the endpoints that use it. The endpoints and their capabilities are in [games-api-tasks.md](games-api-tasks.md), and the models are in [Games API database models](games-api-database-models.md).
+This note lists every outside service, dataset and library the Games API would depend on, and for each one the endpoints that use it. The endpoints and their capabilities are in [games-api-capabilities.md](games-api-capabilities.md), and the models are in [Games API database models](games-api-database-models.md).
 
 Every choice here is a proposal from 2026-12-29. It follows what RomM uses (`backend/handler/metadata/` in RomM). Coverage per platform, rate limits and terms of use have not been checked yet.
 
@@ -149,6 +149,12 @@ A public set of box art, title screens and screenshots, named after No-Intro and
 
 ### Assets Route
 - DEP(libretro thumbnails, #Assets: GET /assets, #Asset, #dataset): Get the box art of the exact regional release of a game, by the dump name of the release
+
+## rom-converto
+
+Not needed for the first version. It is the tool RomM uses to convert game files between formats, such as bin and cue to CHD, ISO to RVZ, and decrypting 3DS and Wii U dumps (`backend/adapters/services/rom_converto.py` in RomM). It would serve the future conversion capabilities at the end of [games-api-capabilities.md](games-api-capabilities.md), so it has no DEP line yet.
+
+RomM also runs its `info` command to read a title ID or serial from a file, on the same platforms Sigil reads plus the DS and the Xbox consoles. Sigil covers every platform this note identifies by title ID, so rom-converto would be needed for identification only if Sigil turns out not to read one of them.
 
 ## Archive readers
 

@@ -6,7 +6,7 @@ tags: [plan]
 ---
 # Credentials API third-party services and dependencies
 
-This note lists every outside service, dataset and library the Credentials API would depend on, and for each one the endpoints that use it. The endpoints and their capabilities are in [credentials-api-tasks.md](credentials-api-tasks.md).
+This note lists every outside service, dataset and library the Credentials API would depend on, and for each one the endpoints that use it. The endpoints and their capabilities are in [credentials-api-capabilities.md](credentials-api-capabilities.md).
 
 Every choice here is a proposal from 2026-12-30. Rate limits, terms of use and prices have not been checked. The line format is the one of the Games API note: `- DEP(<third party>, #<Route>: <METHOD /path>, #<DatabaseModel>, …, #<kind>): <text>`, where the kind is `#public-api` for a web service someone else runs, `#dataset` for data we download and keep, and `#library` for a package that runs inside our service. An endpoint that only reads what an earlier call stored has no line.
 

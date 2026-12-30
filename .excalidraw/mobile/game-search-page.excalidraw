@@ -664,7 +664,7 @@
    "boundElements": null,
    "updated": 1798529219192,
    "created": 1798529219189,
-   "link": "../../.vnoc/nodes/HE/10F2EDE142EPK4XC8F8GS44ZHE/client-api-tasks.md",
+   "link": "../../.vnoc/nodes/HE/10F2EDE142EPK4XC8F8GS44ZHE/client-api-capabilities.md",
    "locked": false,
    "text": "CAP: GET /search\n- Game search through games api [GET /search]\n- Mark each search result that is already in the library through\n  games api [GET /search]",
    "fontSize": 13,

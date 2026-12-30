@@ -2,7 +2,7 @@
 node: 6D7NX8CSA97XNV0CEN478MSA0E
 hint: services/backend/games_api
 ---
-# games-api-tasks
+# games-api-capabilities
 
 ## Client API
 
@@ -55,6 +55,14 @@ hint: services/backend/games_api
 - CAP(Arcade API, #Library: GET /library/{item_id}, #GameRelease): Check release availability for a game added during a session
 - CAP(Arcade API, #Library: GET /library/{item_id}/files, #LibraryItem, #GameRelease, #GameDlc, #GameFile): List the files a session launches with their sizes, relative paths and roles for the session WebDAV, which are the files of the preferred or most recently added release, the compatible DLC and a generated playlist for a multi-disc game
 - CAP(Arcade API, #Library: GET /library/{item_id}/files/{file_id}/resolve, #GameFile): resolve game file urls
+
+## Future capabilities
+
+These are not planned for the first version and have no endpoint. The label `#future` filters them in TodoForge.
+
+- CAP(Client API, #unmapped, #GameRelease, #GameFile, #future): Convert the files of a release to another format, such as a bin and cue disc to CHD or an ISO to RVZ, to save storage or to suit an emulator
+- CAP(Client API, #unmapped, #GameRelease, #GameFile, #future): Show the progress of a conversion and keep the original release until the converted one is ready
+- CAP(Arcade API, #unmapped, #GameRelease, #GameFile, #future): Get the files of a release in the format the session's emulator reads, converting when the stored format does not fit
 
 
 # Endpoints
