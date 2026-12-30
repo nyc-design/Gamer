@@ -186,7 +186,9 @@ Wireframe: [tools-detail-page.excalidraw](../../../../.excalidraw/mobile/tools-d
 - CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Modify tool settings through arcade api
 - CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Set when the tool runs: before launch, around the emulator, alongside it, or loaded by the emulator, through arcade api
 - CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Set the operating systems, platforms, emulators and runners the tool works with through arcade api
-- CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Define the options a user sets for the tool in the Session Builder through arcade api
+- CAP(Tools Detail Page, #Tools Pages: GET /tools/{tool_id}, #Tool): List the options of the tool, which are the values the user chooses for the tool in the Session Builder, through arcade api
+- CAP(Tools Detail Page, #Tools Pages: GET /tools/{tool_id}, #Tool): Warn about an option that no release's launch command uses through arcade api
+- CAP(Tools Detail Page, #Tools Pages: DELETE /tools/{tool_id}/options/{option_id}, #Tool): Delete an option of a tool the user created through arcade api
 - CAP(Tools Detail Page, #Tools Pages: GET /tools/{tool_id}, #Tool): List the actions of the tool, each as a key press or a command, through arcade api
 - CAP(Tools Detail Page, #Tools Pages: DELETE /tools/{tool_id}/actions/{action_id}, #Tool): Delete an action of a tool the user created through arcade api
 - CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Set the default release of the tool through arcade api
@@ -199,11 +201,20 @@ Wireframe: [tool-release-modal.excalidraw](../../../../.excalidraw/mobile/tool-r
 ### Tools Pages Route
 - CAP(Tool Release Modal, #Tools Pages: GET /tools/{tool_id}/releases/{release_id}, #Tool): Show a release with its packages for each operating system and CPU through arcade api
 - CAP(Tool Release Modal, #Tools Pages: GET /tools/{tool_id}/releases/{release_id}, #Tool): Show the launch command of a release and the placeholders it can use through arcade api
+- CAP(Tool Release Modal, #Tools Pages: GET /tools/{tool_id}/releases/{release_id}, #Tool): List the tool's options as placeholders for the launch command through arcade api
 - CAP(Tool Release Modal, #Tools Pages: POST /tools/{tool_id}/releases, #Tool): Add a release, which for a shipped tool takes its launch command and file placements from Gamer's definition, through arcade api
 - CAP(Tool Release Modal, #Tools Pages: POST /tools/{tool_id}/releases/{release_id}/packages, #Tool): Add a package for one operating system and CPU, with its executable path and whether it is unpacked, through arcade api
 - CAP(Tool Release Modal, #Tools Pages: DELETE /tools/{tool_id}/releases/{release_id}/packages/{package_id}, #Tool): Remove a package from a release through arcade api
 - CAP(Tool Release Modal, #Tools Pages: PATCH /tools/{tool_id}/releases/{release_id}, #Tool): Set the launch arguments and environment variables of a release of a tool the user created, for every package or for one, through arcade api
 - CAP(Tool Release Modal, #Tools Pages: PATCH /tools/{tool_id}/releases/{release_id}, #Tool): Set the files a release of a tool the user created places inside the emulator's folders, for a tool the emulator loads, through arcade api
+
+## Option Modal (from Tools Detail Page)
+
+Wireframe: [option-modal.excalidraw](../../../../.excalidraw/mobile/option-modal.excalidraw)
+
+### Tools Pages Route
+- CAP(Option Modal, #Tools Pages: POST /tools/{tool_id}/options, #Tool): Add an option to a tool the user created: a name, a type of on/off, number, text or choice, the choices and a default, through arcade api
+- CAP(Option Modal, #Tools Pages: PATCH /tools/{tool_id}/options/{option_id}, #Tool): Modify an option of a tool the user created through arcade api
 
 ## Action Modal (from Emulator Details Page and Tools Detail Page)
 
@@ -386,6 +397,9 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] POST /tools/{tool_id}/actions
 - [ ] PATCH /tools/{tool_id}/actions/{action_id}
 - [ ] DELETE /tools/{tool_id}/actions/{action_id}
+- [ ] POST /tools/{tool_id}/options
+- [ ] PATCH /tools/{tool_id}/options/{option_id}
+- [ ] DELETE /tools/{tool_id}/options/{option_id}
 
 ## Session Management Page Route
 - [ ] GET /sessions

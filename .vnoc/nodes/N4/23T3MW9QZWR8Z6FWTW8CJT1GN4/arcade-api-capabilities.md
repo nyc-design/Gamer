@@ -67,7 +67,11 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Tools: GET /tools/{tool_id}, #Tool): Show whether a tool is shipped, and so cannot be changed
 - CAP(Client API, #Tools: PATCH /tools/{tool_id}, #Tool): Set when a tool runs: before launch, around the emulator, alongside it, or loaded by the emulator
 - CAP(Client API, #Tools: PATCH /tools/{tool_id}, #Tool): Set the operating systems, platforms, emulators and runners a tool works with
-- CAP(Client API, #Tools: PATCH /tools/{tool_id}, #Tool): Define the options a user sets for a tool when building a session
+- CAP(Client API, #Tools: GET /tools/{tool_id}, #Tool): List the options of a tool, and which of them no release's launch command uses
+- CAP(Client API, #Tools: POST /tools/{tool_id}/options, #Tool): Add an option to a tool the user created: a name, a type of on/off, number, text or choice, the choices and a default
+- CAP(Client API, #Tools: PATCH /tools/{tool_id}/options/{option_id}, #Tool): Modify an option of a tool the user created
+- CAP(Client API, #Tools: DELETE /tools/{tool_id}/options/{option_id}, #Tool): Delete an option of a tool the user created
+- CAP(Client API, #Tools: GET /tools/{tool_id}/releases/{release_id}, #Tool): List the tool's options as placeholders for the launch command
 - CAP(Client API, #Tools: GET /tools/{tool_id}, #Tool): List the actions of a tool, each as a key press or a command
 - CAP(Client API, #Tools: POST /tools/{tool_id}/actions, #Tool): Add an action to a tool the user created, as a key press with modifiers and a target window, or a command with parameters
 - CAP(Client API, #Tools: POST /tools/{tool_id}/actions, #Tool): Reject an action whose name the tool already uses
@@ -193,6 +197,9 @@ hint: services/backend/arcade_api
 - [ ] POST /tools/{tool_id}/actions
 - [ ] PATCH /tools/{tool_id}/actions/{action_id}
 - [ ] DELETE /tools/{tool_id}/actions/{action_id}
+- [ ] POST /tools/{tool_id}/options
+- [ ] PATCH /tools/{tool_id}/options/{option_id}
+- [ ] DELETE /tools/{tool_id}/options/{option_id}
 
 ## Configurations Route
 - [ ] GET /configurations
