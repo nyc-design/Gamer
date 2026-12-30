@@ -10,16 +10,20 @@ hint: services/backend/saves_api
 - CAP(Client API, #Saves: GET /slots, #SaveSlot): List save slots for a game, with current version and checkout status
 - CAP(Client API, #Saves: GET /slots/{slot_id}, #SaveSlot): Show save slot details
 - CAP(Client API, #Saves: POST /slots, #SaveSlot): Create an empty save slot
-- CAP(Client API, #Saves: POST /slots, #SaveSlot, #SaveVersion): Create a save slot from imported save file
-- CAP(Client API, #Saves: POST /slots, #SaveSlot, #SaveVersion): Create a save slot from an existing save version
+- CAP(Client API, #Saves: POST /slots, #SaveSlot, #SaveVersion): Create a save slot from an uploaded save, which becomes the first version of the branch the slot is pinned to
+- CAP(Client API, #Saves: POST /slots, #SaveSlot, #SaveVersion): Create a save slot from the latest version of a branch of another slot, as the start of a new history
 - CAP(Client API, #Saves: PATCH /slots/{slot_id}, #SaveSlot): Rename a save slot
 - CAP(Client API, #Saves: DELETE /slots/{slot_id}, #SaveSlot, #SaveVersion): Delete a save slot with its versions and branches (blocked while checked out)
-- CAP(Client API, #Saves: GET /versions, #SaveVersion): List save versions and branches for a save slot
-- CAP(Client API, #Saves: PATCH /slots/{slot_id}, #SaveSlot, #SaveVersion): Set the current save version of a save slot (restore an older version or promote a branch)
-- CAP(Client API, #Saves: PATCH /slots/{slot_id}, #SaveSlot, #SaveVersion): End a branch
-- CAP(Client API, #Saves: PUT /versions/{version_id}/pin, #SaveVersion): Pin / unpin a save version
+- CAP(Client API, #Saves: GET /versions, #SaveVersion): List the save versions of a save slot with the parent of each
+- CAP(Client API, #Saves: GET /versions, #SaveVersion): List the branches of a save slot, worked out from its versions: a version with no child version is the latest version of a branch
+- CAP(Client API, #Saves: PATCH /slots/{slot_id}, #SaveSlot, #SaveVersion): Pin a save slot to another branch
+- CAP(Client API, #Saves: PATCH /slots/{slot_id}, #SaveSlot, #SaveVersion): Pin a save slot to an older version of its branch, which leaves the newer versions as another branch
+- CAP(Client API, #Saves: PUT /versions/{version_id}/ended, #SaveVersion): End a branch, by marking its latest version as ended
+- CAP(Client API, #Saves: PUT /versions/{version_id}/keep, #SaveVersion): Keep a save version, so automatic pruning skips it, or stop keeping it
+- CAP(Client API, #Saves: POST /slots/{slot_id}/versions, #SaveVersion): Upload a save onto an existing branch, as a new version after the latest version of that branch
+- CAP(Client API, #Saves: POST /slots/{slot_id}/versions, #SaveVersion): Upload a save as a new branch that has no earlier versions
+- CAP(Client API, #Saves: POST /slots/{slot_id}/versions, #SaveSlot, #SaveVersion): Pin the save slot to the branch of an uploaded save as part of the upload
 - CAP(Client API, #Saves: GET /versions/{version_id}/export, #SaveVersion): Download a save version in a chosen format
-- CAP(Client API, #Saves: POST /slots/{slot_id}/versions, #SaveSlot, #SaveVersion): Upload a save version to a save slot
 - CAP(Client API, #Saves: GET /versions/{version_id}, #SaveVersion): Show save slot result after a session (new version or branch)
 
 ### Captures Route
@@ -54,7 +58,8 @@ hint: services/backend/saves_api
 - [ ] POST /slots/{slot_id}/versions
 - [ ] GET /versions
 - [ ] GET /versions/{version_id}
-- [ ] PUT /versions/{version_id}/pin
+- [ ] PUT /versions/{version_id}/ended
+- [ ] PUT /versions/{version_id}/keep
 - [ ] GET /versions/{version_id}/export
 
 ## Captures Route

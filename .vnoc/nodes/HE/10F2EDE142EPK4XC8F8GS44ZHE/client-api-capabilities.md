@@ -78,16 +78,20 @@ Wireframe: [game-details-page.excalidraw](../../../../.excalidraw/mobile/game-de
 Wireframe: [save-slot-modal.excalidraw](../../../../.excalidraw/mobile/save-slot-modal.excalidraw)
 
 ### Save Slot Modal Route
-- CAP(Save Slot Modal, #Save Slot Modal: GET /save-slots/{slot_id}, #SaveSlot): Show save slot details through saves api
-- CAP(Save Slot Modal, #Save Slot Modal: GET /save-slots/{slot_id}, #SaveVersion): Show save versions and branches for a save slot through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: GET /save-slots/{slot_id}, #SaveSlot, #SaveVersion): Show save slot details, with the branch the slot is pinned to and the latest version of that branch, through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: GET /save-slots/{slot_id}, #SaveVersion): List the other branches of the slot, each with the version it split off after and its latest version, through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: GET /save-slots/{slot_id}, #SaveVersion): List the save versions of a branch when the user expands them through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/{slot_id}/name, #SaveSlot): Rename a save slot through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: DELETE /save-slots/{slot_id}, #SaveSlot, #SaveVersion): Delete a save slot through saves api
-- CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/{slot_id}/current-version, #SaveSlot, #SaveVersion): Set the current save version (restore an older version or promote a branch) through saves api
-- CAP(Save Slot Modal, #Save Slot Modal: DELETE /save-slots/{slot_id}/branches/{version_id}, #SaveSlot, #SaveVersion): End a branch through saves api
-- CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/{slot_id}/versions/{version_id}/pin, #SaveVersion): Pin / unpin a save version through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/{slot_id}/branch, #SaveSlot, #SaveVersion): Pin the slot to another branch through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/{slot_id}/branch, #SaveSlot, #SaveVersion): Go back to an older version of the pinned branch, which leaves the newer versions as another branch, through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: DELETE /save-slots/{slot_id}/branches/{version_id}, #SaveVersion): End a branch, which hides it, through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/{slot_id}/versions/{version_id}/keep, #SaveVersion): Keep a save version, so automatic pruning skips it, or stop keeping it, through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: GET /save-slots/{slot_id}/versions/{version_id}/download, #SaveVersion): Download a save version in a chosen format through saves api
-- CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/{slot_id}/versions, #SaveSlot, #SaveVersion): Upload a save version to a save slot through saves api
-- CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/{slot_id}/versions/{version_id}/copy, #SaveSlot, #SaveVersion): Create a save slot from an existing current or branch version of save slot through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/{slot_id}/versions/{version_id}/copy, #SaveSlot, #SaveVersion): Create a save slot from the latest version of a branch through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/{slot_id}/versions, #SaveVersion): Upload a save onto an existing branch, as a new version after the latest version of that branch, through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/{slot_id}/versions, #SaveVersion): Upload a save as a new branch that has no earlier versions through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/{slot_id}/versions, #SaveSlot, #SaveVersion): Pin the slot to the branch of the uploaded save as part of the upload through saves api
 
 ## Save Slot Creation Modal
 
@@ -95,7 +99,7 @@ Wireframe: [save-slot-creation-modal.excalidraw](../../../../.excalidraw/mobile/
 
 ### Game Details Page Route
 - CAP(Save Slot Creation Modal, #Game Details Page: POST /games/{game_id}/save-slots, #SaveSlot): Create an empty save slot through saves api
-- CAP(Save Slot Creation Modal, #Game Details Page: POST /games/{game_id}/save-slots, #SaveSlot, #SaveVersion): Create a save slot from uploaded save version through saves api
+- CAP(Save Slot Creation Modal, #Game Details Page: POST /games/{game_id}/save-slots, #SaveSlot, #SaveVersion): Create a save slot from uploaded save version, which becomes the first version of the branch the slot is pinned to, through saves api
 
 ## Arcade Management Page
 
@@ -333,10 +337,10 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 ## Save Slot Modal Route
 - [ ] GET /save-slots/{slot_id}
 - [ ] PUT /save-slots/{slot_id}/name
-- [ ] PUT /save-slots/{slot_id}/current-version
+- [ ] PUT /save-slots/{slot_id}/branch
 - [ ] DELETE /save-slots/{slot_id}/branches/{version_id}
 - [ ] POST /save-slots/{slot_id}/versions
-- [ ] PUT /save-slots/{slot_id}/versions/{version_id}/pin
+- [ ] PUT /save-slots/{slot_id}/versions/{version_id}/keep
 - [ ] GET /save-slots/{slot_id}/versions/{version_id}/download
 - [ ] POST /save-slots/{slot_id}/versions/{version_id}/copy
 - [ ] DELETE /save-slots/{slot_id}
