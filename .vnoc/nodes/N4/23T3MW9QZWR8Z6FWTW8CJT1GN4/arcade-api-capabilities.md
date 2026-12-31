@@ -32,7 +32,7 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Sessions: POST /sessions, #Session, #Configuration, #Command): Give the arcade only the bindings of the hotkey profile whose action the session's emulator or tools offer, each with the trigger of that action
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #Command): Show the error and the end of the log when a command such as launch fails
 - CAP(Client API, #Sessions: POST /sessions, #Session, #Tool): Take the option values of each selected tool when a session starts
-- CAP(Client API, #Sessions: PUT /sessions/{session_id}/executable, #Session): Choose the executable of a PC game when installation finds several
+- CAP(Client API, #Sessions: POST /sessions, #Session, #Command): Launch a PC game with the executable path stored on its release, and fail the launch with an error when the release has none or the file is not there after installation
 
 ### Emulators Route
 - CAP(Client API, #Emulators: POST /emulators/{emulator_id}/releases, #Emulator): Add emulator release, which takes its launch command and action triggers from the shipped definition
@@ -174,7 +174,6 @@ hint: services/backend/arcade_api
 - [ ] POST /sessions/{session_id}/additions
 - [ ] POST /sessions/{session_id}/actions
 - [ ] GET /sessions/{session_id}/actions
-- [ ] PUT /sessions/{session_id}/executable
 
 ## Emulators Route
 - [ ] GET /emulators

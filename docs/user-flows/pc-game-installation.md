@@ -9,7 +9,7 @@ sequenceDiagram
     participant H as Arcade Agent
     C->>A: Launch PC game on selected Arcade
     A->>G: Get release type and available store IDs
-    G-->>A: Release and launch metadata
+    G-->>A: Release and launch metadata, with the executable path
     A->>A: Check runner and host compatibility
     H->>A: Claim preparation command
     alt Portable release
@@ -19,13 +19,9 @@ sequenceDiagram
     else Steam
         H->>H: Install or update by App ID
     end
-    H->>A: Report result and executable candidates
-    opt Ambiguous executable
-        A-->>C: Request executable selection
-        C->>A: Submit player choice
-    end
+    H->>A: Report result
     H->>A: Claim launch command with save bindings
     H->>A: Report game process started
 ```
 
-Block launch if installation fails or the executable is unresolved. Bind the session’s writable save paths before starting the game.
+The executable is the path stored on the release, so the player is never asked to choose one. Block launch if installation fails, or if the release has no executable path or the file is not there after installation. The session then shows the error. Bind the session’s writable save paths before starting the game.
