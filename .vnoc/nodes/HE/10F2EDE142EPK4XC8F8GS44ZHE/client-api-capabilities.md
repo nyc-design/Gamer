@@ -4,7 +4,43 @@ hint: services/backend/client_api
 ---
 # client-api-capabilities
 
+The pages are listed in the order a user meets them: the Login Page, then each bottom tab followed by the pages and modals reached from it. A page reached from a tab keeps the tab bar and has a back label at the top left, such as "< Library". A modal is a sheet that covers the page and the tab bar, and closes with X.
+
 The web app has five bottom tabs. Library is the shelf of the user's games, and its Add game button opens the Game Search Page, which in turn opens the Sources Page. Configurations holds controller mappings, hotkeys and shaders. Play holds the sessions and the arcades, and both can open the Session Builder Page. Workshop holds the emulators and the tools. Settings holds the account, the preferences and the providers.
+
+## Login Page
+
+The page a signed-out user gets, with no tab bar. Gamer keeps no passwords: ZITADEL, the identity provider, shows the sign-in and the account creation forms on its own pages, and sends the user back to the web app. The first sign-in of an account creates the Gamer user.
+
+Wireframe: [login-page.excalidraw](../../../../.excalidraw/mobile/login-page.excalidraw)
+
+### Login Page Route
+- CAP(Login Page, #Login Page: GET /auth/session, #User): Show whether a user is signed in when the web app opens, so a signed-out user gets the Login Page
+- CAP(Login Page, #Login Page: GET /auth/login, #User): Start a sign-in at ZITADEL and send the browser to its sign-in page
+- CAP(Login Page, #Login Page: GET /auth/login, #User): Start account creation at ZITADEL and send the browser to its registration page
+- CAP(Login Page, #Login Page: GET /auth/callback, #User): Finish the sign-in when ZITADEL sends the user back, and open the Library tab
+- CAP(Login Page, #Login Page: GET /auth/callback, #User, #UserSettings): Create the Gamer user with default settings the first time an account signs in
+- CAP(Login Page, #Login Page: GET /auth/callback, #User): Show that a sign-in failed or was cancelled, with a way to try again
+
+## Game Library Page
+
+The Library tab. It shows only the games, as shelves of box art: one shelf per platform that scrolls sideways, while the page scrolls down through the shelves. A game stands on its shelf as its box, or as its cartridge or disc when it has no box art. Adding a game and managing sources start from its Add game button.
+
+Wireframe: [game-library-page.excalidraw](../../../../.excalidraw/mobile/game-library-page.excalidraw)
+
+### Game Library Page Route
+- CAP(Game Library Page, #Game Library Page: GET /library, #LibraryItem): games lists + search through games api
+- CAP(Game Library Page, #Game Library Page: DELETE /library/{game_id}, #LibraryItem): game deletions through games api
+
+## Game Search Page (from Game Library Page)
+
+The page opens from the Add game button of the Library tab. Its Sources button opens the Sources Page, where the user adds and changes the places games come from.
+
+Wireframe: [game-search-page.excalidraw](../../../../.excalidraw/mobile/game-search-page.excalidraw)
+
+### Game Search Page Route
+- CAP(Game Search Page, #Game Search Page: GET /search, #Game): Game search through games api
+- CAP(Game Search Page, #Game Search Page: GET /search, #Game, #LibraryItem): Mark each search result that is already in the library through games api
 
 ## Sources Page (from Game Search Page)
 
@@ -15,7 +51,6 @@ Wireframe: [sources-page.excalidraw](../../../../.excalidraw/mobile/sources-page
 - CAP(Sources Page, #Sources Page: DELETE /sources/{source_id}, #Source): Delete a game source or catalog through Games API
 - CAP(Sources Page, #Sources Page: POST /sources/{source_id}/refresh, #Source, #SourceEntry): Refresh a game source through Games API
 - CAP(Sources Page, #Sources Page: PUT /sources/{source_id}/enabled, #Source): Disable / enable a game source through Games API
-
 
 ## Source Addition Modal (from Sources Page)
 
@@ -43,26 +78,6 @@ Wireframe: [source-entry-search-modal.excalidraw](../../../../.excalidraw/mobile
 - CAP(Source Entry Search Modal, #Source Entry Search Modal: PUT /source-entries/{entry_id}/match, #SourceEntry): Correct the game or content type matched to a source entry through Games API
 - CAP(Source Entry Search Modal, #Source Entry Search Modal: PUT /source-entries/{entry_id}/match, #SourceEntry): Confirm that a match that needs review is right, without opening the correction sheet, through Games API
 - CAP(Source Entry Search Modal, #Source Entry Search Modal: PUT /source-entries/{entry_id}/match, #SourceEntry): Match an entry to the game the modal was opened from in one tap, through Games API
-
-## Game Search Page (from Game Library Page)
-
-The page opens from the Add game button of the Library tab. Its Sources button opens the Sources Page, where the user adds and changes the places games come from.
-
-Wireframe: [game-search-page.excalidraw](../../../../.excalidraw/mobile/game-search-page.excalidraw)
-
-### Game Search Page Route
-- CAP(Game Search Page, #Game Search Page: GET /search, #Game): Game search through games api
-- CAP(Game Search Page, #Game Search Page: GET /search, #Game, #LibraryItem): Mark each search result that is already in the library through games api
-
-## Game Library Page
-
-The Library tab. It shows only the games, as shelves of box art: one shelf per platform that scrolls sideways, while the page scrolls down through the shelves. A game stands on its shelf as its box, or as its cartridge or disc when it has no box art. Adding a game and managing sources start from its Add game button.
-
-Wireframe: [game-library-page.excalidraw](../../../../.excalidraw/mobile/game-library-page.excalidraw)
-
-### Game Library Page Route
-- CAP(Game Library Page, #Game Library Page: GET /library, #LibraryItem): games lists + search through games api
-- CAP(Game Library Page, #Game Library Page: DELETE /library/{game_id}, #LibraryItem): game deletions through games api
 
 ## Game Details Page
 
@@ -113,13 +128,76 @@ Wireframe: [save-slot-modal.excalidraw](../../../../.excalidraw/mobile/save-slot
 - CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/{slot_id}/versions, #SaveVersion): Upload a save as a new branch that has no earlier versions through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/{slot_id}/versions, #SaveSlot, #SaveVersion): Pin the slot to the branch of the uploaded save as part of the upload through saves api
 
-## Save Slot Creation Modal
+## Save Slot Creation Modal (from Game Details Page)
 
 Wireframe: [save-slot-creation-modal.excalidraw](../../../../.excalidraw/mobile/save-slot-creation-modal.excalidraw)
 
 ### Game Details Page Route
 - CAP(Save Slot Creation Modal, #Game Details Page: POST /games/{game_id}/save-slots, #SaveSlot): Create an empty save slot through saves api
 - CAP(Save Slot Creation Modal, #Game Details Page: POST /games/{game_id}/save-slots, #SaveSlot, #SaveVersion): Create a save slot from uploaded save version, which becomes the first version of the branch the slot is pinned to, through saves api
+
+## Configurations Page
+
+The page holds the configurations the user reuses across sessions, in three tabs: Controller mappings, Hotkeys and Shaders. It is the Configurations tab. Emulator configurations stay on the Emulator Details Page, because their settings belong to one emulator.
+
+Gamer ships a list of shaders that were tested on the arcade image. A shader preset is one of those shaders with the user's own parameter values, such as scanline strength. A session uses a shipped shader as it is, a shader preset, or no shader.
+
+Wireframe: [configurations-page.excalidraw](../../../../.excalidraw/mobile/configurations-page.excalidraw)
+
+### Configurations Page Route
+- CAP(Configurations Page, #Configurations Page: GET /hotkey-profiles, #Configuration): List hotkey profiles, each with its device, its number of bindings and whether it is the default, through arcade api
+- CAP(Configurations Page, #Configurations Page: POST /hotkey-profiles, #Configuration): Create a hotkey profile for a controller or a keyboard, which starts with Gamer's default bindings, through arcade api
+- CAP(Configurations Page, #Configurations Page: PUT /hotkey-profiles/{profile_id}/default, #UserSettings): Make a hotkey profile the default for new sessions
+- CAP(Configurations Page, #Configurations Page: GET /shaders, #Configuration): List the shaders Gamer ships, each with a short description, through arcade api
+- CAP(Configurations Page, #Configurations Page: GET /shaders, #Configuration): List the user's shader presets, each with the shader it is based on, through arcade api
+- CAP(Configurations Page, #Configurations Page: DELETE /shader-presets/{preset_id}, #Configuration): Delete a shader preset through arcade api
+- CAP(Configurations Page, #Configurations Page: GET /controller-mappings, #Configuration, #Emulator): List the controller mappings of every emulator, each with its emulator and platform, through arcade api
+- CAP(Configurations Page, #Configurations Page: DELETE /controller-mappings/{mapping_id}, #Configuration): Delete a controller mapping through arcade api
+
+## Controller Mapping Modal (from Configurations Page)
+
+Wireframe: [controller-mapping-modal.excalidraw](../../../../.excalidraw/mobile/controller-mapping-modal.excalidraw)
+
+### Configurations Page Route
+- CAP(Controller Mapping Modal, #Configurations Page: GET /controller-mappings/{mapping_id}, #Configuration): Show controller mapping details through arcade api
+- CAP(Controller Mapping Modal, #Configurations Page: GET /controller-mappings/emulators, #Emulator): List the emulators and their platforms a mapping can be made for through arcade api
+- CAP(Controller Mapping Modal, #Configurations Page: GET /controller-mappings/emulators/{emulator_id}/controls, #Configuration): List the controls of the chosen emulator and platform through arcade api
+- CAP(Controller Mapping Modal, #Configurations Page: POST /controller-mappings, #Configuration): Create a controller mapping for one emulator and platform through arcade api
+- CAP(Controller Mapping Modal, #Configurations Page: PATCH /controller-mappings/{mapping_id}, #Configuration): Modify controller mapping through arcade api
+
+## Hotkey Profile Modal (from Configurations Page)
+
+A profile binds a combination of controller buttons or keys to an action. Its bindings are in three groups: Gamer's own actions, the common emulator actions that are bound by name for every emulator, and the actions of one emulator or one tool. A session uses the bindings whose action its emulator or tools offer, and the rest do nothing in that session.
+
+Wireframe: [hotkey-profile-modal.excalidraw](../../../../.excalidraw/mobile/hotkey-profile-modal.excalidraw)
+
+### Configurations Page Route
+- CAP(Hotkey Profile Modal, #Configurations Page: GET /hotkey-profiles/{profile_id}, #Configuration): Show a hotkey profile with its bindings in three groups: Gamer actions, common emulator actions, and actions of one emulator or tool, through arcade api
+- CAP(Hotkey Profile Modal, #Configurations Page: GET /hotkey-profiles/{profile_id}, #Configuration, #Emulator): Show how many emulators support each bound common action through arcade api
+- CAP(Hotkey Profile Modal, #Configurations Page: PATCH /hotkey-profiles/{profile_id}, #Configuration): Rename a hotkey profile through arcade api
+- CAP(Hotkey Profile Modal, #Configurations Page: DELETE /hotkey-profiles/{profile_id}, #Configuration): Delete a hotkey profile through arcade api
+- CAP(Hotkey Profile Modal, #Configurations Page: DELETE /hotkey-profiles/{profile_id}/bindings/{binding_id}, #Configuration): Remove a binding from a hotkey profile through arcade api
+
+## Hotkey Binding Modal (from Hotkey Profile Modal)
+
+Wireframe: [hotkey-binding-modal.excalidraw](../../../../.excalidraw/mobile/hotkey-binding-modal.excalidraw)
+
+### Configurations Page Route
+- CAP(Hotkey Binding Modal, #Configurations Page: GET /hotkey-actions, #Emulator, #Tool): List the actions a binding can use: Gamer's, the common emulator actions, and the specific actions of each emulator and tool, through arcade api
+- CAP(Hotkey Binding Modal, #Configurations Page: GET /hotkey-actions, #Emulator): Show which emulators support a common emulator action through arcade api
+- CAP(Hotkey Binding Modal, #Configurations Page: POST /hotkey-profiles/{profile_id}/bindings, #Configuration): Bind a combination of controller buttons, or of a key with modifiers, to an action through arcade api
+- CAP(Hotkey Binding Modal, #Configurations Page: POST /hotkey-profiles/{profile_id}/bindings, #Configuration): Reject a combination that another binding of the profile uses, and name that binding, through arcade api
+- CAP(Hotkey Binding Modal, #Configurations Page: PATCH /hotkey-profiles/{profile_id}/bindings/{binding_id}, #Configuration): Change the combination or the action of a binding through arcade api
+
+## Shader Preset Modal (from Configurations Page)
+
+Wireframe: [shader-preset-modal.excalidraw](../../../../.excalidraw/mobile/shader-preset-modal.excalidraw)
+
+### Configurations Page Route
+- CAP(Shader Preset Modal, #Configurations Page: GET /shaders/{shader_id}, #Configuration): Show the parameters of a shipped shader, each with its range, step and default, through arcade api
+- CAP(Shader Preset Modal, #Configurations Page: POST /shader-presets, #Configuration): Create a shader preset from a shipped shader, with a name and the parameter values the user changed, through arcade api
+- CAP(Shader Preset Modal, #Configurations Page: GET /shader-presets/{preset_id}, #Configuration): Show a shader preset with its parameter values through arcade api
+- CAP(Shader Preset Modal, #Configurations Page: PATCH /shader-presets/{preset_id}, #Configuration): Rename a shader preset or change its parameter values through arcade api
 
 ## Play Page
 
@@ -134,6 +212,46 @@ Wireframe: [play-page.excalidraw](../../../../.excalidraw/mobile/play-page.excal
 - CAP(Play Page, #Play Page: GET /arcades, #Arcade, #Session): Show the active sessions of each arcade when the user expands it through Arcade API
 - CAP(Play Page, #Play Page: POST /arcades/enrollment-codes, #EnrollmentCode): request arcade enrollment code from Arcade API
 - CAP(Play Page, #Play Page: DELETE /arcades/{arcade_id}, #Arcade): delete an arcade through the Arcade API
+
+## Session Builder Page (from Play Page and Game Details Page)
+
+The page opens from the Sessions tab of the Play Page with nothing chosen, from an arcade on the Arcades tab with that arcade chosen, and from the Play button of the Game Details Page with that game chosen.
+
+Wireframe: [session-builder-page.excalidraw](../../../../.excalidraw/mobile/session-builder-page.excalidraw)
+
+### Session Builder Page Route
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder, #Arcade): Show list of available arcades through arcade api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/games, #LibraryItem): Search the library as the user types, to add a game to the session, through games api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #SaveSlot): List the save slots of each added game, to choose one or none per game, through saves api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Emulator, #Arcade, #Tool, #Configuration): emulators, arcades, tools, and configurations through arcade api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Configuration): List the shipped shaders and the user's shader presets, to choose one or no shader, through arcade api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #FirmwareFile): Show missing firmware for the selected emulator through arcade api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Tool): Show the options of each selected tool, with their defaults, through arcade api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Configuration, #Emulator, #Tool): Show how many bindings of the chosen hotkey profile work with the chosen emulator and tools through arcade api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Configuration, #Emulator): Warn about each setting of the chosen emulator configuration that the chosen emulator release does not have, through arcade api
+- CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session): session start through arcade api
+- CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session): Mark one added game as the launch game, which is the game the emulator starts, through arcade api
+- CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session, #SaveSlot): Require a save slot, existing or new, for the launch game only through arcade api
+
+## Session Management Page (from Play Page)
+
+Wireframe: [session-management-page.excalidraw](../../../../.excalidraw/mobile/session-management-page.excalidraw)
+
+### Session Management Page Route
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session): show session status through Arcade API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show status of configuration change through Arcade API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show status of additions to session through Arcade API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Emulator, #Tool): List the actions the session's emulator and tools offer, with the parameters of each, through Arcade API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show status of actions through Arcade API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Configuration): List the bindings of the session's hotkey profile that work in this session through Arcade API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show the error and the end of the log when a command such as launch fails through Arcade API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session): show Punktfunk connection details through Arcade API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #SaveVersion): show save slot result through Arcade API + Saves API
+- CAP(Session Management Page, #Session Management Page: PUT /sessions/{session_id}/configurations, #Session, #Configuration): Change controls, hotkeys, or shaders during session through Arcade API
+- CAP(Session Management Page, #Session Management Page: POST /sessions/{session_id}/additions, #Session): Add game, save slot, or tool during session through Arcade API
+- CAP(Session Management Page, #Session Management Page: POST /sessions/{session_id}/actions, #Session, #Command): Initiate action through Arcade API
+- CAP(Session Management Page, #Session Management Page: PUT /sessions/{session_id}/executable, #Session): Choose the executable of a PC game when installation finds several through Arcade API
+- CAP(Session Management Page, #Session Management Page: POST /sessions/{session_id}/end, #Session): end session through Arcade API
 
 ## Workshop Page
 
@@ -246,47 +364,6 @@ Wireframe: [action-modal.excalidraw](../../../../.excalidraw/mobile/action-modal
 - CAP(Action Modal, #Tools Pages: POST /tools/{tool_id}/actions, #Tool): Reject an action whose name the tool already uses through arcade api
 - CAP(Action Modal, #Tools Pages: PATCH /tools/{tool_id}/actions/{action_id}, #Tool): Modify an action of a tool the user created through arcade api
 
-
-## Session Builder Page (from Play Page and Game Details Page)
-
-The page opens from the Sessions tab of the Play Page with nothing chosen, from an arcade on the Arcades tab with that arcade chosen, and from the Play button of the Game Details Page with that game chosen.
-
-Wireframe: [session-builder-page.excalidraw](../../../../.excalidraw/mobile/session-builder-page.excalidraw)
-
-### Session Builder Page Route
-- CAP(Session Builder Page, #Session Builder Page: GET /session-builder, #Arcade): Show list of available arcades through arcade api
-- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/games, #LibraryItem): Search the library as the user types, to add a game to the session, through games api
-- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #SaveSlot): List the save slots of each added game, to choose one or none per game, through saves api
-- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Emulator, #Arcade, #Tool, #Configuration): emulators, arcades, tools, and configurations through arcade api
-- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Configuration): List the shipped shaders and the user's shader presets, to choose one or no shader, through arcade api
-- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #FirmwareFile): Show missing firmware for the selected emulator through arcade api
-- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Tool): Show the options of each selected tool, with their defaults, through arcade api
-- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Configuration, #Emulator, #Tool): Show how many bindings of the chosen hotkey profile work with the chosen emulator and tools through arcade api
-- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Configuration, #Emulator): Warn about each setting of the chosen emulator configuration that the chosen emulator release does not have, through arcade api
-- CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session): session start through arcade api
-- CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session): Mark one added game as the launch game, which is the game the emulator starts, through arcade api
-- CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session, #SaveSlot): Require a save slot, existing or new, for the launch game only through arcade api
-
-## Session Management Page (from Play Page)
-
-Wireframe: [session-management-page.excalidraw](../../../../.excalidraw/mobile/session-management-page.excalidraw)
-
-### Session Management Page Route
-- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session): show session status through Arcade API
-- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show status of configuration change through Arcade API
-- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show status of additions to session through Arcade API
-- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Emulator, #Tool): List the actions the session's emulator and tools offer, with the parameters of each, through Arcade API
-- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show status of actions through Arcade API
-- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Configuration): List the bindings of the session's hotkey profile that work in this session through Arcade API
-- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show the error and the end of the log when a command such as launch fails through Arcade API
-- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session): show Punktfunk connection details through Arcade API
-- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #SaveVersion): show save slot result through Arcade API + Saves API
-- CAP(Session Management Page, #Session Management Page: PUT /sessions/{session_id}/configurations, #Session, #Configuration): Change controls, hotkeys, or shaders during session through Arcade API
-- CAP(Session Management Page, #Session Management Page: POST /sessions/{session_id}/additions, #Session): Add game, save slot, or tool during session through Arcade API
-- CAP(Session Management Page, #Session Management Page: POST /sessions/{session_id}/actions, #Session, #Command): Initiate action through Arcade API
-- CAP(Session Management Page, #Session Management Page: PUT /sessions/{session_id}/executable, #Session): Choose the executable of a PC game when installation finds several through Arcade API
-- CAP(Session Management Page, #Session Management Page: POST /sessions/{session_id}/end, #Session): end session through Arcade API
-
 ## Settings / Account Page
 
 The Settings tab.
@@ -302,76 +379,23 @@ Wireframe: [settings-account-page.excalidraw](../../../../.excalidraw/mobile/set
 - CAP(Settings / Account Page, #Settings / Account Page: POST /settings/providers/{provider_id}/login/complete, #Connection): Finish a login after the provider sends the user back to the web app through Credentials API
 - CAP(Settings / Account Page, #Settings / Account Page: POST /settings/providers/{provider_id}/logout, #Connection): Logout from providers through Credentials API
 
-### Not mapped yet
-- CAP(Settings / Account Page, #unmapped): User account creation and login
-
-## Configurations Page
-
-The page holds the configurations the user reuses across sessions, in three tabs: Controller mappings, Hotkeys and Shaders. It is the Configurations tab. Emulator configurations stay on the Emulator Details Page, because their settings belong to one emulator.
-
-Gamer ships a list of shaders that were tested on the arcade image. A shader preset is one of those shaders with the user's own parameter values, such as scanline strength. A session uses a shipped shader as it is, a shader preset, or no shader.
-
-Wireframe: [configurations-page.excalidraw](../../../../.excalidraw/mobile/configurations-page.excalidraw)
-
-### Configurations Page Route
-- CAP(Configurations Page, #Configurations Page: GET /hotkey-profiles, #Configuration): List hotkey profiles, each with its device, its number of bindings and whether it is the default, through arcade api
-- CAP(Configurations Page, #Configurations Page: POST /hotkey-profiles, #Configuration): Create a hotkey profile for a controller or a keyboard, which starts with Gamer's default bindings, through arcade api
-- CAP(Configurations Page, #Configurations Page: PUT /hotkey-profiles/{profile_id}/default, #UserSettings): Make a hotkey profile the default for new sessions
-- CAP(Configurations Page, #Configurations Page: GET /shaders, #Configuration): List the shaders Gamer ships, each with a short description, through arcade api
-- CAP(Configurations Page, #Configurations Page: GET /shaders, #Configuration): List the user's shader presets, each with the shader it is based on, through arcade api
-- CAP(Configurations Page, #Configurations Page: DELETE /shader-presets/{preset_id}, #Configuration): Delete a shader preset through arcade api
-- CAP(Configurations Page, #Configurations Page: GET /controller-mappings, #Configuration, #Emulator): List the controller mappings of every emulator, each with its emulator and platform, through arcade api
-- CAP(Configurations Page, #Configurations Page: DELETE /controller-mappings/{mapping_id}, #Configuration): Delete a controller mapping through arcade api
-
-## Shader Preset Modal (from Configurations Page)
-
-Wireframe: [shader-preset-modal.excalidraw](../../../../.excalidraw/mobile/shader-preset-modal.excalidraw)
-
-### Configurations Page Route
-- CAP(Shader Preset Modal, #Configurations Page: GET /shaders/{shader_id}, #Configuration): Show the parameters of a shipped shader, each with its range, step and default, through arcade api
-- CAP(Shader Preset Modal, #Configurations Page: POST /shader-presets, #Configuration): Create a shader preset from a shipped shader, with a name and the parameter values the user changed, through arcade api
-- CAP(Shader Preset Modal, #Configurations Page: GET /shader-presets/{preset_id}, #Configuration): Show a shader preset with its parameter values through arcade api
-- CAP(Shader Preset Modal, #Configurations Page: PATCH /shader-presets/{preset_id}, #Configuration): Rename a shader preset or change its parameter values through arcade api
-
-## Hotkey Profile Modal (from Configurations Page)
-
-A profile binds a combination of controller buttons or keys to an action. Its bindings are in three groups: Gamer's own actions, the common emulator actions that are bound by name for every emulator, and the actions of one emulator or one tool. A session uses the bindings whose action its emulator or tools offer, and the rest do nothing in that session.
-
-Wireframe: [hotkey-profile-modal.excalidraw](../../../../.excalidraw/mobile/hotkey-profile-modal.excalidraw)
-
-### Configurations Page Route
-- CAP(Hotkey Profile Modal, #Configurations Page: GET /hotkey-profiles/{profile_id}, #Configuration): Show a hotkey profile with its bindings in three groups: Gamer actions, common emulator actions, and actions of one emulator or tool, through arcade api
-- CAP(Hotkey Profile Modal, #Configurations Page: GET /hotkey-profiles/{profile_id}, #Configuration, #Emulator): Show how many emulators support each bound common action through arcade api
-- CAP(Hotkey Profile Modal, #Configurations Page: PATCH /hotkey-profiles/{profile_id}, #Configuration): Rename a hotkey profile through arcade api
-- CAP(Hotkey Profile Modal, #Configurations Page: DELETE /hotkey-profiles/{profile_id}, #Configuration): Delete a hotkey profile through arcade api
-- CAP(Hotkey Profile Modal, #Configurations Page: DELETE /hotkey-profiles/{profile_id}/bindings/{binding_id}, #Configuration): Remove a binding from a hotkey profile through arcade api
-
-## Hotkey Binding Modal (from Hotkey Profile Modal)
-
-Wireframe: [hotkey-binding-modal.excalidraw](../../../../.excalidraw/mobile/hotkey-binding-modal.excalidraw)
-
-### Configurations Page Route
-- CAP(Hotkey Binding Modal, #Configurations Page: GET /hotkey-actions, #Emulator, #Tool): List the actions a binding can use: Gamer's, the common emulator actions, and the specific actions of each emulator and tool, through arcade api
-- CAP(Hotkey Binding Modal, #Configurations Page: GET /hotkey-actions, #Emulator): Show which emulators support a common emulator action through arcade api
-- CAP(Hotkey Binding Modal, #Configurations Page: POST /hotkey-profiles/{profile_id}/bindings, #Configuration): Bind a combination of controller buttons, or of a key with modifiers, to an action through arcade api
-- CAP(Hotkey Binding Modal, #Configurations Page: POST /hotkey-profiles/{profile_id}/bindings, #Configuration): Reject a combination that another binding of the profile uses, and name that binding, through arcade api
-- CAP(Hotkey Binding Modal, #Configurations Page: PATCH /hotkey-profiles/{profile_id}/bindings/{binding_id}, #Configuration): Change the combination or the action of a binding through arcade api
-
-## Controller Mapping Modal (from Configurations Page)
-
-Wireframe: [controller-mapping-modal.excalidraw](../../../../.excalidraw/mobile/controller-mapping-modal.excalidraw)
-
-### Configurations Page Route
-- CAP(Controller Mapping Modal, #Configurations Page: GET /controller-mappings/{mapping_id}, #Configuration): Show controller mapping details through arcade api
-- CAP(Controller Mapping Modal, #Configurations Page: GET /controller-mappings/emulators, #Emulator): List the emulators and their platforms a mapping can be made for through arcade api
-- CAP(Controller Mapping Modal, #Configurations Page: GET /controller-mappings/emulators/{emulator_id}/controls, #Configuration): List the controls of the chosen emulator and platform through arcade api
-- CAP(Controller Mapping Modal, #Configurations Page: POST /controller-mappings, #Configuration): Create a controller mapping for one emulator and platform through arcade api
-- CAP(Controller Mapping Modal, #Configurations Page: PATCH /controller-mappings/{mapping_id}, #Configuration): Modify controller mapping through arcade api
-
+### Login Page Route
+- CAP(Settings / Account Page, #Login Page: GET /auth/session, #User): Show the email of the signed-in account
+- CAP(Settings / Account Page, #Login Page: POST /auth/logout, #User): Sign out of Gamer in this browser, and show the Login Page
 
 # Endpoints
 
 Each route is one page or modal. Its first endpoint loads everything the page shows, and the others are the page's actions.
+
+## Login Page Route
+- [ ] GET /auth/session
+- [ ] GET /auth/login
+- [ ] GET /auth/callback
+- [ ] POST /auth/logout
+
+## Game Library Page Route
+- [ ] GET /library
+- [ ] DELETE /library/{game_id}
 
 ## Game Search Page Route
 - [ ] GET /search
@@ -422,9 +446,36 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] POST /save-slots/{slot_id}/versions/{version_id}/copy
 - [ ] DELETE /save-slots/{slot_id}
 
-## Game Library Page Route
-- [ ] GET /library
-- [ ] DELETE /library/{game_id}
+## Configurations Page Route
+- [ ] GET /hotkey-profiles
+- [ ] GET /hotkey-actions
+- [ ] POST /hotkey-profiles
+- [ ] GET /hotkey-profiles/{profile_id}
+- [ ] PATCH /hotkey-profiles/{profile_id}
+- [ ] DELETE /hotkey-profiles/{profile_id}
+- [ ] POST /hotkey-profiles/{profile_id}/bindings
+- [ ] PATCH /hotkey-profiles/{profile_id}/bindings/{binding_id}
+- [ ] DELETE /hotkey-profiles/{profile_id}/bindings/{binding_id}
+- [ ] PUT /hotkey-profiles/{profile_id}/default
+- [ ] GET /shaders
+- [ ] GET /shaders/{shader_id}
+- [ ] POST /shader-presets
+- [ ] GET /shader-presets/{preset_id}
+- [ ] PATCH /shader-presets/{preset_id}
+- [ ] DELETE /shader-presets/{preset_id}
+- [ ] GET /controller-mappings
+- [ ] POST /controller-mappings
+- [ ] GET /controller-mappings/emulators
+- [ ] GET /controller-mappings/emulators/{emulator_id}/controls
+- [ ] GET /controller-mappings/{mapping_id}
+- [ ] PATCH /controller-mappings/{mapping_id}
+- [ ] DELETE /controller-mappings/{mapping_id}
+
+## Play Page Route
+- [ ] GET /sessions
+- [ ] GET /arcades
+- [ ] POST /arcades/enrollment-codes
+- [ ] DELETE /arcades/{arcade_id}
 
 ## Session Builder Page Route
 - [ ] GET /session-builder
@@ -432,11 +483,13 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] GET /session-builder/choices
 - [ ] POST /session-builder/start
 
-## Play Page Route
-- [ ] GET /sessions
-- [ ] GET /arcades
-- [ ] POST /arcades/enrollment-codes
-- [ ] DELETE /arcades/{arcade_id}
+## Session Management Page Route
+- [ ] GET /sessions/{session_id}
+- [ ] PUT /sessions/{session_id}/configurations
+- [ ] POST /sessions/{session_id}/additions
+- [ ] POST /sessions/{session_id}/actions
+- [ ] PUT /sessions/{session_id}/executable
+- [ ] POST /sessions/{session_id}/end
 
 ## Emulator Pages Route
 - [ ] GET /emulators
@@ -477,39 +530,6 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] POST /tools/{tool_id}/options
 - [ ] PATCH /tools/{tool_id}/options/{option_id}
 - [ ] DELETE /tools/{tool_id}/options/{option_id}
-
-## Session Management Page Route
-- [ ] GET /sessions/{session_id}
-- [ ] PUT /sessions/{session_id}/configurations
-- [ ] POST /sessions/{session_id}/additions
-- [ ] POST /sessions/{session_id}/actions
-- [ ] PUT /sessions/{session_id}/executable
-- [ ] POST /sessions/{session_id}/end
-
-## Configurations Page Route
-- [ ] GET /hotkey-profiles
-- [ ] GET /hotkey-actions
-- [ ] POST /hotkey-profiles
-- [ ] GET /hotkey-profiles/{profile_id}
-- [ ] PATCH /hotkey-profiles/{profile_id}
-- [ ] DELETE /hotkey-profiles/{profile_id}
-- [ ] POST /hotkey-profiles/{profile_id}/bindings
-- [ ] PATCH /hotkey-profiles/{profile_id}/bindings/{binding_id}
-- [ ] DELETE /hotkey-profiles/{profile_id}/bindings/{binding_id}
-- [ ] PUT /hotkey-profiles/{profile_id}/default
-- [ ] GET /shaders
-- [ ] GET /shaders/{shader_id}
-- [ ] POST /shader-presets
-- [ ] GET /shader-presets/{preset_id}
-- [ ] PATCH /shader-presets/{preset_id}
-- [ ] DELETE /shader-presets/{preset_id}
-- [ ] GET /controller-mappings
-- [ ] POST /controller-mappings
-- [ ] GET /controller-mappings/emulators
-- [ ] GET /controller-mappings/emulators/{emulator_id}/controls
-- [ ] GET /controller-mappings/{mapping_id}
-- [ ] PATCH /controller-mappings/{mapping_id}
-- [ ] DELETE /controller-mappings/{mapping_id}
 
 ## Settings / Account Page Route
 - [ ] GET /settings
