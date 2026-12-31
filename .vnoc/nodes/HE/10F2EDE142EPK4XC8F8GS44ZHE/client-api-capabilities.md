@@ -319,20 +319,20 @@ Wireframe: [shader-preset-modal.excalidraw](../../../../.excalidraw/mobile/shade
 - CAP(Shader Preset Modal, #Configurations Page: GET /shader-presets/{preset_id}, #Configuration): Show a shader preset with its parameter values through arcade api
 - CAP(Shader Preset Modal, #Configurations Page: PATCH /shader-presets/{preset_id}, #Configuration): Rename a shader preset or change its parameter values through arcade api
 
-## Hotkey Profile Page (from Configurations Page)
+## Hotkey Profile Modal (from Configurations Page)
 
 A profile binds a combination of controller buttons or keys to an action. Its bindings are in three groups: Gamer's own actions, the common emulator actions that are bound by name for every emulator, and the actions of one emulator or one tool. A session uses the bindings whose action its emulator or tools offer, and the rest do nothing in that session.
 
-Wireframe: [hotkey-profile-page.excalidraw](../../../../.excalidraw/mobile/hotkey-profile-page.excalidraw)
+Wireframe: [hotkey-profile-modal.excalidraw](../../../../.excalidraw/mobile/hotkey-profile-modal.excalidraw)
 
 ### Configurations Page Route
-- CAP(Hotkey Profile Page, #Configurations Page: GET /hotkey-profiles/{profile_id}, #Configuration): Show a hotkey profile with its bindings in three groups: Gamer actions, common emulator actions, and actions of one emulator or tool, through arcade api
-- CAP(Hotkey Profile Page, #Configurations Page: GET /hotkey-profiles/{profile_id}, #Configuration, #Emulator): Show how many emulators support each bound common action through arcade api
-- CAP(Hotkey Profile Page, #Configurations Page: PATCH /hotkey-profiles/{profile_id}, #Configuration): Rename a hotkey profile through arcade api
-- CAP(Hotkey Profile Page, #Configurations Page: DELETE /hotkey-profiles/{profile_id}, #Configuration): Delete a hotkey profile through arcade api
-- CAP(Hotkey Profile Page, #Configurations Page: DELETE /hotkey-profiles/{profile_id}/bindings/{binding_id}, #Configuration): Remove a binding from a hotkey profile through arcade api
+- CAP(Hotkey Profile Modal, #Configurations Page: GET /hotkey-profiles/{profile_id}, #Configuration): Show a hotkey profile with its bindings in three groups: Gamer actions, common emulator actions, and actions of one emulator or tool, through arcade api
+- CAP(Hotkey Profile Modal, #Configurations Page: GET /hotkey-profiles/{profile_id}, #Configuration, #Emulator): Show how many emulators support each bound common action through arcade api
+- CAP(Hotkey Profile Modal, #Configurations Page: PATCH /hotkey-profiles/{profile_id}, #Configuration): Rename a hotkey profile through arcade api
+- CAP(Hotkey Profile Modal, #Configurations Page: DELETE /hotkey-profiles/{profile_id}, #Configuration): Delete a hotkey profile through arcade api
+- CAP(Hotkey Profile Modal, #Configurations Page: DELETE /hotkey-profiles/{profile_id}/bindings/{binding_id}, #Configuration): Remove a binding from a hotkey profile through arcade api
 
-## Hotkey Binding Modal (from Hotkey Profile Page)
+## Hotkey Binding Modal (from Hotkey Profile Modal)
 
 Wireframe: [hotkey-binding-modal.excalidraw](../../../../.excalidraw/mobile/hotkey-binding-modal.excalidraw)
 
