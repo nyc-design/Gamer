@@ -19,6 +19,7 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session): Check session status, including recovering or removing a stale or failed session
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session): Show save version result upon session end
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session): Show Punktfunk connection details
+- CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #Emulator, #Tool, #Configuration): Show what the session runs: its games with the launch game marked, their save slots, the emulator and its release, the tools with their option values, and the configurations
 - CAP(Client API, #Sessions: POST /sessions/{session_id}/stop, #Session, #Command): End session
 - CAP(Client API, #Sessions: PATCH /sessions/{session_id}/configurations, #Session, #Configuration, #Command): Allow configuration change during session
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #Command): Show status of configuration change during session

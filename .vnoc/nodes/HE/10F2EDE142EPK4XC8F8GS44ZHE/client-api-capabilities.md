@@ -237,10 +237,16 @@ Wireframe: [session-builder-page.excalidraw](../../../../.excalidraw/mobile/sess
 
 ## Session Management Page (from Play Page)
 
+The page of one session, with two tabs. The Overview tab has a status card and four summary boxes: the games, the saves, the emulator and tools, and the configurations. Each box has its own button to add to or change that part of the running session. The Actions tab lays the session's actions out as tiles, grouped by Gamer, the emulator and each tool.
+
 Wireframe: [session-management-page.excalidraw](../../../../.excalidraw/mobile/session-management-page.excalidraw)
 
 ### Session Management Page Route
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session): show session status through Arcade API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #LibraryItem): Show the games of the session, with the launch game marked, through Arcade API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #SaveSlot, #SaveVersion): Show the save slot of each game in the session and its latest version through Arcade API + Saves API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Emulator, #Tool): Show the emulator, its release and the tools of the session, with the option values of each tool, through Arcade API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Configuration): Show the emulator configuration, controller mapping, hotkey profile and shader of the session through Arcade API
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show status of configuration change through Arcade API
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show status of additions to session through Arcade API
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Emulator, #Tool): List the actions the session's emulator and tools offer, with the parameters of each, through Arcade API
@@ -252,7 +258,7 @@ Wireframe: [session-management-page.excalidraw](../../../../.excalidraw/mobile/s
 - CAP(Session Management Page, #Session Management Page: PUT /sessions/{session_id}/configurations, #Session, #Configuration): Change controls, hotkeys, or shaders during session through Arcade API
 - CAP(Session Management Page, #Session Management Page: POST /sessions/{session_id}/additions, #Session): Add game, save slot, or tool during session through Arcade API
 - CAP(Session Management Page, #Session Management Page: POST /sessions/{session_id}/actions, #Session, #Command): Initiate action through Arcade API
-- CAP(Session Management Page, #Session Management Page: PUT /sessions/{session_id}/executable, #Session): Choose the executable of a PC game when installation finds several through Arcade API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}/choices, #LibraryItem, #SaveSlot, #Tool, #Configuration): List the games, save slots, tools and configurations that can be added to or changed in the running session through games api + saves api + arcade api
 - CAP(Session Management Page, #Session Management Page: POST /sessions/{session_id}/end, #Session): end session through Arcade API
 
 ## Workshop Page
@@ -487,10 +493,10 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 
 ## Session Management Page Route
 - [ ] GET /sessions/{session_id}
+- [ ] GET /sessions/{session_id}/choices
 - [ ] PUT /sessions/{session_id}/configurations
 - [ ] POST /sessions/{session_id}/additions
 - [ ] POST /sessions/{session_id}/actions
-- [ ] PUT /sessions/{session_id}/executable
 - [ ] POST /sessions/{session_id}/end
 
 ## Emulator Pages Route
