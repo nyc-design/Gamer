@@ -144,12 +144,10 @@ Wireframe: [emulator-details-page.excalidraw](../../../../.excalidraw/mobile/emu
 - CAP(Emulator Details Page, #Emulator Pages: PUT /emulators/{emulator_id}/platforms/{platform}/default, #Emulator): Make the emulator the default for a platform through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #FirmwareFile): List required and added firmware files through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Configuration): List emulator configurations through arcade api
-- CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Configuration): List controller mappings through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/{emulator_id}/releases/{release_id}, #Emulator): Delete emulator release through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: POST /emulators/{emulator_id}/firmware, #FirmwareFile): Add firmware file through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/{emulator_id}/firmware/{firmware_id}, #FirmwareFile): Delete firmware file through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/{emulator_id}/configurations/{configuration_id}, #Configuration): delete emulator configuration through arcade api
-- CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/{emulator_id}/controller-mappings/{mapping_id}, #Configuration): delete controller mapping through arcade api
 
 ## Emulator Release Modal (from Emulator Details Page)
 
@@ -171,16 +169,6 @@ Wireframe: [emulator-configuration-modal.excalidraw](../../../../.excalidraw/mob
 - CAP(Emulator Configuration Modal, #Emulator Pages: GET /emulators/{emulator_id}/configuration-settings, #Emulator): List the fixed set of settings the emulator's definition offers, with the allowed values and default of each, through arcade api
 - CAP(Emulator Configuration Modal, #Emulator Pages: POST /emulators/{emulator_id}/configurations, #Configuration): Create emulator configuration through arcade api
 - CAP(Emulator Configuration Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/configurations/{configuration_id}, #Configuration): Modify emulator configuration through arcade api
-
-## Controller Mapping Modal (from Emulator Details Page)
-
-Wireframe: [controller-mapping-modal.excalidraw](../../../../.excalidraw/mobile/controller-mapping-modal.excalidraw)
-
-### Emulator Pages Route
-- CAP(Controller Mapping Modal, #Emulator Pages: GET /emulators/{emulator_id}/controller-mappings/{mapping_id}, #Configuration): Show controller mapping details through arcade api
-- CAP(Controller Mapping Modal, #Emulator Pages: GET /emulators/{emulator_id}/controls, #Configuration): List available controls for controller mappings through arcade api
-- CAP(Controller Mapping Modal, #Emulator Pages: POST /emulators/{emulator_id}/controller-mappings, #Configuration): Create controller mapping through arcade api
-- CAP(Controller Mapping Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/controller-mappings/{mapping_id}, #Configuration): Modify controller mapping through arcade api
 
 ## Tools Page
 
@@ -303,61 +291,68 @@ Wireframe: [settings-account-page.excalidraw](../../../../.excalidraw/mobile/set
 ### Not mapped yet
 - CAP(Settings / Account Page, #unmapped): User account creation and login
 
-## Shaders Page
+## Configurations Page
 
-Gamer ships a list of shaders that were tested on the arcade image. A shader preset is one of those shaders with the user's own parameter values, such as scanline strength. A session uses a shipped shader as it is, a shader preset, or no shader. The page is one of the two pages of the Configurations tab, next to the Hotkeys Page.
+The page holds the configurations the user reuses across sessions, in three tabs: Hotkeys, Shaders and Controller mappings. Emulator configurations stay on the Emulator Details Page, because their settings belong to one emulator.
 
-Wireframe: [shaders-page.excalidraw](../../../../.excalidraw/mobile/shaders-page.excalidraw)
+Gamer ships a list of shaders that were tested on the arcade image. A shader preset is one of those shaders with the user's own parameter values, such as scanline strength. A session uses a shipped shader as it is, a shader preset, or no shader.
 
-### Shaders Page Route
-- CAP(Shaders Page, #Shaders Page: GET /shaders, #Configuration): List the shaders Gamer ships, each with a short description, through arcade api
-- CAP(Shaders Page, #Shaders Page: GET /shaders, #Configuration): List the user's shader presets, each with the shader it is based on, through arcade api
-- CAP(Shaders Page, #Shaders Page: DELETE /shader-presets/{preset_id}, #Configuration): Delete a shader preset through arcade api
+Wireframe: [configurations-page.excalidraw](../../../../.excalidraw/mobile/configurations-page.excalidraw)
 
-## Shader Preset Modal (from Shaders Page)
+### Configurations Page Route
+- CAP(Configurations Page, #Configurations Page: GET /hotkey-profiles, #Configuration): List hotkey profiles, each with its device, its number of bindings and whether it is the default, through arcade api
+- CAP(Configurations Page, #Configurations Page: POST /hotkey-profiles, #Configuration): Create a hotkey profile for a controller or a keyboard, which starts with Gamer's default bindings, through arcade api
+- CAP(Configurations Page, #Configurations Page: PUT /hotkey-profiles/{profile_id}/default, #UserSettings): Make a hotkey profile the default for new sessions
+- CAP(Configurations Page, #Configurations Page: GET /shaders, #Configuration): List the shaders Gamer ships, each with a short description, through arcade api
+- CAP(Configurations Page, #Configurations Page: GET /shaders, #Configuration): List the user's shader presets, each with the shader it is based on, through arcade api
+- CAP(Configurations Page, #Configurations Page: DELETE /shader-presets/{preset_id}, #Configuration): Delete a shader preset through arcade api
+- CAP(Configurations Page, #Configurations Page: GET /controller-mappings, #Configuration, #Emulator): List the controller mappings of every emulator, each with its emulator and platform, through arcade api
+- CAP(Configurations Page, #Configurations Page: DELETE /controller-mappings/{mapping_id}, #Configuration): Delete a controller mapping through arcade api
+
+## Shader Preset Modal (from Configurations Page)
 
 Wireframe: [shader-preset-modal.excalidraw](../../../../.excalidraw/mobile/shader-preset-modal.excalidraw)
 
-### Shaders Page Route
-- CAP(Shader Preset Modal, #Shaders Page: GET /shaders/{shader_id}, #Configuration): Show the parameters of a shipped shader, each with its range, step and default, through arcade api
-- CAP(Shader Preset Modal, #Shaders Page: POST /shader-presets, #Configuration): Create a shader preset from a shipped shader, with a name and the parameter values the user changed, through arcade api
-- CAP(Shader Preset Modal, #Shaders Page: GET /shader-presets/{preset_id}, #Configuration): Show a shader preset with its parameter values through arcade api
-- CAP(Shader Preset Modal, #Shaders Page: PATCH /shader-presets/{preset_id}, #Configuration): Rename a shader preset or change its parameter values through arcade api
+### Configurations Page Route
+- CAP(Shader Preset Modal, #Configurations Page: GET /shaders/{shader_id}, #Configuration): Show the parameters of a shipped shader, each with its range, step and default, through arcade api
+- CAP(Shader Preset Modal, #Configurations Page: POST /shader-presets, #Configuration): Create a shader preset from a shipped shader, with a name and the parameter values the user changed, through arcade api
+- CAP(Shader Preset Modal, #Configurations Page: GET /shader-presets/{preset_id}, #Configuration): Show a shader preset with its parameter values through arcade api
+- CAP(Shader Preset Modal, #Configurations Page: PATCH /shader-presets/{preset_id}, #Configuration): Rename a shader preset or change its parameter values through arcade api
 
-## Hotkeys Page
-
-The Configurations tab holds the configurations that do not belong to one emulator. It has two pages, the Hotkeys Page and the Shaders Page, and a switch at the top of each to go to the other.
-
-Wireframe: [hotkeys-page.excalidraw](../../../../.excalidraw/mobile/hotkeys-page.excalidraw)
-
-### Hotkeys Page Route
-- CAP(Hotkeys Page, #Hotkeys Page: GET /hotkey-profiles, #Configuration): List hotkey profiles, each with its device, its number of bindings and whether it is the default, through arcade api
-- CAP(Hotkeys Page, #Hotkeys Page: POST /hotkey-profiles, #Configuration): Create a hotkey profile for a controller or a keyboard, which starts with Gamer's default bindings, through arcade api
-- CAP(Hotkeys Page, #Hotkeys Page: PUT /hotkey-profiles/{profile_id}/default, #UserSettings): Make a hotkey profile the default for new sessions
-
-## Hotkey Profile Page (from Hotkeys Page)
+## Hotkey Profile Page (from Configurations Page)
 
 A profile binds a combination of controller buttons or keys to an action. Its bindings are in three groups: Gamer's own actions, the common emulator actions that are bound by name for every emulator, and the actions of one emulator or one tool. A session uses the bindings whose action its emulator or tools offer, and the rest do nothing in that session.
 
 Wireframe: [hotkey-profile-page.excalidraw](../../../../.excalidraw/mobile/hotkey-profile-page.excalidraw)
 
-### Hotkeys Page Route
-- CAP(Hotkey Profile Page, #Hotkeys Page: GET /hotkey-profiles/{profile_id}, #Configuration): Show a hotkey profile with its bindings in three groups: Gamer actions, common emulator actions, and actions of one emulator or tool, through arcade api
-- CAP(Hotkey Profile Page, #Hotkeys Page: GET /hotkey-profiles/{profile_id}, #Configuration, #Emulator): Show how many emulators support each bound common action through arcade api
-- CAP(Hotkey Profile Page, #Hotkeys Page: PATCH /hotkey-profiles/{profile_id}, #Configuration): Rename a hotkey profile through arcade api
-- CAP(Hotkey Profile Page, #Hotkeys Page: DELETE /hotkey-profiles/{profile_id}, #Configuration): Delete a hotkey profile through arcade api
-- CAP(Hotkey Profile Page, #Hotkeys Page: DELETE /hotkey-profiles/{profile_id}/bindings/{binding_id}, #Configuration): Remove a binding from a hotkey profile through arcade api
+### Configurations Page Route
+- CAP(Hotkey Profile Page, #Configurations Page: GET /hotkey-profiles/{profile_id}, #Configuration): Show a hotkey profile with its bindings in three groups: Gamer actions, common emulator actions, and actions of one emulator or tool, through arcade api
+- CAP(Hotkey Profile Page, #Configurations Page: GET /hotkey-profiles/{profile_id}, #Configuration, #Emulator): Show how many emulators support each bound common action through arcade api
+- CAP(Hotkey Profile Page, #Configurations Page: PATCH /hotkey-profiles/{profile_id}, #Configuration): Rename a hotkey profile through arcade api
+- CAP(Hotkey Profile Page, #Configurations Page: DELETE /hotkey-profiles/{profile_id}, #Configuration): Delete a hotkey profile through arcade api
+- CAP(Hotkey Profile Page, #Configurations Page: DELETE /hotkey-profiles/{profile_id}/bindings/{binding_id}, #Configuration): Remove a binding from a hotkey profile through arcade api
 
 ## Hotkey Binding Modal (from Hotkey Profile Page)
 
 Wireframe: [hotkey-binding-modal.excalidraw](../../../../.excalidraw/mobile/hotkey-binding-modal.excalidraw)
 
-### Hotkeys Page Route
-- CAP(Hotkey Binding Modal, #Hotkeys Page: GET /hotkey-actions, #Emulator, #Tool): List the actions a binding can use: Gamer's, the common emulator actions, and the specific actions of each emulator and tool, through arcade api
-- CAP(Hotkey Binding Modal, #Hotkeys Page: GET /hotkey-actions, #Emulator): Show which emulators support a common emulator action through arcade api
-- CAP(Hotkey Binding Modal, #Hotkeys Page: POST /hotkey-profiles/{profile_id}/bindings, #Configuration): Bind a combination of controller buttons, or of a key with modifiers, to an action through arcade api
-- CAP(Hotkey Binding Modal, #Hotkeys Page: POST /hotkey-profiles/{profile_id}/bindings, #Configuration): Reject a combination that another binding of the profile uses, and name that binding, through arcade api
-- CAP(Hotkey Binding Modal, #Hotkeys Page: PATCH /hotkey-profiles/{profile_id}/bindings/{binding_id}, #Configuration): Change the combination or the action of a binding through arcade api
+### Configurations Page Route
+- CAP(Hotkey Binding Modal, #Configurations Page: GET /hotkey-actions, #Emulator, #Tool): List the actions a binding can use: Gamer's, the common emulator actions, and the specific actions of each emulator and tool, through arcade api
+- CAP(Hotkey Binding Modal, #Configurations Page: GET /hotkey-actions, #Emulator): Show which emulators support a common emulator action through arcade api
+- CAP(Hotkey Binding Modal, #Configurations Page: POST /hotkey-profiles/{profile_id}/bindings, #Configuration): Bind a combination of controller buttons, or of a key with modifiers, to an action through arcade api
+- CAP(Hotkey Binding Modal, #Configurations Page: POST /hotkey-profiles/{profile_id}/bindings, #Configuration): Reject a combination that another binding of the profile uses, and name that binding, through arcade api
+- CAP(Hotkey Binding Modal, #Configurations Page: PATCH /hotkey-profiles/{profile_id}/bindings/{binding_id}, #Configuration): Change the combination or the action of a binding through arcade api
+
+## Controller Mapping Modal (from Configurations Page)
+
+Wireframe: [controller-mapping-modal.excalidraw](../../../../.excalidraw/mobile/controller-mapping-modal.excalidraw)
+
+### Configurations Page Route
+- CAP(Controller Mapping Modal, #Configurations Page: GET /controller-mappings/{mapping_id}, #Configuration): Show controller mapping details through arcade api
+- CAP(Controller Mapping Modal, #Configurations Page: GET /controller-mappings/emulators, #Emulator): List the emulators and their platforms a mapping can be made for through arcade api
+- CAP(Controller Mapping Modal, #Configurations Page: GET /controller-mappings/emulators/{emulator_id}/controls, #Configuration): List the controls of the chosen emulator and platform through arcade api
+- CAP(Controller Mapping Modal, #Configurations Page: POST /controller-mappings, #Configuration): Create a controller mapping for one emulator and platform through arcade api
+- CAP(Controller Mapping Modal, #Configurations Page: PATCH /controller-mappings/{mapping_id}, #Configuration): Modify controller mapping through arcade api
 
 
 # Endpoints
@@ -447,11 +442,6 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] GET /emulators/{emulator_id}/configurations/{configuration_id}
 - [ ] PATCH /emulators/{emulator_id}/configurations/{configuration_id}
 - [ ] DELETE /emulators/{emulator_id}/configurations/{configuration_id}
-- [ ] GET /emulators/{emulator_id}/controls
-- [ ] POST /emulators/{emulator_id}/controller-mappings
-- [ ] GET /emulators/{emulator_id}/controller-mappings/{mapping_id}
-- [ ] PATCH /emulators/{emulator_id}/controller-mappings/{mapping_id}
-- [ ] DELETE /emulators/{emulator_id}/controller-mappings/{mapping_id}
 
 ## Tools Pages Route
 - [ ] GET /tools
@@ -481,7 +471,7 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] PUT /sessions/{session_id}/executable
 - [ ] POST /sessions/{session_id}/end
 
-## Hotkeys Page Route
+## Configurations Page Route
 - [ ] GET /hotkey-profiles
 - [ ] GET /hotkey-actions
 - [ ] POST /hotkey-profiles
@@ -492,14 +482,19 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] PATCH /hotkey-profiles/{profile_id}/bindings/{binding_id}
 - [ ] DELETE /hotkey-profiles/{profile_id}/bindings/{binding_id}
 - [ ] PUT /hotkey-profiles/{profile_id}/default
-
-## Shaders Page Route
 - [ ] GET /shaders
 - [ ] GET /shaders/{shader_id}
 - [ ] POST /shader-presets
 - [ ] GET /shader-presets/{preset_id}
 - [ ] PATCH /shader-presets/{preset_id}
 - [ ] DELETE /shader-presets/{preset_id}
+- [ ] GET /controller-mappings
+- [ ] POST /controller-mappings
+- [ ] GET /controller-mappings/emulators
+- [ ] GET /controller-mappings/emulators/{emulator_id}/controls
+- [ ] GET /controller-mappings/{mapping_id}
+- [ ] PATCH /controller-mappings/{mapping_id}
+- [ ] DELETE /controller-mappings/{mapping_id}
 
 ## Settings / Account Page Route
 - [ ] GET /settings
