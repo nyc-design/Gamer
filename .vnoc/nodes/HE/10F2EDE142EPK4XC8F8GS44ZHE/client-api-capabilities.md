@@ -294,21 +294,18 @@ Wireframe: [settings-account-page.excalidraw](../../../../.excalidraw/mobile/set
 ### Settings / Account Page Route
 - CAP(Settings / Account Page, #Settings / Account Page: GET /settings, #UserSettings): List settings for user
 - CAP(Settings / Account Page, #Settings / Account Page: GET /settings, #Connection): Show list of connected / not connected providers through Credentials API
-- CAP(Settings / Account Page, #Settings / Account Page: GET /settings, #Configuration): List hotkey profiles through arcade api
 - CAP(Settings / Account Page, #Settings / Account Page: PATCH /settings, #UserSettings): Set settings (including defaults for providers)
 - CAP(Settings / Account Page, #Settings / Account Page: POST /settings/providers/{provider_id}/login, #Connection): Login to providers through Credentials API
 - CAP(Settings / Account Page, #Settings / Account Page: GET /settings/providers/{provider_id}/login, #Connection): Show login status while a provider waits for approval through Credentials API
 - CAP(Settings / Account Page, #Settings / Account Page: POST /settings/providers/{provider_id}/login/complete, #Connection): Finish a login after the provider sends the user back to the web app through Credentials API
 - CAP(Settings / Account Page, #Settings / Account Page: POST /settings/providers/{provider_id}/logout, #Connection): Logout from providers through Credentials API
-- CAP(Settings / Account Page, #Settings / Account Page: POST /settings/hotkey-profiles, #Configuration): Create a hotkey profile for a controller or a keyboard, which starts with Gamer's default bindings, through arcade api
-- CAP(Settings / Account Page, #Settings / Account Page: PATCH /settings, #UserSettings): Set the default hotkey profile
 
 ### Not mapped yet
 - CAP(Settings / Account Page, #unmapped): User account creation and login
 
 ## Shaders Page
 
-Gamer ships a list of shaders that were tested on the arcade image. A shader preset is one of those shaders with the user's own parameter values, such as scanline strength. A session uses a shipped shader as it is, a shader preset, or no shader. The page is opened from the menu.
+Gamer ships a list of shaders that were tested on the arcade image. A shader preset is one of those shaders with the user's own parameter values, such as scanline strength. A session uses a shipped shader as it is, a shader preset, or no shader. The page is one of the two pages of the Configurations tab, next to the Hotkeys Page.
 
 Wireframe: [shaders-page.excalidraw](../../../../.excalidraw/mobile/shaders-page.excalidraw)
 
@@ -327,29 +324,40 @@ Wireframe: [shader-preset-modal.excalidraw](../../../../.excalidraw/mobile/shade
 - CAP(Shader Preset Modal, #Shaders Page: GET /shader-presets/{preset_id}, #Configuration): Show a shader preset with its parameter values through arcade api
 - CAP(Shader Preset Modal, #Shaders Page: PATCH /shader-presets/{preset_id}, #Configuration): Rename a shader preset or change its parameter values through arcade api
 
-## Hotkey Profile Page (from Settings / Account Page)
+## Hotkeys Page
+
+The Configurations tab holds the configurations that do not belong to one emulator. It has two pages, the Hotkeys Page and the Shaders Page, and a switch at the top of each to go to the other.
+
+Wireframe: [hotkeys-page.excalidraw](../../../../.excalidraw/mobile/hotkeys-page.excalidraw)
+
+### Hotkeys Page Route
+- CAP(Hotkeys Page, #Hotkeys Page: GET /hotkey-profiles, #Configuration): List hotkey profiles, each with its device, its number of bindings and whether it is the default, through arcade api
+- CAP(Hotkeys Page, #Hotkeys Page: POST /hotkey-profiles, #Configuration): Create a hotkey profile for a controller or a keyboard, which starts with Gamer's default bindings, through arcade api
+- CAP(Hotkeys Page, #Hotkeys Page: PUT /hotkey-profiles/{profile_id}/default, #UserSettings): Make a hotkey profile the default for new sessions
+
+## Hotkey Profile Page (from Hotkeys Page)
 
 A profile binds a combination of controller buttons or keys to an action. Its bindings are in three groups: Gamer's own actions, the common emulator actions that are bound by name for every emulator, and the actions of one emulator or one tool. A session uses the bindings whose action its emulator or tools offer, and the rest do nothing in that session.
 
 Wireframe: [hotkey-profile-page.excalidraw](../../../../.excalidraw/mobile/hotkey-profile-page.excalidraw)
 
-### Settings / Account Page Route
-- CAP(Hotkey Profile Page, #Settings / Account Page: GET /settings/hotkey-profiles/{profile_id}, #Configuration): Show a hotkey profile with its bindings in three groups: Gamer actions, common emulator actions, and actions of one emulator or tool, through arcade api
-- CAP(Hotkey Profile Page, #Settings / Account Page: GET /settings/hotkey-profiles/{profile_id}, #Configuration, #Emulator): Show how many emulators support each bound common action through arcade api
-- CAP(Hotkey Profile Page, #Settings / Account Page: PATCH /settings/hotkey-profiles/{profile_id}, #Configuration): Rename a hotkey profile through arcade api
-- CAP(Hotkey Profile Page, #Settings / Account Page: DELETE /settings/hotkey-profiles/{profile_id}, #Configuration): Delete a hotkey profile through arcade api
-- CAP(Hotkey Profile Page, #Settings / Account Page: DELETE /settings/hotkey-profiles/{profile_id}/bindings/{binding_id}, #Configuration): Remove a binding from a hotkey profile through arcade api
+### Hotkeys Page Route
+- CAP(Hotkey Profile Page, #Hotkeys Page: GET /hotkey-profiles/{profile_id}, #Configuration): Show a hotkey profile with its bindings in three groups: Gamer actions, common emulator actions, and actions of one emulator or tool, through arcade api
+- CAP(Hotkey Profile Page, #Hotkeys Page: GET /hotkey-profiles/{profile_id}, #Configuration, #Emulator): Show how many emulators support each bound common action through arcade api
+- CAP(Hotkey Profile Page, #Hotkeys Page: PATCH /hotkey-profiles/{profile_id}, #Configuration): Rename a hotkey profile through arcade api
+- CAP(Hotkey Profile Page, #Hotkeys Page: DELETE /hotkey-profiles/{profile_id}, #Configuration): Delete a hotkey profile through arcade api
+- CAP(Hotkey Profile Page, #Hotkeys Page: DELETE /hotkey-profiles/{profile_id}/bindings/{binding_id}, #Configuration): Remove a binding from a hotkey profile through arcade api
 
 ## Hotkey Binding Modal (from Hotkey Profile Page)
 
 Wireframe: [hotkey-binding-modal.excalidraw](../../../../.excalidraw/mobile/hotkey-binding-modal.excalidraw)
 
-### Settings / Account Page Route
-- CAP(Hotkey Binding Modal, #Settings / Account Page: GET /settings/hotkey-actions, #Emulator, #Tool): List the actions a binding can use: Gamer's, the common emulator actions, and the specific actions of each emulator and tool, through arcade api
-- CAP(Hotkey Binding Modal, #Settings / Account Page: GET /settings/hotkey-actions, #Emulator): Show which emulators support a common emulator action through arcade api
-- CAP(Hotkey Binding Modal, #Settings / Account Page: POST /settings/hotkey-profiles/{profile_id}/bindings, #Configuration): Bind a combination of controller buttons, or of a key with modifiers, to an action through arcade api
-- CAP(Hotkey Binding Modal, #Settings / Account Page: POST /settings/hotkey-profiles/{profile_id}/bindings, #Configuration): Reject a combination that another binding of the profile uses, and name that binding, through arcade api
-- CAP(Hotkey Binding Modal, #Settings / Account Page: PATCH /settings/hotkey-profiles/{profile_id}/bindings/{binding_id}, #Configuration): Change the combination or the action of a binding through arcade api
+### Hotkeys Page Route
+- CAP(Hotkey Binding Modal, #Hotkeys Page: GET /hotkey-actions, #Emulator, #Tool): List the actions a binding can use: Gamer's, the common emulator actions, and the specific actions of each emulator and tool, through arcade api
+- CAP(Hotkey Binding Modal, #Hotkeys Page: GET /hotkey-actions, #Emulator): Show which emulators support a common emulator action through arcade api
+- CAP(Hotkey Binding Modal, #Hotkeys Page: POST /hotkey-profiles/{profile_id}/bindings, #Configuration): Bind a combination of controller buttons, or of a key with modifiers, to an action through arcade api
+- CAP(Hotkey Binding Modal, #Hotkeys Page: POST /hotkey-profiles/{profile_id}/bindings, #Configuration): Reject a combination that another binding of the profile uses, and name that binding, through arcade api
+- CAP(Hotkey Binding Modal, #Hotkeys Page: PATCH /hotkey-profiles/{profile_id}/bindings/{binding_id}, #Configuration): Change the combination or the action of a binding through arcade api
 
 
 # Endpoints
@@ -473,6 +481,18 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] PUT /sessions/{session_id}/executable
 - [ ] POST /sessions/{session_id}/end
 
+## Hotkeys Page Route
+- [ ] GET /hotkey-profiles
+- [ ] GET /hotkey-actions
+- [ ] POST /hotkey-profiles
+- [ ] GET /hotkey-profiles/{profile_id}
+- [ ] PATCH /hotkey-profiles/{profile_id}
+- [ ] DELETE /hotkey-profiles/{profile_id}
+- [ ] POST /hotkey-profiles/{profile_id}/bindings
+- [ ] PATCH /hotkey-profiles/{profile_id}/bindings/{binding_id}
+- [ ] DELETE /hotkey-profiles/{profile_id}/bindings/{binding_id}
+- [ ] PUT /hotkey-profiles/{profile_id}/default
+
 ## Shaders Page Route
 - [ ] GET /shaders
 - [ ] GET /shaders/{shader_id}
@@ -488,11 +508,3 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] GET /settings/providers/{provider_id}/login
 - [ ] POST /settings/providers/{provider_id}/login/complete
 - [ ] POST /settings/providers/{provider_id}/logout
-- [ ] GET /settings/hotkey-actions
-- [ ] POST /settings/hotkey-profiles
-- [ ] GET /settings/hotkey-profiles/{profile_id}
-- [ ] PATCH /settings/hotkey-profiles/{profile_id}
-- [ ] DELETE /settings/hotkey-profiles/{profile_id}
-- [ ] POST /settings/hotkey-profiles/{profile_id}/bindings
-- [ ] PATCH /settings/hotkey-profiles/{profile_id}/bindings/{binding_id}
-- [ ] DELETE /settings/hotkey-profiles/{profile_id}/bindings/{binding_id}
