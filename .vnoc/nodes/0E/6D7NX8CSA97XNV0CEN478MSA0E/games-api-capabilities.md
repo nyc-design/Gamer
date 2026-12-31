@@ -39,15 +39,15 @@ hint: services/backend/games_api
 - CAP(Client API, #Library: POST /library/{item_id}/releases, #GameRelease, #GameFile): Add another release of a game from a source entry, an upload, a torrent or a link
 - CAP(Client API, #Library: POST /library/{item_id}/releases, #GameRelease, #GameFile): Add an update to a release, which creates a new release and keeps the release it was added to
 - CAP(Client API, #Library: POST /library/{item_id}/releases, #GameRelease, #GameFile): Replace a release of a game, keeping the old release until the new one is ready
-- CAP(Client API, #Library: PATCH /library/{item_id}/releases/{release_id}, #GameRelease): Correct the identification of a release
-- CAP(Client API, #Library: PATCH /library/{item_id}/releases/{release_id}, #GameRelease, #GameFile): Move the storage location of a release
-- CAP(Client API, #Library: PATCH /library/{item_id}/releases/{release_id}, #GameRelease): Dismiss identification warnings of a release
-- CAP(Client API, #Library: DELETE /library/{item_id}/releases/{release_id}, #GameRelease, #GameFile): Delete a release, and its files when no other release or DLC uses them
+- CAP(Client API, #Library: PATCH /library/releases/{release_id}, #GameRelease): Correct the identification of a release
+- CAP(Client API, #Library: PATCH /library/releases/{release_id}, #GameRelease, #GameFile): Move the storage location of a release
+- CAP(Client API, #Library: PATCH /library/releases/{release_id}, #GameRelease): Dismiss identification warnings of a release
+- CAP(Client API, #Library: DELETE /library/releases/{release_id}, #GameRelease, #GameFile): Delete a release, and its files when no other release or DLC uses them
 - CAP(Client API, #Library: POST /library/{item_id}/dlc, #GameDlc, #GameFile): DLC addition
-- CAP(Client API, #Library: PATCH /library/{item_id}/dlc/{dlc_id}, #GameDlc): Correct the identification of a DLC
-- CAP(Client API, #Library: PATCH /library/{item_id}/dlc/{dlc_id}, #GameDlc, #GameFile): Move the storage location of a DLC
-- CAP(Client API, #Library: PATCH /library/{item_id}/dlc/{dlc_id}, #GameDlc): Dismiss identification warnings of a DLC
-- CAP(Client API, #Library: DELETE /library/{item_id}/dlc/{dlc_id}, #GameDlc, #GameFile): Delete a DLC of a game
+- CAP(Client API, #Library: PATCH /library/dlc/{dlc_id}, #GameDlc): Correct the identification of a DLC
+- CAP(Client API, #Library: PATCH /library/dlc/{dlc_id}, #GameDlc, #GameFile): Move the storage location of a DLC
+- CAP(Client API, #Library: PATCH /library/dlc/{dlc_id}, #GameDlc): Dismiss identification warnings of a DLC
+- CAP(Client API, #Library: DELETE /library/dlc/{dlc_id}, #GameDlc, #GameFile): Delete a DLC of a game
 
 ### Assets Route
 - CAP(Client API, #Assets: GET /assets, #Asset): Get Platform assets
@@ -63,7 +63,7 @@ hint: services/backend/games_api
 - CAP(Arcade API, #Library: GET /library/{item_id}, #GameRelease): Get release type and store IDs of a PC game
 - CAP(Arcade API, #Library: GET /library/{item_id}, #GameRelease): Check release availability for a game added during a session
 - CAP(Arcade API, #Library: GET /library/{item_id}/files, #LibraryItem, #GameRelease, #GameDlc, #GameFile): List the files a session launches with their sizes, relative paths and roles for the session WebDAV, which are the files of the preferred or most recently added release, the compatible DLC and a generated playlist for a multi-disc game
-- CAP(Arcade API, #Library: GET /library/{item_id}/files/{file_id}/resolve, #GameFile): resolve game file urls
+- CAP(Arcade API, #Library: GET /library/files/{file_id}/resolve, #GameFile): resolve game file urls
 
 ## Future capabilities
 
@@ -96,13 +96,13 @@ These are not planned for the first version and have no endpoint. The label `#fu
 - [ ] PATCH /library/{item_id}
 - [ ] DELETE /library/{item_id}
 - [ ] POST /library/{item_id}/releases
-- [ ] PATCH /library/{item_id}/releases/{release_id}
-- [ ] DELETE /library/{item_id}/releases/{release_id}
+- [ ] PATCH /library/releases/{release_id}
+- [ ] DELETE /library/releases/{release_id}
 - [ ] POST /library/{item_id}/dlc
-- [ ] PATCH /library/{item_id}/dlc/{dlc_id}
-- [ ] DELETE /library/{item_id}/dlc/{dlc_id}
+- [ ] PATCH /library/dlc/{dlc_id}
+- [ ] DELETE /library/dlc/{dlc_id}
 - [ ] GET /library/{item_id}/files
-- [ ] GET /library/{item_id}/files/{file_id}/resolve
+- [ ] GET /library/files/{file_id}/resolve
 
 ## Assets Route
 - [ ] GET /assets

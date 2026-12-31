@@ -37,8 +37,8 @@ hint: services/backend/saves_api
 ### Saves Route
 - CAP(Arcade API, #Saves: POST /slots/{slot_id}/checkout, #SaveSlot, #SaveLease, #SaveVersion): Check out save slot (save files, lease and base version)
 - CAP(Arcade API, #Saves: POST /slots/{slot_id}/versions, #SaveSlot, #SaveVersion, #SaveLease): Update save slot with the session's save files (new version or branch, lease released, safe to retry)
-- CAP(Arcade API, #Saves: DELETE /slots/{slot_id}/checkout/{lease_id}, #SaveLease): Release a checked out save slot that was not used
-- CAP(Arcade API, #Saves: GET /slots/{slot_id}/checkout/{lease_id}, #SaveLease): Check whether an earlier save slot update was recorded
+- CAP(Arcade API, #Saves: DELETE /checkouts/{lease_id}, #SaveLease): Release a checked out save slot that was not used
+- CAP(Arcade API, #Saves: GET /checkouts/{lease_id}, #SaveLease): Check whether an earlier save slot update was recorded
 
 ### Captures Route
 - CAP(Arcade API, #Captures: POST /captures, #Capture): Add a capture for the session's save slot
@@ -53,8 +53,8 @@ hint: services/backend/saves_api
 - [ ] PATCH /slots/{slot_id}
 - [ ] DELETE /slots/{slot_id}
 - [ ] POST /slots/{slot_id}/checkout
-- [ ] GET /slots/{slot_id}/checkout/{lease_id}
-- [ ] DELETE /slots/{slot_id}/checkout/{lease_id}
+- [ ] GET /checkouts/{lease_id}
+- [ ] DELETE /checkouts/{lease_id}
 - [ ] POST /slots/{slot_id}/versions
 - [ ] GET /versions
 - [ ] GET /versions/{version_id}

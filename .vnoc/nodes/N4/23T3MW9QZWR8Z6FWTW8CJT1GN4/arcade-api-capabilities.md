@@ -36,22 +36,22 @@ hint: services/backend/arcade_api
 
 ### Emulators Route
 - CAP(Client API, #Emulators: POST /emulators/{emulator_id}/releases, #Emulator): Add emulator release, which takes its launch command and action triggers from the shipped definition
-- CAP(Client API, #Emulators: DELETE /emulators/{emulator_id}/releases/{release_id}, #Emulator): Delete emulator release
+- CAP(Client API, #Emulators: DELETE /emulators/releases/{release_id}, #Emulator): Delete emulator release
 - CAP(Client API, #Emulators: GET /emulators, #Emulator): List emulators
 - CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): Get emulator details and releases
 - CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): Show the platforms an emulator runs, with the core and whether the emulator is the default for each
 - CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): List the actions an emulator offers during play, with the platforms each is limited to, whether it is shipped or added by the user, and whether it is a common action
 - CAP(Client API, #Emulators: POST /emulators/{emulator_id}/actions, #Emulator): Add an action to an emulator as a key press with modifiers or a command
 - CAP(Client API, #Emulators: POST /emulators/{emulator_id}/actions, #Emulator): Reject an action whose name a shipped action uses, or whose key a shipped action trigger uses
-- CAP(Client API, #Emulators: PATCH /emulators/{emulator_id}/actions/{action_id}, #Emulator): Modify an action the user added to an emulator
-- CAP(Client API, #Emulators: DELETE /emulators/{emulator_id}/actions/{action_id}, #Emulator): Delete an action the user added to an emulator
-- CAP(Client API, #Emulators: DELETE /emulators/{emulator_id}/actions/{action_id}, #Emulator, #Configuration): Remove the hotkey bindings of an action when the action is deleted
+- CAP(Client API, #Emulators: PATCH /emulators/actions/{action_id}, #Emulator): Modify an action the user added to an emulator
+- CAP(Client API, #Emulators: DELETE /emulators/actions/{action_id}, #Emulator): Delete an action the user added to an emulator
+- CAP(Client API, #Emulators: DELETE /emulators/actions/{action_id}, #Emulator, #Configuration): Remove the hotkey bindings of an action when the action is deleted
 - CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): List the fixed set of settings an emulator's definition offers, with the allowed values, the default and the releases of each
 - CAP(Client API, #Emulators: PATCH /emulators/{emulator_id}, #Emulator): Set the default release of an emulator
-- CAP(Client API, #Emulators: PUT /emulators/{emulator_id}/platforms/{platform}/default, #Emulator): Make an emulator the default for a platform
-- CAP(Client API, #Emulators: GET /emulators/{emulator_id}/releases/{release_id}, #Emulator): Show a release with its packages and the launch command that is run for it
-- CAP(Client API, #Emulators: POST /emulators/{emulator_id}/releases/{release_id}/packages, #Emulator): Add a package for one operating system and CPU, with its executable path and whether it is unpacked
-- CAP(Client API, #Emulators: DELETE /emulators/{emulator_id}/releases/{release_id}/packages/{package_id}, #Emulator): Remove a package from a release
+- CAP(Client API, #Emulators: PUT /emulators/platforms/{platform}/default, #Emulator): Make an emulator the default for a platform
+- CAP(Client API, #Emulators: GET /emulators/releases/{release_id}, #Emulator): Show a release with its packages and the launch command that is run for it
+- CAP(Client API, #Emulators: POST /emulators/releases/{release_id}/packages, #Emulator): Add a package for one operating system and CPU, with its executable path and whether it is unpacked
+- CAP(Client API, #Emulators: DELETE /emulators/packages/{package_id}, #Emulator): Remove a package from a release
 
 ### Runners Route
 - CAP(Client API, #Runners: GET /runners, #Runner): List the runners that start PC games, with their releases
@@ -68,28 +68,28 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Tools: GET /tools/{tool_id}, #Tool): Show tool details and releases
 - CAP(Client API, #Tools: DELETE /tools/{tool_id}, #Tool): Delete tools
 - CAP(Client API, #Tools: POST /tools/{tool_id}/releases, #Tool): Add tool release
-- CAP(Client API, #Tools: DELETE /tools/{tool_id}/releases/{release_id}, #Tool): Delete tool release
+- CAP(Client API, #Tools: DELETE /tools/releases/{release_id}, #Tool): Delete tool release
 - CAP(Client API, #Tools: GET /tools, #Tool): Mark which tools are shipped and which the user created
 - CAP(Client API, #Tools: GET /tools/{tool_id}, #Tool): Show whether a tool is shipped, and so cannot be changed
 - CAP(Client API, #Tools: PATCH /tools/{tool_id}, #Tool): Set when a tool runs: before launch, around the emulator, alongside it, or loaded by the emulator
 - CAP(Client API, #Tools: PATCH /tools/{tool_id}, #Tool): Set the operating systems, platforms, emulators and runners a tool works with
 - CAP(Client API, #Tools: GET /tools/{tool_id}, #Tool): List the options of a tool, and which of them no release's launch command uses
 - CAP(Client API, #Tools: POST /tools/{tool_id}/options, #Tool): Add an option to a tool the user created: a name, a type of on/off, number, text or choice, the choices and a default
-- CAP(Client API, #Tools: PATCH /tools/{tool_id}/options/{option_id}, #Tool): Modify an option of a tool the user created
-- CAP(Client API, #Tools: DELETE /tools/{tool_id}/options/{option_id}, #Tool): Delete an option of a tool the user created
-- CAP(Client API, #Tools: GET /tools/{tool_id}/releases/{release_id}, #Tool): List the tool's options as placeholders for the launch command
+- CAP(Client API, #Tools: PATCH /tools/options/{option_id}, #Tool): Modify an option of a tool the user created
+- CAP(Client API, #Tools: DELETE /tools/options/{option_id}, #Tool): Delete an option of a tool the user created
+- CAP(Client API, #Tools: GET /tools/releases/{release_id}, #Tool): List the tool's options as placeholders for the launch command
 - CAP(Client API, #Tools: GET /tools/{tool_id}, #Tool): List the actions of a tool, each as a key press or a command
 - CAP(Client API, #Tools: POST /tools/{tool_id}/actions, #Tool): Add an action to a tool the user created, as a key press with modifiers and a target window, or a command with parameters
 - CAP(Client API, #Tools: POST /tools/{tool_id}/actions, #Tool): Reject an action whose name the tool already uses
-- CAP(Client API, #Tools: PATCH /tools/{tool_id}/actions/{action_id}, #Tool): Modify an action of a tool the user created
-- CAP(Client API, #Tools: DELETE /tools/{tool_id}/actions/{action_id}, #Tool): Delete an action of a tool the user created
-- CAP(Client API, #Tools: DELETE /tools/{tool_id}/actions/{action_id}, #Tool, #Configuration): Remove the hotkey bindings of an action when the action is deleted
+- CAP(Client API, #Tools: PATCH /tools/actions/{action_id}, #Tool): Modify an action of a tool the user created
+- CAP(Client API, #Tools: DELETE /tools/actions/{action_id}, #Tool): Delete an action of a tool the user created
+- CAP(Client API, #Tools: DELETE /tools/actions/{action_id}, #Tool, #Configuration): Remove the hotkey bindings of an action when the action is deleted
 - CAP(Client API, #Tools: PATCH /tools/{tool_id}, #Tool): Set the default release of a tool
-- CAP(Client API, #Tools: GET /tools/{tool_id}/releases/{release_id}, #Tool): Show a release with its packages, launch command and file placements
-- CAP(Client API, #Tools: PATCH /tools/{tool_id}/releases/{release_id}, #Tool): Set the launch arguments and environment variables of a release of a tool the user created, for every package or for one
-- CAP(Client API, #Tools: PATCH /tools/{tool_id}/releases/{release_id}, #Tool): Set the files a release of a tool the user created places inside the emulator's folders, for a tool the emulator loads
-- CAP(Client API, #Tools: POST /tools/{tool_id}/releases/{release_id}/packages, #Tool): Add a package for one operating system and CPU, with its executable path and whether it is unpacked
-- CAP(Client API, #Tools: DELETE /tools/{tool_id}/releases/{release_id}/packages/{package_id}, #Tool): Remove a package from a release
+- CAP(Client API, #Tools: GET /tools/releases/{release_id}, #Tool): Show a release with its packages, launch command and file placements
+- CAP(Client API, #Tools: PATCH /tools/releases/{release_id}, #Tool): Set the launch arguments and environment variables of a release of a tool the user created, for every package or for one
+- CAP(Client API, #Tools: PATCH /tools/releases/{release_id}, #Tool): Set the files a release of a tool the user created places inside the emulator's folders, for a tool the emulator loads
+- CAP(Client API, #Tools: POST /tools/releases/{release_id}/packages, #Tool): Add a package for one operating system and CPU, with its executable path and whether it is unpacked
+- CAP(Client API, #Tools: DELETE /tools/packages/{package_id}, #Tool): Remove a package from a release
 
 ### Configurations Route
 - CAP(Client API, #Configurations: POST /configurations, #Configuration): Create new controller mapping
@@ -179,15 +179,15 @@ hint: services/backend/arcade_api
 - [ ] GET /emulators
 - [ ] GET /emulators/{emulator_id}
 - [ ] PATCH /emulators/{emulator_id}
-- [ ] PUT /emulators/{emulator_id}/platforms/{platform}/default
+- [ ] PUT /emulators/platforms/{platform}/default
 - [ ] POST /emulators/{emulator_id}/releases
-- [ ] GET /emulators/{emulator_id}/releases/{release_id}
-- [ ] DELETE /emulators/{emulator_id}/releases/{release_id}
-- [ ] POST /emulators/{emulator_id}/releases/{release_id}/packages
-- [ ] DELETE /emulators/{emulator_id}/releases/{release_id}/packages/{package_id}
+- [ ] GET /emulators/releases/{release_id}
+- [ ] DELETE /emulators/releases/{release_id}
+- [ ] POST /emulators/releases/{release_id}/packages
+- [ ] DELETE /emulators/packages/{package_id}
 - [ ] POST /emulators/{emulator_id}/actions
-- [ ] PATCH /emulators/{emulator_id}/actions/{action_id}
-- [ ] DELETE /emulators/{emulator_id}/actions/{action_id}
+- [ ] PATCH /emulators/actions/{action_id}
+- [ ] DELETE /emulators/actions/{action_id}
 
 ## Runners Route
 - [ ] GET /runners
@@ -204,17 +204,17 @@ hint: services/backend/arcade_api
 - [ ] PATCH /tools/{tool_id}
 - [ ] DELETE /tools/{tool_id}
 - [ ] POST /tools/{tool_id}/releases
-- [ ] GET /tools/{tool_id}/releases/{release_id}
-- [ ] PATCH /tools/{tool_id}/releases/{release_id}
-- [ ] DELETE /tools/{tool_id}/releases/{release_id}
-- [ ] POST /tools/{tool_id}/releases/{release_id}/packages
-- [ ] DELETE /tools/{tool_id}/releases/{release_id}/packages/{package_id}
+- [ ] GET /tools/releases/{release_id}
+- [ ] PATCH /tools/releases/{release_id}
+- [ ] DELETE /tools/releases/{release_id}
+- [ ] POST /tools/releases/{release_id}/packages
+- [ ] DELETE /tools/packages/{package_id}
 - [ ] POST /tools/{tool_id}/actions
-- [ ] PATCH /tools/{tool_id}/actions/{action_id}
-- [ ] DELETE /tools/{tool_id}/actions/{action_id}
+- [ ] PATCH /tools/actions/{action_id}
+- [ ] DELETE /tools/actions/{action_id}
 - [ ] POST /tools/{tool_id}/options
-- [ ] PATCH /tools/{tool_id}/options/{option_id}
-- [ ] DELETE /tools/{tool_id}/options/{option_id}
+- [ ] PATCH /tools/options/{option_id}
+- [ ] DELETE /tools/options/{option_id}
 
 ## Configurations Route
 - [ ] GET /configurations

@@ -94,21 +94,21 @@ Wireframe: [game-details-page.excalidraw](../../../../.excalidraw/mobile/game-de
 - CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/releases, #GameRelease, #GameFile): Replace a release of a game through games api
 - CAP(Game Details Page, #Game Details Page: GET /games/{game_id}/additions, #GameRelease, #GameDlc, #GameFile): release and DLC addition status through games api
 - CAP(Game Details Page, #Game Details Page: PUT /games/{game_id}/preferred-release, #LibraryItem): Choose the release that Play launches, or clear the choice so the most recently added release launches, through games api
-- CAP(Game Details Page, #Game Details Page: PUT /games/{game_id}/releases/{release_id}/identification, #GameRelease): Correct the identification of a release through games api
-- CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/releases/{release_id}/move, #GameRelease, #GameFile): Move storage location of a release through games api
-- CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/releases/{release_id}/dismiss-warnings, #GameRelease): Dismiss identification warnings of a release through games api
-- CAP(Game Details Page, #Game Details Page: DELETE /games/{game_id}/releases/{release_id}, #GameRelease, #GameFile): release deletion through games api
+- CAP(Game Details Page, #Game Details Page: PUT /games/releases/{release_id}/identification, #GameRelease): Correct the identification of a release through games api
+- CAP(Game Details Page, #Game Details Page: POST /games/releases/{release_id}/move, #GameRelease, #GameFile): Move storage location of a release through games api
+- CAP(Game Details Page, #Game Details Page: POST /games/releases/{release_id}/dismiss-warnings, #GameRelease): Dismiss identification warnings of a release through games api
+- CAP(Game Details Page, #Game Details Page: DELETE /games/releases/{release_id}, #GameRelease, #GameFile): release deletion through games api
 - CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/dlc, #GameDlc, #GameFile): DLC addition through ROM upload, torrent magnet, http link or a source entry through games api
-- CAP(Game Details Page, #Game Details Page: PUT /games/{game_id}/dlc/{dlc_id}/identification, #GameDlc): Correct the identification of a DLC through games api
-- CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/dlc/{dlc_id}/move, #GameDlc, #GameFile): Move storage location of a DLC through games api
-- CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/dlc/{dlc_id}/dismiss-warnings, #GameDlc): Dismiss identification warnings of a DLC through games api
-- CAP(Game Details Page, #Game Details Page: DELETE /games/{game_id}/dlc/{dlc_id}, #GameDlc, #GameFile): DLC deletion through games api
+- CAP(Game Details Page, #Game Details Page: PUT /games/dlc/{dlc_id}/identification, #GameDlc): Correct the identification of a DLC through games api
+- CAP(Game Details Page, #Game Details Page: POST /games/dlc/{dlc_id}/move, #GameDlc, #GameFile): Move storage location of a DLC through games api
+- CAP(Game Details Page, #Game Details Page: POST /games/dlc/{dlc_id}/dismiss-warnings, #GameDlc): Dismiss identification warnings of a DLC through games api
+- CAP(Game Details Page, #Game Details Page: DELETE /games/dlc/{dlc_id}, #GameDlc, #GameFile): DLC deletion through games api
 - CAP(Game Details Page, #Game Details Page: GET /games/{game_id}/sources, #SourceEntry): List the source entries matched to the game, with their content type, through games API
 - CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/assets, #Asset): Upload game / platform / manufacturer assets through games api
-- CAP(Game Details Page, #Game Details Page: DELETE /games/{game_id}/assets/{asset_id}, #Asset): Delete game / platform / manufacturer assets through games api
-- CAP(Game Details Page, #Game Details Page: GET /games/{game_id}/captures/{capture_id}/download, #Capture): Download / view capture for a game / save slot through saves api
-- CAP(Game Details Page, #Game Details Page: PATCH /games/{game_id}/captures/{capture_id}, #Capture): Edit capture for a game / save slot through saves api
-- CAP(Game Details Page, #Game Details Page: DELETE /games/{game_id}/captures/{capture_id}, #Capture): Delete capture for a game / save slot through saves api
+- CAP(Game Details Page, #Game Details Page: DELETE /games/assets/{asset_id}, #Asset): Delete game / platform / manufacturer assets through games api
+- CAP(Game Details Page, #Game Details Page: GET /games/captures/{capture_id}/download, #Capture): Download / view capture for a game / save slot through saves api
+- CAP(Game Details Page, #Game Details Page: PATCH /games/captures/{capture_id}, #Capture): Edit capture for a game / save slot through saves api
+- CAP(Game Details Page, #Game Details Page: DELETE /games/captures/{capture_id}, #Capture): Delete capture for a game / save slot through saves api
 
 ## Save Slot Modal (from Game Details Page)
 
@@ -122,10 +122,10 @@ Wireframe: [save-slot-modal.excalidraw](../../../../.excalidraw/mobile/save-slot
 - CAP(Save Slot Modal, #Save Slot Modal: DELETE /save-slots/{slot_id}, #SaveSlot, #SaveVersion): Delete a save slot through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/{slot_id}/branch, #SaveSlot, #SaveVersion): Pin the slot to another branch through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/{slot_id}/branch, #SaveSlot, #SaveVersion): Go back to an older version of the pinned branch, which leaves the newer versions as another branch, through saves api
-- CAP(Save Slot Modal, #Save Slot Modal: DELETE /save-slots/{slot_id}/branches/{version_id}, #SaveVersion): End a branch, which hides it, through saves api
-- CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/{slot_id}/versions/{version_id}/keep, #SaveVersion): Keep a save version, so automatic pruning skips it, or stop keeping it, through saves api
-- CAP(Save Slot Modal, #Save Slot Modal: GET /save-slots/{slot_id}/versions/{version_id}/download, #SaveVersion): Download a save version in a chosen format through saves api
-- CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/{slot_id}/versions/{version_id}/copy, #SaveSlot, #SaveVersion): Create a save slot from the latest version of a branch through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: DELETE /save-slots/versions/{version_id}/branch, #SaveVersion): End a branch, which hides it, through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/versions/{version_id}/keep, #SaveVersion): Keep a save version, so automatic pruning skips it, or stop keeping it, through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: GET /save-slots/versions/{version_id}/download, #SaveVersion): Download a save version in a chosen format through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/versions/{version_id}/copy, #SaveSlot, #SaveVersion): Create a save slot from the latest version of a branch through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/{slot_id}/versions, #SaveVersion): Upload a save onto an existing branch, as a new version after the latest version of that branch, through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/{slot_id}/versions, #SaveVersion): Upload a save as a new branch that has no earlier versions through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/{slot_id}/versions, #SaveSlot, #SaveVersion): Pin the slot to the branch of the uploaded save as part of the upload through saves api
@@ -178,7 +178,7 @@ Wireframe: [hotkey-profile-modal.excalidraw](../../../../.excalidraw/mobile/hotk
 - CAP(Hotkey Profile Modal, #Configurations Page: GET /hotkey-profiles/{profile_id}, #Configuration, #Emulator): Show how many emulators support each bound common action through arcade api
 - CAP(Hotkey Profile Modal, #Configurations Page: PATCH /hotkey-profiles/{profile_id}, #Configuration): Rename a hotkey profile through arcade api
 - CAP(Hotkey Profile Modal, #Configurations Page: DELETE /hotkey-profiles/{profile_id}, #Configuration): Delete a hotkey profile through arcade api
-- CAP(Hotkey Profile Modal, #Configurations Page: DELETE /hotkey-profiles/{profile_id}/bindings/{binding_id}, #Configuration): Remove a binding from a hotkey profile through arcade api
+- CAP(Hotkey Profile Modal, #Configurations Page: DELETE /hotkey-profiles/bindings/{binding_id}, #Configuration): Remove a binding from a hotkey profile through arcade api
 
 ## Hotkey Binding Modal (from Hotkey Profile Modal)
 
@@ -189,7 +189,7 @@ Wireframe: [hotkey-binding-modal.excalidraw](../../../../.excalidraw/mobile/hotk
 - CAP(Hotkey Binding Modal, #Configurations Page: GET /hotkey-actions, #Emulator): Show which emulators support a common emulator action through arcade api
 - CAP(Hotkey Binding Modal, #Configurations Page: POST /hotkey-profiles/{profile_id}/bindings, #Configuration): Bind a combination of controller buttons, or of a key with modifiers, to an action through arcade api
 - CAP(Hotkey Binding Modal, #Configurations Page: POST /hotkey-profiles/{profile_id}/bindings, #Configuration): Reject a combination that another binding of the profile uses, and name that binding, through arcade api
-- CAP(Hotkey Binding Modal, #Configurations Page: PATCH /hotkey-profiles/{profile_id}/bindings/{binding_id}, #Configuration): Change the combination or the action of a binding through arcade api
+- CAP(Hotkey Binding Modal, #Configurations Page: PATCH /hotkey-profiles/bindings/{binding_id}, #Configuration): Change the combination or the action of a binding through arcade api
 
 ## Shader Preset Modal (from Configurations Page)
 
@@ -307,36 +307,36 @@ Wireframe: [emulator-details-page.excalidraw](../../../../.excalidraw/mobile/emu
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Emulator): List the actions the emulator offers during play, such as save state, with the platforms each is limited to, through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Emulator): Mark which actions Gamer ships and which the user added through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Emulator): Mark which shipped actions are common actions, which a hotkey profile binds once for every emulator, through arcade api
-- CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/{emulator_id}/actions/{action_id}, #Emulator): Delete an action the user added to an emulator through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/actions/{action_id}, #Emulator): Delete an action the user added to an emulator through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: PATCH /emulators/{emulator_id}, #Emulator): Set the default release of the emulator through arcade api
-- CAP(Emulator Details Page, #Emulator Pages: PUT /emulators/{emulator_id}/platforms/{platform}/default, #Emulator): Make the emulator the default for a platform through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: PUT /emulators/platforms/{platform}/default, #Emulator): Make the emulator the default for a platform through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #FirmwareFile): List required and added firmware files through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: GET /emulators/{emulator_id}, #Configuration): List emulator configurations through arcade api
-- CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/{emulator_id}/releases/{release_id}, #Emulator): Delete emulator release through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/releases/{release_id}, #Emulator): Delete emulator release through arcade api
 - CAP(Emulator Details Page, #Emulator Pages: POST /emulators/{emulator_id}/firmware, #FirmwareFile): Add firmware file through arcade api
-- CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/{emulator_id}/firmware/{firmware_id}, #FirmwareFile): Delete firmware file through arcade api
-- CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/{emulator_id}/configurations/{configuration_id}, #Configuration): delete emulator configuration through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/firmware/{firmware_id}, #FirmwareFile): Delete firmware file through arcade api
+- CAP(Emulator Details Page, #Emulator Pages: DELETE /emulators/configurations/{configuration_id}, #Configuration): delete emulator configuration through arcade api
 
 ## Emulator Release Modal (from Emulator Details Page)
 
 Wireframe: [emulator-release-modal.excalidraw](../../../../.excalidraw/mobile/emulator-release-modal.excalidraw)
 
 ### Emulator Pages Route
-- CAP(Emulator Release Modal, #Emulator Pages: GET /emulators/{emulator_id}/releases/{release_id}, #Emulator): Show a release with its packages for each operating system and CPU through arcade api
-- CAP(Emulator Release Modal, #Emulator Pages: GET /emulators/{emulator_id}/releases/{release_id}, #Emulator): Show the launch command Gamer runs for a release, read-only, through arcade api
+- CAP(Emulator Release Modal, #Emulator Pages: GET /emulators/releases/{release_id}, #Emulator): Show a release with its packages for each operating system and CPU through arcade api
+- CAP(Emulator Release Modal, #Emulator Pages: GET /emulators/releases/{release_id}, #Emulator): Show the launch command Gamer runs for a release, read-only, through arcade api
 - CAP(Emulator Release Modal, #Emulator Pages: POST /emulators/{emulator_id}/releases, #Emulator): Add a release, which takes its launch command and action triggers from Gamer's definition, through arcade api
-- CAP(Emulator Release Modal, #Emulator Pages: POST /emulators/{emulator_id}/releases/{release_id}/packages, #Emulator): Add a package for one operating system and CPU, with its executable path and whether it is unpacked, through arcade api
-- CAP(Emulator Release Modal, #Emulator Pages: DELETE /emulators/{emulator_id}/releases/{release_id}/packages/{package_id}, #Emulator): Remove a package from a release through arcade api
+- CAP(Emulator Release Modal, #Emulator Pages: POST /emulators/releases/{release_id}/packages, #Emulator): Add a package for one operating system and CPU, with its executable path and whether it is unpacked, through arcade api
+- CAP(Emulator Release Modal, #Emulator Pages: DELETE /emulators/packages/{package_id}, #Emulator): Remove a package from a release through arcade api
 
 ## Emulator Configuration Modal (from Emulator Details Page)
 
 Wireframe: [emulator-configuration-modal.excalidraw](../../../../.excalidraw/mobile/emulator-configuration-modal.excalidraw)
 
 ### Emulator Pages Route
-- CAP(Emulator Configuration Modal, #Emulator Pages: GET /emulators/{emulator_id}/configurations/{configuration_id}, #Configuration): Show emulator configuration details through arcade api
+- CAP(Emulator Configuration Modal, #Emulator Pages: GET /emulators/configurations/{configuration_id}, #Configuration): Show emulator configuration details through arcade api
 - CAP(Emulator Configuration Modal, #Emulator Pages: GET /emulators/{emulator_id}/configuration-settings, #Emulator): List the fixed set of settings the emulator's definition offers, with the allowed values and default of each, through arcade api
 - CAP(Emulator Configuration Modal, #Emulator Pages: POST /emulators/{emulator_id}/configurations, #Configuration): Create emulator configuration through arcade api
-- CAP(Emulator Configuration Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/configurations/{configuration_id}, #Configuration): Modify emulator configuration through arcade api
+- CAP(Emulator Configuration Modal, #Emulator Pages: PATCH /emulators/configurations/{configuration_id}, #Configuration): Modify emulator configuration through arcade api
 
 ## Tool Details Page (from Workshop Page)
 
@@ -345,15 +345,15 @@ Wireframe: [tool-details-page.excalidraw](../../../../.excalidraw/mobile/tool-de
 ### Tools Pages Route
 - CAP(Tool Details Page, #Tools Pages: GET /tools/{tool_id}, #Tool): Show tool details and releases through arcade api
 - CAP(Tool Details Page, #Tools Pages: GET /tools/{tool_id}, #Tool): Show a tool Gamer ships as read-only, because only a tool the user created can be changed, through arcade api
-- CAP(Tool Details Page, #Tools Pages: DELETE /tools/{tool_id}/releases/{release_id}, #Tool): Delete tool release through arcade api
+- CAP(Tool Details Page, #Tools Pages: DELETE /tools/releases/{release_id}, #Tool): Delete tool release through arcade api
 - CAP(Tool Details Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Modify tool settings through arcade api
 - CAP(Tool Details Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Set when the tool runs: before launch, around the emulator, alongside it, or loaded by the emulator, through arcade api
 - CAP(Tool Details Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Set the operating systems, platforms, emulators and runners the tool works with through arcade api
 - CAP(Tool Details Page, #Tools Pages: GET /tools/{tool_id}, #Tool): List the options of the tool, which are the values the user chooses for the tool in the Session Builder, through arcade api
 - CAP(Tool Details Page, #Tools Pages: GET /tools/{tool_id}, #Tool): Warn about an option that no release's launch command uses through arcade api
-- CAP(Tool Details Page, #Tools Pages: DELETE /tools/{tool_id}/options/{option_id}, #Tool): Delete an option of a tool the user created through arcade api
+- CAP(Tool Details Page, #Tools Pages: DELETE /tools/options/{option_id}, #Tool): Delete an option of a tool the user created through arcade api
 - CAP(Tool Details Page, #Tools Pages: GET /tools/{tool_id}, #Tool): List the actions of the tool, each as a key press or a command, through arcade api
-- CAP(Tool Details Page, #Tools Pages: DELETE /tools/{tool_id}/actions/{action_id}, #Tool): Delete an action of a tool the user created through arcade api
+- CAP(Tool Details Page, #Tools Pages: DELETE /tools/actions/{action_id}, #Tool): Delete an action of a tool the user created through arcade api
 - CAP(Tool Details Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Set the default release of the tool through arcade api
 - CAP(Tool Details Page, #Tools Pages: DELETE /tools/{tool_id}, #Tool): Delete tool through arcade api
 
@@ -362,14 +362,14 @@ Wireframe: [tool-details-page.excalidraw](../../../../.excalidraw/mobile/tool-de
 Wireframe: [tool-release-modal.excalidraw](../../../../.excalidraw/mobile/tool-release-modal.excalidraw)
 
 ### Tools Pages Route
-- CAP(Tool Release Modal, #Tools Pages: GET /tools/{tool_id}/releases/{release_id}, #Tool): Show a release with its packages for each operating system and CPU through arcade api
-- CAP(Tool Release Modal, #Tools Pages: GET /tools/{tool_id}/releases/{release_id}, #Tool): Show the launch command of a release and the placeholders it can use through arcade api
-- CAP(Tool Release Modal, #Tools Pages: GET /tools/{tool_id}/releases/{release_id}, #Tool): List the tool's options as placeholders for the launch command through arcade api
+- CAP(Tool Release Modal, #Tools Pages: GET /tools/releases/{release_id}, #Tool): Show a release with its packages for each operating system and CPU through arcade api
+- CAP(Tool Release Modal, #Tools Pages: GET /tools/releases/{release_id}, #Tool): Show the launch command of a release and the placeholders it can use through arcade api
+- CAP(Tool Release Modal, #Tools Pages: GET /tools/releases/{release_id}, #Tool): List the tool's options as placeholders for the launch command through arcade api
 - CAP(Tool Release Modal, #Tools Pages: POST /tools/{tool_id}/releases, #Tool): Add a release, which for a shipped tool takes its launch command and file placements from Gamer's definition, through arcade api
-- CAP(Tool Release Modal, #Tools Pages: POST /tools/{tool_id}/releases/{release_id}/packages, #Tool): Add a package for one operating system and CPU, with its executable path and whether it is unpacked, through arcade api
-- CAP(Tool Release Modal, #Tools Pages: DELETE /tools/{tool_id}/releases/{release_id}/packages/{package_id}, #Tool): Remove a package from a release through arcade api
-- CAP(Tool Release Modal, #Tools Pages: PATCH /tools/{tool_id}/releases/{release_id}, #Tool): Set the launch arguments and environment variables of a release of a tool the user created, for every package or for one, through arcade api
-- CAP(Tool Release Modal, #Tools Pages: PATCH /tools/{tool_id}/releases/{release_id}, #Tool): Set the files a release of a tool the user created places inside the emulator's folders, for a tool the emulator loads, through arcade api
+- CAP(Tool Release Modal, #Tools Pages: POST /tools/releases/{release_id}/packages, #Tool): Add a package for one operating system and CPU, with its executable path and whether it is unpacked, through arcade api
+- CAP(Tool Release Modal, #Tools Pages: DELETE /tools/packages/{package_id}, #Tool): Remove a package from a release through arcade api
+- CAP(Tool Release Modal, #Tools Pages: PATCH /tools/releases/{release_id}, #Tool): Set the launch arguments and environment variables of a release of a tool the user created, for every package or for one, through arcade api
+- CAP(Tool Release Modal, #Tools Pages: PATCH /tools/releases/{release_id}, #Tool): Set the files a release of a tool the user created places inside the emulator's folders, for a tool the emulator loads, through arcade api
 
 ## Option Modal (from Tool Details Page)
 
@@ -377,7 +377,7 @@ Wireframe: [option-modal.excalidraw](../../../../.excalidraw/mobile/option-modal
 
 ### Tools Pages Route
 - CAP(Option Modal, #Tools Pages: POST /tools/{tool_id}/options, #Tool): Add an option to a tool the user created: a name, a type of on/off, number, text or choice, the choices and a default, through arcade api
-- CAP(Option Modal, #Tools Pages: PATCH /tools/{tool_id}/options/{option_id}, #Tool): Modify an option of a tool the user created through arcade api
+- CAP(Option Modal, #Tools Pages: PATCH /tools/options/{option_id}, #Tool): Modify an option of a tool the user created through arcade api
 
 ## Action Modal (from Emulator Details Page and Tool Details Page)
 
@@ -386,13 +386,13 @@ Wireframe: [action-modal.excalidraw](../../../../.excalidraw/mobile/action-modal
 ### Emulator Pages Route
 - CAP(Action Modal, #Emulator Pages: POST /emulators/{emulator_id}/actions, #Emulator): Add an action to an emulator, next to the actions Gamer ships, as a key press with modifiers or a command, through arcade api
 - CAP(Action Modal, #Emulator Pages: POST /emulators/{emulator_id}/actions, #Emulator): Reject an action whose name one of Gamer's actions uses, or whose key one of Gamer's action triggers uses, through arcade api
-- CAP(Action Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/actions/{action_id}, #Emulator): Modify an action the user added to an emulator through arcade api
+- CAP(Action Modal, #Emulator Pages: PATCH /emulators/actions/{action_id}, #Emulator): Modify an action the user added to an emulator through arcade api
 
 ### Tools Pages Route
 - CAP(Action Modal, #Tools Pages: POST /tools/{tool_id}/actions, #Tool): Add an action to a tool the user created, as a key press with modifiers or a command with parameters, through arcade api
 - CAP(Action Modal, #Tools Pages: POST /tools/{tool_id}/actions, #Tool): Choose the window a tool's key press goes to, the emulator's or the tool's own, through arcade api
 - CAP(Action Modal, #Tools Pages: POST /tools/{tool_id}/actions, #Tool): Reject an action whose name the tool already uses through arcade api
-- CAP(Action Modal, #Tools Pages: PATCH /tools/{tool_id}/actions/{action_id}, #Tool): Modify an action of a tool the user created through arcade api
+- CAP(Action Modal, #Tools Pages: PATCH /tools/actions/{action_id}, #Tool): Modify an action of a tool the user created through arcade api
 
 ## Settings Page
 
@@ -416,6 +416,8 @@ Wireframe: [settings-page.excalidraw](../../../../.excalidraw/mobile/settings-pa
 # Endpoints
 
 Each route is one page or modal. Its first endpoint loads everything the page shows, and the others are the page's actions.
+
+A path holds one identifier, which is the thing the call acts on. A child is addressed as `/<collection>/<children>/{child_id}`, such as `DELETE /tools/options/{option_id}`, without the identifier of its parent. The parent's identifier is in the path only to create or list children, such as `POST /tools/{tool_id}/options`. Every other value is in the request model, or in query parameters for a GET, and an identifier is never in both the path and the request model. The same rule holds for the internal services.
 
 ## Login Page Route
 - [ ] GET /auth/session
@@ -449,31 +451,31 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] GET /games/{game_id}/additions
 - [ ] PUT /games/{game_id}/preferred-release
 - [ ] POST /games/{game_id}/releases
-- [ ] PUT /games/{game_id}/releases/{release_id}/identification
-- [ ] POST /games/{game_id}/releases/{release_id}/move
-- [ ] POST /games/{game_id}/releases/{release_id}/dismiss-warnings
-- [ ] DELETE /games/{game_id}/releases/{release_id}
+- [ ] PUT /games/releases/{release_id}/identification
+- [ ] POST /games/releases/{release_id}/move
+- [ ] POST /games/releases/{release_id}/dismiss-warnings
+- [ ] DELETE /games/releases/{release_id}
 - [ ] POST /games/{game_id}/dlc
-- [ ] PUT /games/{game_id}/dlc/{dlc_id}/identification
-- [ ] POST /games/{game_id}/dlc/{dlc_id}/move
-- [ ] POST /games/{game_id}/dlc/{dlc_id}/dismiss-warnings
-- [ ] DELETE /games/{game_id}/dlc/{dlc_id}
+- [ ] PUT /games/dlc/{dlc_id}/identification
+- [ ] POST /games/dlc/{dlc_id}/move
+- [ ] POST /games/dlc/{dlc_id}/dismiss-warnings
+- [ ] DELETE /games/dlc/{dlc_id}
 - [ ] POST /games/{game_id}/assets
-- [ ] DELETE /games/{game_id}/assets/{asset_id}
-- [ ] GET /games/{game_id}/captures/{capture_id}/download
-- [ ] PATCH /games/{game_id}/captures/{capture_id}
-- [ ] DELETE /games/{game_id}/captures/{capture_id}
+- [ ] DELETE /games/assets/{asset_id}
+- [ ] GET /games/captures/{capture_id}/download
+- [ ] PATCH /games/captures/{capture_id}
+- [ ] DELETE /games/captures/{capture_id}
 - [ ] POST /games/{game_id}/save-slots
 
 ## Save Slot Modal Route
 - [ ] GET /save-slots/{slot_id}
 - [ ] PUT /save-slots/{slot_id}/name
 - [ ] PUT /save-slots/{slot_id}/branch
-- [ ] DELETE /save-slots/{slot_id}/branches/{version_id}
+- [ ] DELETE /save-slots/versions/{version_id}/branch
 - [ ] POST /save-slots/{slot_id}/versions
-- [ ] PUT /save-slots/{slot_id}/versions/{version_id}/keep
-- [ ] GET /save-slots/{slot_id}/versions/{version_id}/download
-- [ ] POST /save-slots/{slot_id}/versions/{version_id}/copy
+- [ ] PUT /save-slots/versions/{version_id}/keep
+- [ ] GET /save-slots/versions/{version_id}/download
+- [ ] POST /save-slots/versions/{version_id}/copy
 - [ ] DELETE /save-slots/{slot_id}
 
 ## Configurations Page Route
@@ -484,8 +486,8 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] PATCH /hotkey-profiles/{profile_id}
 - [ ] DELETE /hotkey-profiles/{profile_id}
 - [ ] POST /hotkey-profiles/{profile_id}/bindings
-- [ ] PATCH /hotkey-profiles/{profile_id}/bindings/{binding_id}
-- [ ] DELETE /hotkey-profiles/{profile_id}/bindings/{binding_id}
+- [ ] PATCH /hotkey-profiles/bindings/{binding_id}
+- [ ] DELETE /hotkey-profiles/bindings/{binding_id}
 - [ ] PUT /hotkey-profiles/{profile_id}/default
 - [ ] GET /shaders
 - [ ] GET /shaders/{shader_id}
@@ -526,22 +528,22 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] GET /emulators
 - [ ] GET /emulators/{emulator_id}
 - [ ] PATCH /emulators/{emulator_id}
-- [ ] PUT /emulators/{emulator_id}/platforms/{platform}/default
+- [ ] PUT /emulators/platforms/{platform}/default
 - [ ] POST /emulators/{emulator_id}/releases
-- [ ] GET /emulators/{emulator_id}/releases/{release_id}
-- [ ] DELETE /emulators/{emulator_id}/releases/{release_id}
-- [ ] POST /emulators/{emulator_id}/releases/{release_id}/packages
-- [ ] DELETE /emulators/{emulator_id}/releases/{release_id}/packages/{package_id}
+- [ ] GET /emulators/releases/{release_id}
+- [ ] DELETE /emulators/releases/{release_id}
+- [ ] POST /emulators/releases/{release_id}/packages
+- [ ] DELETE /emulators/packages/{package_id}
 - [ ] POST /emulators/{emulator_id}/actions
-- [ ] PATCH /emulators/{emulator_id}/actions/{action_id}
-- [ ] DELETE /emulators/{emulator_id}/actions/{action_id}
+- [ ] PATCH /emulators/actions/{action_id}
+- [ ] DELETE /emulators/actions/{action_id}
 - [ ] POST /emulators/{emulator_id}/firmware
-- [ ] DELETE /emulators/{emulator_id}/firmware/{firmware_id}
+- [ ] DELETE /emulators/firmware/{firmware_id}
 - [ ] GET /emulators/{emulator_id}/configuration-settings
 - [ ] POST /emulators/{emulator_id}/configurations
-- [ ] GET /emulators/{emulator_id}/configurations/{configuration_id}
-- [ ] PATCH /emulators/{emulator_id}/configurations/{configuration_id}
-- [ ] DELETE /emulators/{emulator_id}/configurations/{configuration_id}
+- [ ] GET /emulators/configurations/{configuration_id}
+- [ ] PATCH /emulators/configurations/{configuration_id}
+- [ ] DELETE /emulators/configurations/{configuration_id}
 
 ## Tools Pages Route
 - [ ] GET /tools
@@ -550,17 +552,17 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] PATCH /tools/{tool_id}
 - [ ] DELETE /tools/{tool_id}
 - [ ] POST /tools/{tool_id}/releases
-- [ ] GET /tools/{tool_id}/releases/{release_id}
-- [ ] PATCH /tools/{tool_id}/releases/{release_id}
-- [ ] DELETE /tools/{tool_id}/releases/{release_id}
-- [ ] POST /tools/{tool_id}/releases/{release_id}/packages
-- [ ] DELETE /tools/{tool_id}/releases/{release_id}/packages/{package_id}
+- [ ] GET /tools/releases/{release_id}
+- [ ] PATCH /tools/releases/{release_id}
+- [ ] DELETE /tools/releases/{release_id}
+- [ ] POST /tools/releases/{release_id}/packages
+- [ ] DELETE /tools/packages/{package_id}
 - [ ] POST /tools/{tool_id}/actions
-- [ ] PATCH /tools/{tool_id}/actions/{action_id}
-- [ ] DELETE /tools/{tool_id}/actions/{action_id}
+- [ ] PATCH /tools/actions/{action_id}
+- [ ] DELETE /tools/actions/{action_id}
 - [ ] POST /tools/{tool_id}/options
-- [ ] PATCH /tools/{tool_id}/options/{option_id}
-- [ ] DELETE /tools/{tool_id}/options/{option_id}
+- [ ] PATCH /tools/options/{option_id}
+- [ ] DELETE /tools/options/{option_id}
 
 ## Settings Page Route
 - [ ] GET /settings
