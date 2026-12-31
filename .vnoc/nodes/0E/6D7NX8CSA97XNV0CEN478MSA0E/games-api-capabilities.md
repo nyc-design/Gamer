@@ -18,6 +18,7 @@ hint: services/backend/games_api
 - CAP(Client API, #Sources: GET /sources, #Source): List game sources with their status
 - CAP(Client API, #Sources: POST /sources/{source_id}/refresh, #Source, #SourceEntry): Refresh a game source
 - CAP(Client API, #Sources: PATCH /sources/{source_id}, #Source): Disable / enable a game source
+- CAP(Client API, #Sources: PATCH /sources/{source_id}, #Source, #SourceEntry): Change the name, address or catalog file of a game source, and read its entries again when the address or file changed
 - CAP(Client API, #Sources: DELETE /sources/{source_id}, #Source): Delete game source catalogs
 - CAP(Client API, #Sources: GET /sources/entries, #SourceEntry): Search the entries of all game sources
 - CAP(Client API, #Sources: GET /sources/entries, #SourceEntry): Search the entries of one game source

@@ -4,7 +4,9 @@ hint: services/backend/client_api
 ---
 # client-api-capabilities
 
-## Sources Page
+The web app has five bottom tabs. Library is the shelf of the user's games, and its Add game button opens the Game Search Page, which in turn opens the Sources Page. Configurations holds controller mappings, hotkeys and shaders. Play holds the sessions and the arcades, and both can open the Session Builder Page. Workshop holds the emulators and the tools. Settings holds the account, the preferences and the providers.
+
+## Sources Page (from Game Search Page)
 
 Wireframe: [sources-page.excalidraw](../../../../.excalidraw/mobile/sources-page.excalidraw)
 
@@ -17,6 +19,8 @@ Wireframe: [sources-page.excalidraw](../../../../.excalidraw/mobile/sources-page
 
 ## Source Addition Modal (from Sources Page)
 
+The modal adds a source. The Edit button of a source on the Sources Page opens the same modal with that source's values, to change them.
+
 Wireframe: [source-addition-modal.excalidraw](../../../../.excalidraw/mobile/source-addition-modal.excalidraw)
 
 ### Sources Page Route
@@ -25,6 +29,7 @@ Wireframe: [source-addition-modal.excalidraw](../../../../.excalidraw/mobile/sou
 - CAP(Source Addition Modal, #Sources Page: POST /sources, #Source): Show that a feed or uploaded file is in no supported format, with the list of supported formats, through Games API
 - CAP(Source Addition Modal, #Sources Page: POST /sources, #Source): Add a game source that is a single link or a torrent, by its address, magnet link or torrent file, through Games API
 - CAP(Source Addition Modal, #Sources Page: POST /sources, #Source, #SourceEntry): Show how many entries the new source has, and how many are matched, need review or are unresolved, through Games API
+- CAP(Source Addition Modal, #Sources Page: PATCH /sources/{source_id}, #Source, #SourceEntry): Change the name, address or catalog file of a game source, and show the entry counts again when the address or file changed, through Games API
 
 ## Source Entry Search Modal (from Sources Page and Game Details Page)
 
@@ -39,7 +44,9 @@ Wireframe: [source-entry-search-modal.excalidraw](../../../../.excalidraw/mobile
 - CAP(Source Entry Search Modal, #Source Entry Search Modal: PUT /source-entries/{entry_id}/match, #SourceEntry): Confirm that a match that needs review is right, without opening the correction sheet, through Games API
 - CAP(Source Entry Search Modal, #Source Entry Search Modal: PUT /source-entries/{entry_id}/match, #SourceEntry): Match an entry to the game the modal was opened from in one tap, through Games API
 
-## Game Search Page
+## Game Search Page (from Game Library Page)
+
+The page opens from the Add game button of the Library tab. Its Sources button opens the Sources Page, where the user adds and changes the places games come from.
 
 Wireframe: [game-search-page.excalidraw](../../../../.excalidraw/mobile/game-search-page.excalidraw)
 
@@ -48,6 +55,8 @@ Wireframe: [game-search-page.excalidraw](../../../../.excalidraw/mobile/game-sea
 - CAP(Game Search Page, #Game Search Page: GET /search, #Game, #LibraryItem): Mark each search result that is already in the library through games api
 
 ## Game Library Page
+
+The Library tab. It shows only the games, as shelves of box art: one shelf per platform that scrolls sideways, while the page scrolls down through the shelves. A game stands on its shelf as its box, or as its cartridge or disc when it has no box art. Adding a game and managing sources start from its Add game button.
 
 Wireframe: [game-library-page.excalidraw](../../../../.excalidraw/mobile/game-library-page.excalidraw)
 
@@ -112,24 +121,35 @@ Wireframe: [save-slot-creation-modal.excalidraw](../../../../.excalidraw/mobile/
 - CAP(Save Slot Creation Modal, #Game Details Page: POST /games/{game_id}/save-slots, #SaveSlot): Create an empty save slot through saves api
 - CAP(Save Slot Creation Modal, #Game Details Page: POST /games/{game_id}/save-slots, #SaveSlot, #SaveVersion): Create a save slot from uploaded save version, which becomes the first version of the branch the slot is pinned to, through saves api
 
-## Arcade Management Page
+## Play Page
 
-Wireframe: [arcade-management-page.excalidraw](../../../../.excalidraw/mobile/arcade-management-page.excalidraw)
+The Play tab, with a Sessions tab first and an Arcades tab second. Both have a button that opens the Session Builder Page: from the Sessions tab with no arcade chosen, and from an arcade with that arcade chosen.
 
-### Arcade Management Page Route
-- CAP(Arcade Management Page, #Arcade Management Page: GET /arcades, #Arcade): Show list of arcades with online status through Arcade API
-- CAP(Arcade Management Page, #Arcade Management Page: POST /arcades/enrollment-codes, #EnrollmentCode): request arcade enrollment code from Arcade API
-- CAP(Arcade Management Page, #Arcade Management Page: DELETE /arcades/{arcade_id}, #Arcade): delete an arcade through the Arcade API
+Wireframe: [play-page.excalidraw](../../../../.excalidraw/mobile/play-page.excalidraw)
 
-## Emulator Page
+### Play Page Route
+- CAP(Play Page, #Play Page: GET /sessions, #Session): List the active sessions, each with its game, arcade and status, through Arcade API
+- CAP(Play Page, #Play Page: GET /sessions, #Session): List past sessions when the user expands them through Arcade API
+- CAP(Play Page, #Play Page: GET /arcades, #Arcade): Show list of arcades with online status through Arcade API
+- CAP(Play Page, #Play Page: GET /arcades, #Arcade, #Session): Show the active sessions of each arcade when the user expands it through Arcade API
+- CAP(Play Page, #Play Page: POST /arcades/enrollment-codes, #EnrollmentCode): request arcade enrollment code from Arcade API
+- CAP(Play Page, #Play Page: DELETE /arcades/{arcade_id}, #Arcade): delete an arcade through the Arcade API
 
-Wireframe: [emulator-page.excalidraw](../../../../.excalidraw/mobile/emulator-page.excalidraw)
+## Workshop Page
+
+The Workshop tab, with an Emulators tab and a Tools tab.
+
+Wireframe: [workshop-page.excalidraw](../../../../.excalidraw/mobile/workshop-page.excalidraw)
 
 ### Emulator Pages Route
-- CAP(Emulator Page, #Emulator Pages: GET /emulators, #Emulator): List the emulators Gamer ships a definition for, with whether each has a release, through arcade api
-- CAP(Emulator Page, #Emulator Pages: GET /emulators, #Runner): List the runners that start PC games, such as Proton and Steam, through arcade api
+- CAP(Workshop Page, #Emulator Pages: GET /emulators, #Emulator): List the emulators Gamer ships a definition for, with whether each has a release, through arcade api
+- CAP(Workshop Page, #Emulator Pages: GET /emulators, #Runner): List the runners that start PC games, such as Proton and Steam, through arcade api
+### Tools Pages Route
+- CAP(Workshop Page, #Tools Pages: GET /tools, #Tool): List available tools through arcade api
+- CAP(Workshop Page, #Tools Pages: GET /tools, #Tool): Mark which tools Gamer ships and which the user created through arcade api
+- CAP(Workshop Page, #Tools Pages: POST /tools, #Tool): Create new tool through arcade api
 
-## Emulator Details Page
+## Emulator Details Page (from Workshop Page)
 
 Wireframe: [emulator-details-page.excalidraw](../../../../.excalidraw/mobile/emulator-details-page.excalidraw)
 
@@ -170,16 +190,7 @@ Wireframe: [emulator-configuration-modal.excalidraw](../../../../.excalidraw/mob
 - CAP(Emulator Configuration Modal, #Emulator Pages: POST /emulators/{emulator_id}/configurations, #Configuration): Create emulator configuration through arcade api
 - CAP(Emulator Configuration Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/configurations/{configuration_id}, #Configuration): Modify emulator configuration through arcade api
 
-## Tools Page
-
-Wireframe: [tools-page.excalidraw](../../../../.excalidraw/mobile/tools-page.excalidraw)
-
-### Tools Pages Route
-- CAP(Tools Page, #Tools Pages: GET /tools, #Tool): List available tools through arcade api
-- CAP(Tools Page, #Tools Pages: GET /tools, #Tool): Mark which tools Gamer ships and which the user created through arcade api
-- CAP(Tools Page, #Tools Pages: POST /tools, #Tool): Create new tool through arcade api
-
-## Tools Detail Page
+## Tools Detail Page (from Workshop Page)
 
 Wireframe: [tools-detail-page.excalidraw](../../../../.excalidraw/mobile/tools-detail-page.excalidraw)
 
@@ -236,7 +247,9 @@ Wireframe: [action-modal.excalidraw](../../../../.excalidraw/mobile/action-modal
 - CAP(Action Modal, #Tools Pages: PATCH /tools/{tool_id}/actions/{action_id}, #Tool): Modify an action of a tool the user created through arcade api
 
 
-## Session Builder Page
+## Session Builder Page (from Play Page and Game Details Page)
+
+The page opens from the Sessions tab of the Play Page with nothing chosen, from an arcade on the Arcades tab with that arcade chosen, and from the Play button of the Game Details Page with that game chosen.
 
 Wireframe: [session-builder-page.excalidraw](../../../../.excalidraw/mobile/session-builder-page.excalidraw)
 
@@ -254,12 +267,11 @@ Wireframe: [session-builder-page.excalidraw](../../../../.excalidraw/mobile/sess
 - CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session): Mark one added game as the launch game, which is the game the emulator starts, through arcade api
 - CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session, #SaveSlot): Require a save slot, existing or new, for the launch game only through arcade api
 
-## Session Management Page
+## Session Management Page (from Play Page)
 
 Wireframe: [session-management-page.excalidraw](../../../../.excalidraw/mobile/session-management-page.excalidraw)
 
 ### Session Management Page Route
-- CAP(Session Management Page, #Session Management Page: GET /sessions, #Session): List the user's sessions through Arcade API
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session): show session status through Arcade API
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show status of configuration change through Arcade API
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show status of additions to session through Arcade API
@@ -277,6 +289,8 @@ Wireframe: [session-management-page.excalidraw](../../../../.excalidraw/mobile/s
 
 ## Settings / Account Page
 
+The Settings tab.
+
 Wireframe: [settings-account-page.excalidraw](../../../../.excalidraw/mobile/settings-account-page.excalidraw)
 
 ### Settings / Account Page Route
@@ -293,7 +307,7 @@ Wireframe: [settings-account-page.excalidraw](../../../../.excalidraw/mobile/set
 
 ## Configurations Page
 
-The page holds the configurations the user reuses across sessions, in three tabs: Hotkeys, Shaders and Controller mappings. Emulator configurations stay on the Emulator Details Page, because their settings belong to one emulator.
+The page holds the configurations the user reuses across sessions, in three tabs: Controller mappings, Hotkeys and Shaders. It is the Configurations tab. Emulator configurations stay on the Emulator Details Page, because their settings belong to one emulator.
 
 Gamer ships a list of shaders that were tested on the arcade image. A shader preset is one of those shaders with the user's own parameter values, such as scanline strength. A session uses a shipped shader as it is, a shader preset, or no shader.
 
@@ -365,6 +379,7 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 ## Sources Page Route
 - [ ] GET /sources
 - [ ] POST /sources
+- [ ] PATCH /sources/{source_id}
 - [ ] POST /sources/{source_id}/refresh
 - [ ] PUT /sources/{source_id}/enabled
 - [ ] DELETE /sources/{source_id}
@@ -417,7 +432,8 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] GET /session-builder/choices
 - [ ] POST /session-builder/start
 
-## Arcade Management Page Route
+## Play Page Route
+- [ ] GET /sessions
 - [ ] GET /arcades
 - [ ] POST /arcades/enrollment-codes
 - [ ] DELETE /arcades/{arcade_id}
@@ -463,7 +479,6 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] DELETE /tools/{tool_id}/options/{option_id}
 
 ## Session Management Page Route
-- [ ] GET /sessions
 - [ ] GET /sessions/{session_id}
 - [ ] PUT /sessions/{session_id}/configurations
 - [ ] POST /sessions/{session_id}/additions

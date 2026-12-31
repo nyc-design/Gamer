@@ -15,6 +15,7 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Sessions: POST /sessions, #Session, #Command): Start session
 - CAP(Client API, #Sessions: POST /sessions, #Session, #Command): Start a session with one launch game and any number of other games, each with the save slot chosen for it or none
 - CAP(Client API, #Sessions: GET /sessions, #Session): List the user's sessions
+- CAP(Client API, #Sessions: GET /sessions, #Session): Filter the user's sessions by active or past, and by arcade
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session): Check session status, including recovering or removing a stale or failed session
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session): Show save version result upon session end
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session): Show Punktfunk connection details
