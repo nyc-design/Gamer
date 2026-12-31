@@ -12,6 +12,8 @@ The web app has five bottom tabs. Library is the shelf of the user's games, and 
 
 The page a signed-out user gets, with no tab bar. Gamer keeps no passwords: ZITADEL, the identity provider, shows the sign-in and the account creation forms on its own pages, and sends the user back to the web app. The first sign-in of an account creates the Gamer user.
 
+Not decided yet (set aside on 2026-12-31): whether the sign-in and account creation forms stay on ZITADEL's pages or become forms of the web app, and whether anyone can create an account or only invited people. The wireframe shows ZITADEL's pages until that is decided.
+
 Wireframe: [login-page.excalidraw](../../../../.excalidraw/mobile/login-page.excalidraw)
 
 ### Login Page Route
@@ -308,26 +310,26 @@ Wireframe: [emulator-configuration-modal.excalidraw](../../../../.excalidraw/mob
 - CAP(Emulator Configuration Modal, #Emulator Pages: POST /emulators/{emulator_id}/configurations, #Configuration): Create emulator configuration through arcade api
 - CAP(Emulator Configuration Modal, #Emulator Pages: PATCH /emulators/{emulator_id}/configurations/{configuration_id}, #Configuration): Modify emulator configuration through arcade api
 
-## Tools Detail Page (from Workshop Page)
+## Tool Details Page (from Workshop Page)
 
-Wireframe: [tools-detail-page.excalidraw](../../../../.excalidraw/mobile/tools-detail-page.excalidraw)
+Wireframe: [tool-details-page.excalidraw](../../../../.excalidraw/mobile/tool-details-page.excalidraw)
 
 ### Tools Pages Route
-- CAP(Tools Detail Page, #Tools Pages: GET /tools/{tool_id}, #Tool): Show tool details and releases through arcade api
-- CAP(Tools Detail Page, #Tools Pages: GET /tools/{tool_id}, #Tool): Show a tool Gamer ships as read-only, because only a tool the user created can be changed, through arcade api
-- CAP(Tools Detail Page, #Tools Pages: DELETE /tools/{tool_id}/releases/{release_id}, #Tool): Delete tool release through arcade api
-- CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Modify tool settings through arcade api
-- CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Set when the tool runs: before launch, around the emulator, alongside it, or loaded by the emulator, through arcade api
-- CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Set the operating systems, platforms, emulators and runners the tool works with through arcade api
-- CAP(Tools Detail Page, #Tools Pages: GET /tools/{tool_id}, #Tool): List the options of the tool, which are the values the user chooses for the tool in the Session Builder, through arcade api
-- CAP(Tools Detail Page, #Tools Pages: GET /tools/{tool_id}, #Tool): Warn about an option that no release's launch command uses through arcade api
-- CAP(Tools Detail Page, #Tools Pages: DELETE /tools/{tool_id}/options/{option_id}, #Tool): Delete an option of a tool the user created through arcade api
-- CAP(Tools Detail Page, #Tools Pages: GET /tools/{tool_id}, #Tool): List the actions of the tool, each as a key press or a command, through arcade api
-- CAP(Tools Detail Page, #Tools Pages: DELETE /tools/{tool_id}/actions/{action_id}, #Tool): Delete an action of a tool the user created through arcade api
-- CAP(Tools Detail Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Set the default release of the tool through arcade api
-- CAP(Tools Detail Page, #Tools Pages: DELETE /tools/{tool_id}, #Tool): Delete tool through arcade api
+- CAP(Tool Details Page, #Tools Pages: GET /tools/{tool_id}, #Tool): Show tool details and releases through arcade api
+- CAP(Tool Details Page, #Tools Pages: GET /tools/{tool_id}, #Tool): Show a tool Gamer ships as read-only, because only a tool the user created can be changed, through arcade api
+- CAP(Tool Details Page, #Tools Pages: DELETE /tools/{tool_id}/releases/{release_id}, #Tool): Delete tool release through arcade api
+- CAP(Tool Details Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Modify tool settings through arcade api
+- CAP(Tool Details Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Set when the tool runs: before launch, around the emulator, alongside it, or loaded by the emulator, through arcade api
+- CAP(Tool Details Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Set the operating systems, platforms, emulators and runners the tool works with through arcade api
+- CAP(Tool Details Page, #Tools Pages: GET /tools/{tool_id}, #Tool): List the options of the tool, which are the values the user chooses for the tool in the Session Builder, through arcade api
+- CAP(Tool Details Page, #Tools Pages: GET /tools/{tool_id}, #Tool): Warn about an option that no release's launch command uses through arcade api
+- CAP(Tool Details Page, #Tools Pages: DELETE /tools/{tool_id}/options/{option_id}, #Tool): Delete an option of a tool the user created through arcade api
+- CAP(Tool Details Page, #Tools Pages: GET /tools/{tool_id}, #Tool): List the actions of the tool, each as a key press or a command, through arcade api
+- CAP(Tool Details Page, #Tools Pages: DELETE /tools/{tool_id}/actions/{action_id}, #Tool): Delete an action of a tool the user created through arcade api
+- CAP(Tool Details Page, #Tools Pages: PATCH /tools/{tool_id}, #Tool): Set the default release of the tool through arcade api
+- CAP(Tool Details Page, #Tools Pages: DELETE /tools/{tool_id}, #Tool): Delete tool through arcade api
 
-## Tool Release Modal (from Tools Detail Page)
+## Tool Release Modal (from Tool Details Page)
 
 Wireframe: [tool-release-modal.excalidraw](../../../../.excalidraw/mobile/tool-release-modal.excalidraw)
 
@@ -341,7 +343,7 @@ Wireframe: [tool-release-modal.excalidraw](../../../../.excalidraw/mobile/tool-r
 - CAP(Tool Release Modal, #Tools Pages: PATCH /tools/{tool_id}/releases/{release_id}, #Tool): Set the launch arguments and environment variables of a release of a tool the user created, for every package or for one, through arcade api
 - CAP(Tool Release Modal, #Tools Pages: PATCH /tools/{tool_id}/releases/{release_id}, #Tool): Set the files a release of a tool the user created places inside the emulator's folders, for a tool the emulator loads, through arcade api
 
-## Option Modal (from Tools Detail Page)
+## Option Modal (from Tool Details Page)
 
 Wireframe: [option-modal.excalidraw](../../../../.excalidraw/mobile/option-modal.excalidraw)
 
@@ -349,7 +351,7 @@ Wireframe: [option-modal.excalidraw](../../../../.excalidraw/mobile/option-modal
 - CAP(Option Modal, #Tools Pages: POST /tools/{tool_id}/options, #Tool): Add an option to a tool the user created: a name, a type of on/off, number, text or choice, the choices and a default, through arcade api
 - CAP(Option Modal, #Tools Pages: PATCH /tools/{tool_id}/options/{option_id}, #Tool): Modify an option of a tool the user created through arcade api
 
-## Action Modal (from Emulator Details Page and Tools Detail Page)
+## Action Modal (from Emulator Details Page and Tool Details Page)
 
 Wireframe: [action-modal.excalidraw](../../../../.excalidraw/mobile/action-modal.excalidraw)
 
@@ -364,24 +366,24 @@ Wireframe: [action-modal.excalidraw](../../../../.excalidraw/mobile/action-modal
 - CAP(Action Modal, #Tools Pages: POST /tools/{tool_id}/actions, #Tool): Reject an action whose name the tool already uses through arcade api
 - CAP(Action Modal, #Tools Pages: PATCH /tools/{tool_id}/actions/{action_id}, #Tool): Modify an action of a tool the user created through arcade api
 
-## Settings / Account Page
+## Settings Page
 
 The Settings tab.
 
-Wireframe: [settings-account-page.excalidraw](../../../../.excalidraw/mobile/settings-account-page.excalidraw)
+Wireframe: [settings-page.excalidraw](../../../../.excalidraw/mobile/settings-page.excalidraw)
 
-### Settings / Account Page Route
-- CAP(Settings / Account Page, #Settings / Account Page: GET /settings, #UserSettings): List settings for user
-- CAP(Settings / Account Page, #Settings / Account Page: GET /settings, #Connection): Show list of connected / not connected providers through Credentials API
-- CAP(Settings / Account Page, #Settings / Account Page: PATCH /settings, #UserSettings): Set settings (including defaults for providers)
-- CAP(Settings / Account Page, #Settings / Account Page: POST /settings/providers/{provider_id}/login, #Connection): Login to providers through Credentials API
-- CAP(Settings / Account Page, #Settings / Account Page: GET /settings/providers/{provider_id}/login, #Connection): Show login status while a provider waits for approval through Credentials API
-- CAP(Settings / Account Page, #Settings / Account Page: POST /settings/providers/{provider_id}/login/complete, #Connection): Finish a login after the provider sends the user back to the web app through Credentials API
-- CAP(Settings / Account Page, #Settings / Account Page: POST /settings/providers/{provider_id}/logout, #Connection): Logout from providers through Credentials API
+### Settings Page Route
+- CAP(Settings Page, #Settings Page: GET /settings, #UserSettings): List settings for user
+- CAP(Settings Page, #Settings Page: GET /settings, #Connection): Show list of connected / not connected providers through Credentials API
+- CAP(Settings Page, #Settings Page: PATCH /settings, #UserSettings): Set settings (including defaults for providers)
+- CAP(Settings Page, #Settings Page: POST /settings/providers/{provider_id}/login, #Connection): Login to providers through Credentials API
+- CAP(Settings Page, #Settings Page: GET /settings/providers/{provider_id}/login, #Connection): Show login status while a provider waits for approval through Credentials API
+- CAP(Settings Page, #Settings Page: POST /settings/providers/{provider_id}/login/complete, #Connection): Finish a login after the provider sends the user back to the web app through Credentials API
+- CAP(Settings Page, #Settings Page: POST /settings/providers/{provider_id}/logout, #Connection): Logout from providers through Credentials API
 
 ### Login Page Route
-- CAP(Settings / Account Page, #Login Page: GET /auth/session, #User): Show the email of the signed-in account
-- CAP(Settings / Account Page, #Login Page: POST /auth/logout, #User): Sign out of Gamer in this browser, and show the Login Page
+- CAP(Settings Page, #Login Page: GET /auth/session, #User): Show the email of the signed-in account
+- CAP(Settings Page, #Login Page: POST /auth/logout, #User): Sign out of Gamer in this browser, and show the Login Page
 
 # Endpoints
 
@@ -531,7 +533,7 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] PATCH /tools/{tool_id}/options/{option_id}
 - [ ] DELETE /tools/{tool_id}/options/{option_id}
 
-## Settings / Account Page Route
+## Settings Page Route
 - [ ] GET /settings
 - [ ] PATCH /settings
 - [ ] POST /settings/providers/{provider_id}/login
