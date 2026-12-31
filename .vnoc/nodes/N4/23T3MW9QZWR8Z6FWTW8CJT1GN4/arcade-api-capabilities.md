@@ -109,7 +109,14 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Configurations: GET /configurations, #Configuration): List hotkey profiles
 - CAP(Client API, #Configurations: GET /configurations/{configuration_id}, #Configuration): Show hotkey profile details
 - CAP(Client API, #Configurations: DELETE /configurations/{configuration_id}, #Configuration): Delete hotkey profile
-- CAP(Client API, #Configurations: GET /configurations, #Configuration): List shader presets
+- CAP(Client API, #Configurations: GET /configurations/shaders, #Configuration): List the shaders Gamer ships, which are tested on the Gamer image, each with a short description
+- CAP(Client API, #Configurations: GET /configurations/shaders/{shader_id}, #Configuration): Show the parameters of a shipped shader, each with its range, step and default
+- CAP(Client API, #Configurations: GET /configurations, #Configuration): List the user's shader presets
+- CAP(Client API, #Configurations: POST /configurations, #Configuration): Create a shader preset from a shipped shader, with the parameter values the user changed
+- CAP(Client API, #Configurations: POST /configurations, #Configuration): Reject a shader preset with a parameter the shader does not have or a value outside the parameter's range
+- CAP(Client API, #Configurations: GET /configurations/{configuration_id}, #Configuration): Show shader preset details
+- CAP(Client API, #Configurations: PATCH /configurations/{configuration_id}, #Configuration): Modify shader preset
+- CAP(Client API, #Configurations: DELETE /configurations/{configuration_id}, #Configuration): Delete shader preset
 
 ## Arcade Agent
 
@@ -213,6 +220,8 @@ hint: services/backend/arcade_api
 - [ ] POST /configurations
 - [ ] GET /configurations/controls
 - [ ] GET /configurations/hotkey-actions
+- [ ] GET /configurations/shaders
+- [ ] GET /configurations/shaders/{shader_id}
 - [ ] GET /configurations/{configuration_id}
 - [ ] PATCH /configurations/{configuration_id}
 - [ ] DELETE /configurations/{configuration_id}

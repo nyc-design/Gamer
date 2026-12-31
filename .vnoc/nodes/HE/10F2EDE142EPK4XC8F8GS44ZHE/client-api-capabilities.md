@@ -257,6 +257,7 @@ Wireframe: [session-builder-page.excalidraw](../../../../.excalidraw/mobile/sess
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/games, #LibraryItem): Search the library as the user types, to add a game to the session, through games api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #SaveSlot): List the save slots of each added game, to choose one or none per game, through saves api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Emulator, #Arcade, #Tool, #Configuration): emulators, arcades, tools, and configurations through arcade api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Configuration): List the shipped shaders and the user's shader presets, to choose one or no shader, through arcade api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #FirmwareFile): Show missing firmware for the selected emulator through arcade api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Tool): Show the options of each selected tool, with their defaults, through arcade api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Configuration, #Emulator, #Tool): Show how many bindings of the chosen hotkey profile work with the chosen emulator and tools through arcade api
@@ -294,6 +295,8 @@ Wireframe: [settings-account-page.excalidraw](../../../../.excalidraw/mobile/set
 - CAP(Settings / Account Page, #Settings / Account Page: GET /settings, #UserSettings): List settings for user
 - CAP(Settings / Account Page, #Settings / Account Page: GET /settings, #Connection): Show list of connected / not connected providers through Credentials API
 - CAP(Settings / Account Page, #Settings / Account Page: GET /settings, #Configuration): List hotkey profiles through arcade api
+- CAP(Settings / Account Page, #Settings / Account Page: GET /settings, #Configuration): List the user's shader presets, each with the shader it is based on, through arcade api
+- CAP(Settings / Account Page, #Settings / Account Page: DELETE /settings/shader-presets/{preset_id}, #Configuration): Delete a shader preset through arcade api
 - CAP(Settings / Account Page, #Settings / Account Page: PATCH /settings, #UserSettings): Set settings (including defaults for providers)
 - CAP(Settings / Account Page, #Settings / Account Page: POST /settings/providers/{provider_id}/login, #Connection): Login to providers through Credentials API
 - CAP(Settings / Account Page, #Settings / Account Page: GET /settings/providers/{provider_id}/login, #Connection): Show login status while a provider waits for approval through Credentials API
@@ -304,6 +307,19 @@ Wireframe: [settings-account-page.excalidraw](../../../../.excalidraw/mobile/set
 
 ### Not mapped yet
 - CAP(Settings / Account Page, #unmapped): User account creation and login
+
+## Shader Preset Modal (from Settings / Account Page)
+
+Gamer ships a list of shaders that were tested on the arcade image. A shader preset is one of those shaders with the user's own parameter values, such as scanline strength. A session uses a shipped shader as it is, a shader preset, or no shader.
+
+Wireframe: [shader-preset-modal.excalidraw](../../../../.excalidraw/mobile/shader-preset-modal.excalidraw)
+
+### Settings / Account Page Route
+- CAP(Shader Preset Modal, #Settings / Account Page: GET /settings/shaders, #Configuration): List the shaders Gamer ships, each with a short description, through arcade api
+- CAP(Shader Preset Modal, #Settings / Account Page: GET /settings/shaders/{shader_id}, #Configuration): Show the parameters of a shipped shader, each with its range, step and default, through arcade api
+- CAP(Shader Preset Modal, #Settings / Account Page: POST /settings/shader-presets, #Configuration): Create a shader preset from a shipped shader, with a name and the parameter values the user changed, through arcade api
+- CAP(Shader Preset Modal, #Settings / Account Page: GET /settings/shader-presets/{preset_id}, #Configuration): Show a shader preset with its parameter values through arcade api
+- CAP(Shader Preset Modal, #Settings / Account Page: PATCH /settings/shader-presets/{preset_id}, #Configuration): Rename a shader preset or change its parameter values through arcade api
 
 ## Hotkey Profile Page (from Settings / Account Page)
 
@@ -459,6 +475,12 @@ Each route is one page or modal. Its first endpoint loads everything the page sh
 - [ ] POST /settings/providers/{provider_id}/login/complete
 - [ ] POST /settings/providers/{provider_id}/logout
 - [ ] GET /settings/hotkey-actions
+- [ ] GET /settings/shaders
+- [ ] GET /settings/shaders/{shader_id}
+- [ ] POST /settings/shader-presets
+- [ ] GET /settings/shader-presets/{preset_id}
+- [ ] PATCH /settings/shader-presets/{preset_id}
+- [ ] DELETE /settings/shader-presets/{preset_id}
 - [ ] POST /settings/hotkey-profiles
 - [ ] GET /settings/hotkey-profiles/{profile_id}
 - [ ] PATCH /settings/hotkey-profiles/{profile_id}

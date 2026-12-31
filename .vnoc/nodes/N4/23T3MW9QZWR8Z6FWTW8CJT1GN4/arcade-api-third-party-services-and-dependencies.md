@@ -65,10 +65,11 @@ A candidate. Most emulators publish their builds as GitHub releases, so an emula
 
 ## libretro slang shaders
 
-A candidate. The public collection of shader presets that the shader layer of the Gamer image runs. The list of presets the user can pick would come from it.
+The public collection of shaders that the shader layer of the Gamer image runs. Gamer ships a tested subset of it as its list of shaders. A user's shader preset is one of those shaders with other parameter values, so it adds no file from outside the collection.
 
 ### Configurations Route
-- DEP(libretro slang shaders, #Configurations: GET /configurations, #Configuration, #dataset): List the shader presets a session can use
+- DEP(libretro slang shaders, #Configurations: GET /configurations/shaders, #Configuration, #dataset): List the shaders a session can use, from the subset Gamer tested
+- DEP(libretro slang shaders, #Configurations: GET /configurations/shaders/{shader_id}, #Configuration, #dataset): Read the parameters of a shader, with range, step and default, from the parameter lines of its files
 
 ## Not third parties of the Arcade API
 
