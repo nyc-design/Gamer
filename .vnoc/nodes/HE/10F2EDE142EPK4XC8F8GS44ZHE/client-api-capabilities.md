@@ -255,7 +255,7 @@ Wireframe: [session-management-page.excalidraw](../../../../.excalidraw/mobile/s
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session): show Punktfunk connection details through Arcade API
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #SaveVersion): show save slot result, which is the new version and its branch, through Arcade API
 - CAP(Session Management Page, #Session Management Page: POST /sessions/{session_id}/actions, #Session, #Command): Initiate action through Arcade API
-- CAP(Session Management Page, #Session Management Page: POST /sessions/{session_id}/end, #Session): end session through Arcade API
+- CAP(Session Management Page, #Session Management Page: POST /sessions/{session_id}/stop, #Session): end session through Arcade API
 
 ## Session Addition Modal (from Session Management Page)
 
@@ -416,157 +416,317 @@ Wireframe: [settings-page.excalidraw](../../../../.excalidraw/mobile/settings-pa
 
 Each route is one page or modal. Its first endpoint loads everything the page shows, and the others are the page's actions.
 
+The list under an endpoint names the service endpoints it calls. "No service call" means the Client API answers from its own data or from ZITADEL.
+
 The paths follow [docs/api-conventions.md](../../../../docs/api-conventions.md). In short, a path holds an identifier only for the thing the call acts on, a create names its parent in the request model, and a list filters by parent in the query. The same rules hold for the internal services.
 
 ## Login Page Route
 - [ ] GET /auth/session
+  - no service call
 - [ ] GET /auth/login
+  - no service call
 - [ ] GET /auth/callback
+  - no service call
 - [ ] POST /auth/logout
+  - no service call
 
 ## Game Library Page Route
 - [ ] GET /library
+  - Games API: GET /library
+  - Games API: GET /assets
 - [ ] DELETE /library/{game_id}
+  - Games API: DELETE /library/{item_id}
 
 ## Game Search Page Route
 - [ ] GET /search
+  - Games API: GET /games
+  - Games API: GET /library
 
 ## Sources Page Route
 - [ ] GET /sources
+  - Games API: GET /sources
 - [ ] POST /sources
+  - Games API: POST /sources
 - [ ] PATCH /sources/{source_id}
+  - Games API: PATCH /sources/{source_id}
 - [ ] POST /sources/{source_id}/refresh
+  - Games API: POST /sources/{source_id}/refresh
 - [ ] PUT /sources/{source_id}/enabled
+  - Games API: PATCH /sources/{source_id}
 - [ ] DELETE /sources/{source_id}
+  - Games API: DELETE /sources/{source_id}
 
 ## Source Entry Search Modal Route
 - [ ] GET /source-entries
+  - Games API: GET /sources/entries
 - [ ] GET /source-entries/game-options
+  - Games API: GET /games
 - [ ] PUT /source-entries/{entry_id}/match
+  - Games API: PATCH /sources/entries/{entry_id}
 
 ## Game Details Page Route
 - [ ] GET /games/{game_id}
+  - Games API: GET /games/{game_id}
+  - Games API: GET /library/{item_id}
+  - Games API: GET /sources/entries
+  - Games API: GET /assets
+  - Saves API: GET /slots
+  - Saves API: GET /captures
 - [ ] GET /games/{game_id}/additions
+  - Games API: GET /library/{item_id}
 - [ ] PUT /games/{game_id}/preferred-release
+  - Games API: PATCH /library/{item_id}
 - [ ] POST /games/releases
+  - Games API: POST /library
+  - Games API: POST /library/releases
 - [ ] PUT /games/releases/{release_id}/identification
+  - Games API: PATCH /library/releases/{release_id}
 - [ ] POST /games/releases/{release_id}/move
+  - Games API: PATCH /library/releases/{release_id}
 - [ ] POST /games/releases/{release_id}/dismiss-warnings
+  - Games API: PATCH /library/releases/{release_id}
 - [ ] DELETE /games/releases/{release_id}
+  - Games API: DELETE /library/releases/{release_id}
 - [ ] POST /games/dlc
+  - Games API: POST /library/dlc
 - [ ] PUT /games/dlc/{dlc_id}/identification
+  - Games API: PATCH /library/dlc/{dlc_id}
 - [ ] POST /games/dlc/{dlc_id}/move
+  - Games API: PATCH /library/dlc/{dlc_id}
 - [ ] POST /games/dlc/{dlc_id}/dismiss-warnings
+  - Games API: PATCH /library/dlc/{dlc_id}
 - [ ] DELETE /games/dlc/{dlc_id}
+  - Games API: DELETE /library/dlc/{dlc_id}
 - [ ] POST /games/assets
+  - Games API: POST /assets
 - [ ] DELETE /games/assets/{asset_id}
+  - Games API: DELETE /assets/{asset_id}
 - [ ] GET /games/files/{file_id}/resolve
+  - Games API: GET /library/files/{file_id}/resolve
 - [ ] GET /games/captures/{capture_id}/resolve
+  - Saves API: GET /captures/{capture_id}/resolve
 - [ ] PATCH /games/captures/{capture_id}
+  - Saves API: PATCH /captures/{capture_id}
 - [ ] DELETE /games/captures/{capture_id}
+  - Saves API: DELETE /captures/{capture_id}
 - [ ] POST /games/save-slots
+  - Saves API: POST /slots
 
 ## Save Slot Modal Route
 - [ ] GET /save-slots/{slot_id}
+  - Saves API: GET /slots/{slot_id}
+  - Saves API: GET /versions
 - [ ] PUT /save-slots/{slot_id}/name
+  - Saves API: PATCH /slots/{slot_id}
 - [ ] PUT /save-slots/{slot_id}/branch
+  - Saves API: PATCH /slots/{slot_id}
 - [ ] DELETE /save-slots/branches/{branch_id}
+  - Saves API: DELETE /branches/{branch_id}
 - [ ] POST /save-slots/{slot_id}/saves
+  - Saves API: POST /slots/{slot_id}/saves
 - [ ] PUT /save-slots/versions/{version_id}/keep
+  - Saves API: PATCH /versions/{version_id}
 - [ ] POST /save-slots/versions/{version_id}/restore
+  - Saves API: POST /branches
+  - Saves API: PATCH /slots/{slot_id}
 - [ ] GET /save-slots/versions/{version_id}/export
+  - Saves API: GET /versions/{version_id}/export
 - [ ] POST /save-slots/branches/{branch_id}/copy
+  - Saves API: POST /slots
 - [ ] DELETE /save-slots/{slot_id}
+  - Saves API: DELETE /slots/{slot_id}
 
 ## Configurations Page Route
 - [ ] GET /hotkey-profiles
+  - Arcade API: GET /hotkey-profiles
 - [ ] GET /hotkey-actions
+  - Arcade API: GET /hotkey-profiles/actions
 - [ ] POST /hotkey-profiles
+  - Arcade API: POST /hotkey-profiles
 - [ ] GET /hotkey-profiles/{profile_id}
+  - Arcade API: GET /hotkey-profiles/{profile_id}
 - [ ] PATCH /hotkey-profiles/{profile_id}
+  - Arcade API: PATCH /hotkey-profiles/{profile_id}
 - [ ] DELETE /hotkey-profiles/{profile_id}
+  - Arcade API: DELETE /hotkey-profiles/{profile_id}
 - [ ] POST /hotkey-profiles/bindings
+  - Arcade API: POST /hotkey-profiles/bindings
 - [ ] PATCH /hotkey-profiles/bindings/{binding_id}
+  - Arcade API: PATCH /hotkey-profiles/bindings/{binding_id}
 - [ ] DELETE /hotkey-profiles/bindings/{binding_id}
+  - Arcade API: DELETE /hotkey-profiles/bindings/{binding_id}
 - [ ] PUT /hotkey-profiles/{profile_id}/default
+  - no service call
 - [ ] GET /shaders
+  - Arcade API: GET /shaders
+  - Arcade API: GET /shaders/presets
 - [ ] POST /shaders/presets
+  - Arcade API: POST /shaders/presets
 - [ ] GET /shaders/presets/{preset_id}
+  - Arcade API: GET /shaders/presets/{preset_id}
 - [ ] PATCH /shaders/presets/{preset_id}
+  - Arcade API: PATCH /shaders/presets/{preset_id}
 - [ ] DELETE /shaders/presets/{preset_id}
+  - Arcade API: DELETE /shaders/presets/{preset_id}
 - [ ] GET /shaders/{shader_id}
+  - Arcade API: GET /shaders/{shader_id}
 - [ ] GET /controller-mappings
+  - Arcade API: GET /controller-mappings
 - [ ] POST /controller-mappings
+  - Arcade API: POST /controller-mappings
 - [ ] GET /controller-mappings/emulators
+  - Arcade API: GET /emulators
 - [ ] GET /controller-mappings/emulators/{emulator_id}/controls
+  - Arcade API: GET /controller-mappings/controls
 - [ ] GET /controller-mappings/{mapping_id}
+  - Arcade API: GET /controller-mappings/{mapping_id}
 - [ ] PATCH /controller-mappings/{mapping_id}
+  - Arcade API: PATCH /controller-mappings/{mapping_id}
 - [ ] DELETE /controller-mappings/{mapping_id}
+  - Arcade API: DELETE /controller-mappings/{mapping_id}
 
 ## Play Page Route
 - [ ] GET /sessions
+  - Arcade API: GET /sessions
 - [ ] GET /arcades
+  - Arcade API: GET /arcades
+  - Arcade API: GET /sessions
 - [ ] POST /arcades/enrollment-codes
+  - Arcade API: POST /arcades/enrollment-codes
 - [ ] DELETE /arcades/{arcade_id}
+  - Arcade API: DELETE /arcades/{arcade_id}
 
 ## Session Builder Page Route
 - [ ] GET /session-builder
+  - Arcade API: GET /arcades
 - [ ] GET /session-builder/games
+  - Games API: GET /library
 - [ ] GET /session-builder/choices
+  - Saves API: GET /slots
+  - Arcade API: GET /arcades
+  - Arcade API: GET /emulators
+  - Arcade API: GET /emulators/{emulator_id}
+  - Arcade API: GET /firmware
+  - Arcade API: GET /emulators/configurations
+  - Arcade API: GET /tools
+  - Arcade API: GET /tools/{tool_id}
+  - Arcade API: GET /controller-mappings
+  - Arcade API: GET /hotkey-profiles
+  - Arcade API: GET /hotkey-profiles/{profile_id}
+  - Arcade API: GET /shaders
+  - Arcade API: GET /shaders/presets
 - [ ] POST /session-builder/start
+  - Arcade API: POST /sessions
 
 ## Session Management Page Route
 - [ ] GET /sessions/{session_id}
+  - Arcade API: GET /sessions/{session_id}
+  - Arcade API: GET /sessions/{session_id}/actions
+  - Saves API: GET /slots/{slot_id}
 - [ ] GET /sessions/{session_id}/choices
+  - Saves API: GET /slots
+  - Arcade API: GET /tools
+  - Arcade API: GET /controller-mappings
+  - Arcade API: GET /hotkey-profiles
+  - Arcade API: GET /shaders
+  - Arcade API: GET /shaders/presets
 - [ ] GET /sessions/{session_id}/games
+  - Games API: GET /library
 - [ ] PATCH /sessions/{session_id}
+  - Arcade API: PATCH /sessions/{session_id}
 - [ ] POST /sessions/{session_id}/actions
-- [ ] POST /sessions/{session_id}/end
+  - Arcade API: POST /sessions/{session_id}/actions
+- [ ] POST /sessions/{session_id}/stop
+  - Arcade API: POST /sessions/{session_id}/stop
 
 ## Emulator Pages Route
 - [ ] GET /emulators
+  - Arcade API: GET /emulators
 - [ ] GET /emulators/{emulator_id}
+  - Arcade API: GET /emulators/{emulator_id}
+  - Arcade API: GET /firmware
+  - Arcade API: GET /emulators/configurations
 - [ ] PATCH /emulators/{emulator_id}
+  - Arcade API: PATCH /emulators/{emulator_id}
 - [ ] PUT /emulators/platforms/{platform}/default
+  - Arcade API: PUT /emulators/platforms/{platform}/default
 - [ ] POST /emulators/releases
+  - Arcade API: POST /emulators/releases
 - [ ] GET /emulators/releases/{release_id}
+  - Arcade API: GET /emulators/releases/{release_id}
 - [ ] DELETE /emulators/releases/{release_id}
+  - Arcade API: DELETE /emulators/releases/{release_id}
 - [ ] POST /emulators/packages
+  - Arcade API: POST /emulators/packages
 - [ ] DELETE /emulators/packages/{package_id}
+  - Arcade API: DELETE /emulators/packages/{package_id}
 - [ ] POST /emulators/actions
+  - Arcade API: POST /emulators/actions
 - [ ] PATCH /emulators/actions/{action_id}
+  - Arcade API: PATCH /emulators/actions/{action_id}
 - [ ] DELETE /emulators/actions/{action_id}
+  - Arcade API: DELETE /emulators/actions/{action_id}
 - [ ] POST /emulators/firmware
+  - Arcade API: POST /firmware
 - [ ] DELETE /emulators/firmware/{firmware_id}
+  - Arcade API: DELETE /firmware/{firmware_id}
 - [ ] GET /emulators/{emulator_id}/configuration-settings
+  - Arcade API: GET /emulators/{emulator_id}
 - [ ] POST /emulators/configurations
+  - Arcade API: POST /emulators/configurations
 - [ ] GET /emulators/configurations/{configuration_id}
+  - Arcade API: GET /emulators/configurations/{configuration_id}
 - [ ] PATCH /emulators/configurations/{configuration_id}
+  - Arcade API: PATCH /emulators/configurations/{configuration_id}
 - [ ] DELETE /emulators/configurations/{configuration_id}
+  - Arcade API: DELETE /emulators/configurations/{configuration_id}
 
 ## Tools Pages Route
 - [ ] GET /tools
+  - Arcade API: GET /tools
 - [ ] POST /tools
+  - Arcade API: POST /tools
 - [ ] GET /tools/{tool_id}
+  - Arcade API: GET /tools/{tool_id}
 - [ ] PATCH /tools/{tool_id}
+  - Arcade API: PATCH /tools/{tool_id}
 - [ ] DELETE /tools/{tool_id}
+  - Arcade API: DELETE /tools/{tool_id}
 - [ ] POST /tools/releases
+  - Arcade API: POST /tools/releases
 - [ ] GET /tools/releases/{release_id}
+  - Arcade API: GET /tools/releases/{release_id}
 - [ ] PATCH /tools/releases/{release_id}
+  - Arcade API: PATCH /tools/releases/{release_id}
 - [ ] DELETE /tools/releases/{release_id}
+  - Arcade API: DELETE /tools/releases/{release_id}
 - [ ] POST /tools/packages
+  - Arcade API: POST /tools/packages
 - [ ] DELETE /tools/packages/{package_id}
+  - Arcade API: DELETE /tools/packages/{package_id}
 - [ ] POST /tools/actions
+  - Arcade API: POST /tools/actions
 - [ ] PATCH /tools/actions/{action_id}
+  - Arcade API: PATCH /tools/actions/{action_id}
 - [ ] DELETE /tools/actions/{action_id}
+  - Arcade API: DELETE /tools/actions/{action_id}
 - [ ] POST /tools/options
+  - Arcade API: POST /tools/options
 - [ ] PATCH /tools/options/{option_id}
+  - Arcade API: PATCH /tools/options/{option_id}
 - [ ] DELETE /tools/options/{option_id}
+  - Arcade API: DELETE /tools/options/{option_id}
 
 ## Settings Page Route
 - [ ] GET /settings
+  - Credentials API: GET /providers
 - [ ] PATCH /settings
+  - no service call
 - [ ] POST /settings/providers/{provider_id}/login
+  - Credentials API: POST /connections
 - [ ] GET /settings/providers/{provider_id}/login
+  - Credentials API: GET /connections/{connection_id}
 - [ ] POST /settings/providers/{provider_id}/login/complete
+  - Credentials API: POST /connections/{connection_id}/complete
 - [ ] POST /settings/providers/{provider_id}/logout
+  - Credentials API: DELETE /connections/{connection_id}

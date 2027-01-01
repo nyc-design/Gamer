@@ -7,13 +7,18 @@ model {
             endpoint get_library {
                 title 'Client: GET /library'
                 description 'Game Library Page: Games lists + search'
-                -> Backend.GamesAPI 'Games lists + search'
+                -> Backend.GamesAPI.LibraryRoute.list_library_items 'List and search games'
+                -> Backend.GamesAPI.AssetsRoute.list_assets 'Get Platform assets' {
+                    description 'Get Platform assets
+Get Game assets
+Get Manufacturer assets'
+                }
             }
 
             endpoint delete_library_game {
                 title 'Client: DELETE /library/{game_id}'
                 description 'Game Library Page: Game deletions'
-                -> Backend.GamesAPI 'Game deletions'
+                -> Backend.GamesAPI.LibraryRoute.delete_library_item 'Delete games'
             }
         }
     }

@@ -10,28 +10,34 @@ model {
 Game Details Page: Show game / platform / manufacturer assets
 Game Details Page: Show captures for a game / save slot
 Game Details Page: List the source entries matched to the game, with their content type'
-                -> Backend.GamesAPI 'Game details, releases, DLC, sources, saves, and statuses' {
-                    description 'Game details, releases, DLC, sources, saves, and statuses
-Show game / platform / manufacturer assets
-List the source entries matched to the game, with their content type'
+                -> Backend.GamesAPI.GamesRoute.get_game 'Game metadata'
+                -> Backend.GamesAPI.LibraryRoute.get_library_item 'Game library details with every release and DLC, their files, identification, warnings and addition progress'
+                -> Backend.GamesAPI.SourcesRoute.list_source_entries 'Search the entries of all game sources' {
+                    description 'Search the entries of all game sources
+Search the entries of one game source
+Filter source entries by match status
+List available sources for a game
+List available sources for an update or a DLC of a game'
                 }
-                -> Backend.SavesAPI 'Game details, releases, DLC, sources, saves, and statuses' {
-                    description 'Game details, releases, DLC, sources, saves, and statuses
-Show captures for a game / save slot'
+                -> Backend.GamesAPI.AssetsRoute.list_assets 'Get Platform assets' {
+                    description 'Get Platform assets
+Get Game assets
+Get Manufacturer assets'
                 }
-                -> Backend.StorageAPI 'Game details, releases, DLC, sources, saves, and statuses'
+                -> Backend.SavesAPI.SavesRoute.list_slots 'List save slots for a game, with current version and checkout status'
+                -> Backend.SavesAPI.CapturesRoute.list_captures 'List captures for a game / save slot'
             }
 
             endpoint get_game_additions {
                 title 'Client: GET /games/{game_id}/additions'
                 description 'Game Details Page: Release and DLC addition status'
-                -> Backend.GamesAPI 'Release and DLC addition status'
+                -> Backend.GamesAPI.LibraryRoute.get_library_item 'Game library details with every release and DLC, their files, identification, warnings and addition progress'
             }
 
             endpoint set_game_preferred_release {
                 title 'Client: PUT /games/{game_id}/preferred-release'
                 description 'Game Details Page: Choose the release that Play launches, or clear the choice so the most recently added release launches'
-                -> Backend.GamesAPI 'Choose the release that Play launches, or clear the choice so the most recently added release launches'
+                -> Backend.GamesAPI.LibraryRoute.update_library_item 'Set or clear the preferred release of a game'
             }
 
             endpoint create_game_release {
@@ -39,110 +45,136 @@ Show captures for a game / save slot'
                 description 'Game Details Page: Add a release of a game through ROM upload, torrent magnet, http link or a source entry
 Game Details Page: Add an update to a release, which creates a new release and keeps the old one
 Game Details Page: Replace a release of a game'
-                -> Backend.GamesAPI 'Add a release of a game through ROM upload, torrent magnet, http link or a source entry' {
-                    description 'Add a release of a game through ROM upload, torrent magnet, http link or a source entry
-Add an update to a release, which creates a new release and keeps the old one
-Replace a release of a game'
+                -> Backend.GamesAPI.LibraryRoute.create_library_item 'Game addition, which adds the game to the library with its first release'
+                -> Backend.GamesAPI.LibraryRoute.create_library_release 'Add another release of a game from a source entry, an upload, a torrent or a link' {
+                    description 'Add another release of a game from a source entry, an upload, a torrent or a link
+Add an update to a release, which creates a new release and keeps the release it was added to
+Replace a release of a game, keeping the old release until the new one is ready'
                 }
             }
 
             endpoint set_game_release_identification {
                 title 'Client: PUT /games/releases/{release_id}/identification'
                 description 'Game Details Page: Correct the identification of a release'
-                -> Backend.GamesAPI 'Correct the identification of a release'
+                -> Backend.GamesAPI.LibraryRoute.update_library_release 'Correct the identification of a release' {
+                    description 'Correct the identification of a release
+Move the storage location of a release
+Dismiss identification warnings of a release'
+                }
             }
 
             endpoint move_game_release {
                 title 'Client: POST /games/releases/{release_id}/move'
                 description 'Game Details Page: Move storage location of a release'
-                -> Backend.GamesAPI 'Move storage location of a release'
+                -> Backend.GamesAPI.LibraryRoute.update_library_release 'Correct the identification of a release' {
+                    description 'Correct the identification of a release
+Move the storage location of a release
+Dismiss identification warnings of a release'
+                }
             }
 
             endpoint dismiss_game_release_warnings {
                 title 'Client: POST /games/releases/{release_id}/dismiss-warnings'
                 description 'Game Details Page: Dismiss identification warnings of a release'
-                -> Backend.GamesAPI 'Dismiss identification warnings of a release'
+                -> Backend.GamesAPI.LibraryRoute.update_library_release 'Correct the identification of a release' {
+                    description 'Correct the identification of a release
+Move the storage location of a release
+Dismiss identification warnings of a release'
+                }
             }
 
             endpoint delete_game_release {
                 title 'Client: DELETE /games/releases/{release_id}'
                 description 'Game Details Page: Release deletion'
-                -> Backend.GamesAPI 'Release deletion'
+                -> Backend.GamesAPI.LibraryRoute.delete_library_release 'Delete a release, and its files when no other release or DLC uses them'
             }
 
             endpoint create_game_dlc {
                 title 'Client: POST /games/dlc'
                 description 'Game Details Page: DLC addition through ROM upload, torrent magnet, http link or a source entry'
-                -> Backend.GamesAPI 'DLC addition through ROM upload, torrent magnet, http link or a source entry'
+                -> Backend.GamesAPI.LibraryRoute.create_library_dlc 'DLC addition'
             }
 
             endpoint set_game_dlc_identification {
                 title 'Client: PUT /games/dlc/{dlc_id}/identification'
                 description 'Game Details Page: Correct the identification of a DLC'
-                -> Backend.GamesAPI 'Correct the identification of a DLC'
+                -> Backend.GamesAPI.LibraryRoute.update_library_dlc 'Correct the identification of a DLC' {
+                    description 'Correct the identification of a DLC
+Move the storage location of a DLC
+Dismiss identification warnings of a DLC'
+                }
             }
 
             endpoint move_game_dlc {
                 title 'Client: POST /games/dlc/{dlc_id}/move'
                 description 'Game Details Page: Move storage location of a DLC'
-                -> Backend.GamesAPI 'Move storage location of a DLC'
+                -> Backend.GamesAPI.LibraryRoute.update_library_dlc 'Correct the identification of a DLC' {
+                    description 'Correct the identification of a DLC
+Move the storage location of a DLC
+Dismiss identification warnings of a DLC'
+                }
             }
 
             endpoint dismiss_game_dlc_warnings {
                 title 'Client: POST /games/dlc/{dlc_id}/dismiss-warnings'
                 description 'Game Details Page: Dismiss identification warnings of a DLC'
-                -> Backend.GamesAPI 'Dismiss identification warnings of a DLC'
+                -> Backend.GamesAPI.LibraryRoute.update_library_dlc 'Correct the identification of a DLC' {
+                    description 'Correct the identification of a DLC
+Move the storage location of a DLC
+Dismiss identification warnings of a DLC'
+                }
             }
 
             endpoint delete_game_dlc {
                 title 'Client: DELETE /games/dlc/{dlc_id}'
                 description 'Game Details Page: DLC deletion'
-                -> Backend.GamesAPI 'DLC deletion'
+                -> Backend.GamesAPI.LibraryRoute.delete_library_dlc 'Delete a DLC of a game'
             }
 
             endpoint create_game_asset {
                 title 'Client: POST /games/assets'
                 description 'Game Details Page: Upload game / platform / manufacturer assets'
-                -> Backend.GamesAPI 'Upload game / platform / manufacturer assets'
+                -> Backend.GamesAPI.AssetsRoute.create_asset 'Upload game/platform/manufacturer assets'
             }
 
             endpoint delete_game_asset {
                 title 'Client: DELETE /games/assets/{asset_id}'
                 description 'Game Details Page: Delete game / platform / manufacturer assets'
-                -> Backend.GamesAPI 'Delete game / platform / manufacturer assets'
+                -> Backend.GamesAPI.AssetsRoute.delete_asset 'Delete game/platform/manufacturer assets'
             }
 
             endpoint resolve_game_file {
                 title 'Client: GET /games/files/{file_id}/resolve'
                 description 'Game Details Page: Download a file of a release or a DLC'
-                -> Backend.GamesAPI 'Download a file of a release or a DLC'
+                -> Backend.GamesAPI.LibraryRoute.resolve_library_file 'Resolve the download link of a file of a release or a DLC, so that a user can download the file'
             }
 
             endpoint resolve_game_capture {
                 title 'Client: GET /games/captures/{capture_id}/resolve'
                 description 'Game Details Page: Download / view capture for a game / save slot'
-                -> Backend.SavesAPI 'Download / view capture for a game / save slot'
+                -> Backend.SavesAPI.CapturesRoute.resolve_capture 'View / download a capture'
             }
 
             endpoint update_game_capture {
                 title 'Client: PATCH /games/captures/{capture_id}'
                 description 'Game Details Page: Rename a capture or change its caption'
-                -> Backend.SavesAPI 'Rename a capture or change its caption'
+                -> Backend.SavesAPI.CapturesRoute.update_capture 'Rename a capture or change its caption'
             }
 
             endpoint delete_game_capture {
                 title 'Client: DELETE /games/captures/{capture_id}'
                 description 'Game Details Page: Delete capture for a game / save slot'
-                -> Backend.SavesAPI 'Delete capture for a game / save slot'
+                -> Backend.SavesAPI.CapturesRoute.delete_capture 'Delete a capture'
             }
 
             endpoint create_game_save_slot {
                 title 'Client: POST /games/save-slots'
                 description 'Save Slot Creation Modal: Create an empty save slot
 Save Slot Creation Modal: Create a save slot from uploaded save version, which becomes the first version of the branch the slot is pinned to'
-                -> Backend.SavesAPI 'Create an empty save slot' {
+                -> Backend.SavesAPI.SavesRoute.create_slot 'Create an empty save slot' {
                     description 'Create an empty save slot
-Create a save slot from uploaded save version, which becomes the first version of the branch the slot is pinned to'
+Create a save slot from an uploaded save, which becomes the first version of the branch the slot is pinned to
+Create a save slot from the latest version of a branch of another slot, as the start of a new history'
                 }
             }
         }

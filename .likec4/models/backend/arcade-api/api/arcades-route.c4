@@ -23,9 +23,4 @@ model {
             }
         }
     }
-
-    // Callers, as the capability note lists them per consumer.
-    Backend.ClientAPI -> Backend.ArcadeAPI.ArcadesRoute.list_arcades 'Show list of available arcades'
-    Backend.ClientAPI -> Backend.ArcadeAPI.ArcadesRoute.create_arcade_enrollment_code 'Create a one-time enrollment code for a signed-in user, which the user gives to the Arcade Agent on a new machine'
-    Backend.ClientAPI -> Backend.ArcadeAPI.ArcadesRoute.delete_arcade 'Delete an arcade'
 }

@@ -71,33 +71,4 @@ Turn a MAME set name such as sf2 into the full title through Mame.xml before the
             }
         }
     }
-
-    // Callers, as the capability note lists them per consumer.
-    Backend.ClientAPI -> Backend.GamesAPI.SourcesRoute.create_source 'Add game source from a feed or an uploaded catalog file in a supported format, a link or a torrent' {
-        description 'Add game source from a feed or an uploaded catalog file in a supported format, a link or a torrent
-Recognise the format of a feed or uploaded file from its content, and reject one in no supported format with the list of supported formats
-Report how many entries a new source has, and how many are matched, need review or are unresolved'
-    }
-    Backend.ClientAPI -> Backend.GamesAPI.SourcesRoute.list_sources 'List game sources with their status'
-    Backend.ClientAPI -> Backend.GamesAPI.SourcesRoute.list_source_entries 'Search the entries of all game sources' {
-        description 'Search the entries of all game sources
-Search the entries of one game source
-Filter source entries by match status
-List available sources for a game
-List available sources for an update or a DLC of a game'
-    }
-    Backend.ClientAPI -> Backend.GamesAPI.SourcesRoute.update_source_entry 'Correct the game or content type matched to a source entry' {
-        description 'Correct the game or content type matched to a source entry
-Confirm that a match that needs review is right, so a refresh does not change it'
-    }
-    Backend.ClientAPI -> Backend.GamesAPI.SourcesRoute.update_source 'Disable / enable a game source' {
-        description 'Disable / enable a game source
-Change the name, address or catalog file of a game source, and read its entries again when the address or file changed'
-    }
-    Backend.ClientAPI -> Backend.GamesAPI.SourcesRoute.refresh_source 'Refresh a game source' {
-        description 'Refresh a game source
-Mark an entry as needing review when its game came from a weak title comparison or its content type was guessed from its name
-Index an entry that the format gives no file list for as an unlisted pack, with its links and without files'
-    }
-    Backend.ClientAPI -> Backend.GamesAPI.SourcesRoute.delete_source 'Delete game source catalogs'
 }

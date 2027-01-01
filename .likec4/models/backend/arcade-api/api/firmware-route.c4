@@ -25,9 +25,4 @@ model {
             }
         }
     }
-
-    // Callers, as the capability note lists them per consumer.
-    Backend.ClientAPI -> Backend.ArcadeAPI.FirmwareRoute.list_firmware 'List required and added firmware files'
-    Backend.ClientAPI -> Backend.ArcadeAPI.FirmwareRoute.create_firmware 'Add firmware file'
-    Backend.ClientAPI -> Backend.ArcadeAPI.FirmwareRoute.delete_firmware 'Delete firmware file'
 }

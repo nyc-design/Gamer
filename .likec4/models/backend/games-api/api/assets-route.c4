@@ -37,13 +37,4 @@ Get clear logo, banner, device photo and fan art of a platform'
             }
         }
     }
-
-    // Callers, as the capability note lists them per consumer.
-    Backend.ClientAPI -> Backend.GamesAPI.AssetsRoute.list_assets 'Get Platform assets' {
-        description 'Get Platform assets
-Get Game assets
-Get Manufacturer assets'
-    }
-    Backend.ClientAPI -> Backend.GamesAPI.AssetsRoute.create_asset 'Upload game/platform/manufacturer assets'
-    Backend.ClientAPI -> Backend.GamesAPI.AssetsRoute.delete_asset 'Delete game/platform/manufacturer assets'
 }

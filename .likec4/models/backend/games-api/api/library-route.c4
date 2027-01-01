@@ -133,35 +133,11 @@ Arcade API: Resolve the download link of a game file, at the moment the session 
     }
 
     // Callers, as the capability note lists them per consumer.
-    Backend.ClientAPI -> Backend.GamesAPI.LibraryRoute.create_library_item 'Game addition, which adds the game to the library with its first release'
-    Backend.ClientAPI -> Backend.GamesAPI.LibraryRoute.list_library_items 'List and search games'
     Backend.ArcadeAPI -> Backend.GamesAPI.LibraryRoute.list_library_files 'List the files a session launches for the library item given in the query, with their sizes, relative paths and roles for the session WebDAV, which are the files of the preferred or most recently added release, the compatible DLC and a generated playlist for a multi-disc game'
-    Backend.ClientAPI -> Backend.GamesAPI.LibraryRoute.get_library_item 'Game library details with every release and DLC, their files, identification, warnings and addition progress'
     Backend.ArcadeAPI -> Backend.GamesAPI.LibraryRoute.get_library_item 'Get a game\'s library details, to confirm that the user has the game and to read its platform for the Arcade API\'s own check that a session\'s games are on one platform' {
         description 'Get a game\'s library details, to confirm that the user has the game and to read its platform for the Arcade API\'s own check that a session\'s games are on one platform
 Get release type and store IDs of a PC game
 Check release availability for a game added during a session'
     }
-    Backend.ClientAPI -> Backend.GamesAPI.LibraryRoute.update_library_item 'Set or clear the preferred release of a game'
-    Backend.ClientAPI -> Backend.GamesAPI.LibraryRoute.delete_library_item 'Delete games'
-    Backend.ClientAPI -> Backend.GamesAPI.LibraryRoute.create_library_release 'Add another release of a game from a source entry, an upload, a torrent or a link' {
-        description 'Add another release of a game from a source entry, an upload, a torrent or a link
-Add an update to a release, which creates a new release and keeps the release it was added to
-Replace a release of a game, keeping the old release until the new one is ready'
-    }
-    Backend.ClientAPI -> Backend.GamesAPI.LibraryRoute.update_library_release 'Correct the identification of a release' {
-        description 'Correct the identification of a release
-Move the storage location of a release
-Dismiss identification warnings of a release'
-    }
-    Backend.ClientAPI -> Backend.GamesAPI.LibraryRoute.delete_library_release 'Delete a release, and its files when no other release or DLC uses them'
-    Backend.ClientAPI -> Backend.GamesAPI.LibraryRoute.create_library_dlc 'DLC addition'
-    Backend.ClientAPI -> Backend.GamesAPI.LibraryRoute.update_library_dlc 'Correct the identification of a DLC' {
-        description 'Correct the identification of a DLC
-Move the storage location of a DLC
-Dismiss identification warnings of a DLC'
-    }
-    Backend.ClientAPI -> Backend.GamesAPI.LibraryRoute.delete_library_dlc 'Delete a DLC of a game'
-    Backend.ClientAPI -> Backend.GamesAPI.LibraryRoute.resolve_library_file 'Resolve the download link of a file of a release or a DLC, so that a user can download the file'
     Backend.ArcadeAPI -> Backend.GamesAPI.LibraryRoute.resolve_library_file 'Resolve the download link of a game file, at the moment the session WebDAV reads the file'
 }

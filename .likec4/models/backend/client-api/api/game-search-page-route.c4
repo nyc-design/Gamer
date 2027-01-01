@@ -8,10 +8,11 @@ model {
                 title 'Client: GET /search'
                 description 'Game Search Page: Game search
 Game Search Page: Mark each search result that is already in the library'
-                -> Backend.GamesAPI 'Game search' {
+                -> Backend.GamesAPI.GamesRoute.list_games 'Game search' {
                     description 'Game search
-Mark each search result that is already in the library'
+Game search as the user types, for picking the game a source entry belongs to'
                 }
+                -> Backend.GamesAPI.LibraryRoute.list_library_items 'List and search games'
             }
         }
     }

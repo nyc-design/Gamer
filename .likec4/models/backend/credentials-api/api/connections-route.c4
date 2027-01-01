@@ -58,16 +58,6 @@ Client API: Add a Tailscale credential'
     }
 
     // Callers, as the capability note lists them per consumer.
-    Backend.ClientAPI -> Backend.CredentialsAPI.ConnectionsRoute.list_providers 'Show list of connected / not connected providers'
     Backend.StorageAPI -> Backend.CredentialsAPI.ConnectionsRoute.list_connections 'List a user\'s connected storage providers and debrid services'
     Backend.ArcadeAPI -> Backend.CredentialsAPI.ConnectionsRoute.list_connections 'Check whether a user has a Steam login'
-    Backend.ClientAPI -> Backend.CredentialsAPI.ConnectionsRoute.create_connection 'Login to a cloud storage provider' {
-        description 'Login to a cloud storage provider
-Login to a debrid service
-Login to Steam
-Add a Tailscale credential'
-    }
-    Backend.ClientAPI -> Backend.CredentialsAPI.ConnectionsRoute.get_connection 'Show login status while a provider waits for approval (such as the Steam QR code)'
-    Backend.ClientAPI -> Backend.CredentialsAPI.ConnectionsRoute.complete_connection 'Finish a login after the provider sends the user back to the web app'
-    Backend.ClientAPI -> Backend.CredentialsAPI.ConnectionsRoute.delete_connection 'Logout from a provider'
 }

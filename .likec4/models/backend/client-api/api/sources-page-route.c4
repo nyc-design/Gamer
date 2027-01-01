@@ -7,7 +7,7 @@ model {
             endpoint list_sources {
                 title 'Client: GET /sources'
                 description 'Sources Page: List game sources with their status'
-                -> Backend.GamesAPI 'List game sources with their status'
+                -> Backend.GamesAPI.SourcesRoute.list_sources 'List game sources with their status'
             }
 
             endpoint create_source {
@@ -17,37 +17,45 @@ Source Addition Modal: Add a game source that is a catalog file in a supported f
 Source Addition Modal: Show that a feed or uploaded file is in no supported format, with the list of supported formats
 Source Addition Modal: Add a game source that is a single link or a torrent, by its address, magnet link or torrent file
 Source Addition Modal: Show how many entries the new source has, and how many are matched, need review or are unresolved'
-                -> Backend.GamesAPI 'Add a game source that is a feed in a supported format, by its address' {
-                    description 'Add a game source that is a feed in a supported format, by its address
-Add a game source that is a catalog file in a supported format, by uploading the file
-Show that a feed or uploaded file is in no supported format, with the list of supported formats
-Add a game source that is a single link or a torrent, by its address, magnet link or torrent file
-Show how many entries the new source has, and how many are matched, need review or are unresolved'
+                -> Backend.GamesAPI.SourcesRoute.create_source 'Add game source from a feed or an uploaded catalog file in a supported format, a link or a torrent' {
+                    description 'Add game source from a feed or an uploaded catalog file in a supported format, a link or a torrent
+Recognise the format of a feed or uploaded file from its content, and reject one in no supported format with the list of supported formats
+Report how many entries a new source has, and how many are matched, need review or are unresolved'
                 }
             }
 
             endpoint update_source {
                 title 'Client: PATCH /sources/{source_id}'
                 description 'Source Addition Modal: Change the name, address or catalog file of a game source, and show the entry counts again when the address or file changed'
-                -> Backend.GamesAPI 'Change the name, address or catalog file of a game source, and show the entry counts again when the address or file changed'
+                -> Backend.GamesAPI.SourcesRoute.update_source 'Disable / enable a game source' {
+                    description 'Disable / enable a game source
+Change the name, address or catalog file of a game source, and read its entries again when the address or file changed'
+                }
             }
 
             endpoint refresh_source {
                 title 'Client: POST /sources/{source_id}/refresh'
                 description 'Sources Page: Refresh a game source'
-                -> Backend.GamesAPI 'Refresh a game source'
+                -> Backend.GamesAPI.SourcesRoute.refresh_source 'Refresh a game source' {
+                    description 'Refresh a game source
+Mark an entry as needing review when its game came from a weak title comparison or its content type was guessed from its name
+Index an entry that the format gives no file list for as an unlisted pack, with its links and without files'
+                }
             }
 
             endpoint set_source_enabled {
                 title 'Client: PUT /sources/{source_id}/enabled'
                 description 'Sources Page: Disable / enable a game source'
-                -> Backend.GamesAPI 'Disable / enable a game source'
+                -> Backend.GamesAPI.SourcesRoute.update_source 'Disable / enable a game source' {
+                    description 'Disable / enable a game source
+Change the name, address or catalog file of a game source, and read its entries again when the address or file changed'
+                }
             }
 
             endpoint delete_source {
                 title 'Client: DELETE /sources/{source_id}'
                 description 'Sources Page: Delete a game source or catalog'
-                -> Backend.GamesAPI 'Delete a game source or catalog'
+                -> Backend.GamesAPI.SourcesRoute.delete_source 'Delete game source catalogs'
             }
         }
     }

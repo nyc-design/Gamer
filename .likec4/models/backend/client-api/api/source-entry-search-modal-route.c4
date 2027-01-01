@@ -9,17 +9,22 @@ model {
                 description 'Source Entry Search Modal: Search the entries of all game sources and catalogs
 Source Entry Search Modal: Search the entries of one game source, when the modal is opened from that source
 Source Entry Search Modal: Filter entries by match status, such as needs review or unresolved'
-                -> Backend.GamesAPI 'Search the entries of all game sources and catalogs' {
-                    description 'Search the entries of all game sources and catalogs
-Search the entries of one game source, when the modal is opened from that source
-Filter entries by match status, such as needs review or unresolved'
+                -> Backend.GamesAPI.SourcesRoute.list_source_entries 'Search the entries of all game sources' {
+                    description 'Search the entries of all game sources
+Search the entries of one game source
+Filter source entries by match status
+List available sources for a game
+List available sources for an update or a DLC of a game'
                 }
             }
 
             endpoint list_source_entry_game_options {
                 title 'Client: GET /source-entries/game-options'
                 description 'Source Entry Search Modal: Show live game search results while the user types the game an entry belongs to'
-                -> Backend.GamesAPI 'Show live game search results while the user types the game an entry belongs to'
+                -> Backend.GamesAPI.GamesRoute.list_games 'Game search' {
+                    description 'Game search
+Game search as the user types, for picking the game a source entry belongs to'
+                }
             }
 
             endpoint set_source_entry_match {
@@ -27,10 +32,9 @@ Filter entries by match status, such as needs review or unresolved'
                 description 'Source Entry Search Modal: Correct the game or content type matched to a source entry
 Source Entry Search Modal: Confirm that a match that needs review is right, without opening the correction sheet
 Source Entry Search Modal: Match an entry to the game the modal was opened from in one tap'
-                -> Backend.GamesAPI 'Correct the game or content type matched to a source entry' {
+                -> Backend.GamesAPI.SourcesRoute.update_source_entry 'Correct the game or content type matched to a source entry' {
                     description 'Correct the game or content type matched to a source entry
-Confirm that a match that needs review is right, without opening the correction sheet
-Match an entry to the game the modal was opened from in one tap'
+Confirm that a match that needs review is right, so a refresh does not change it'
                 }
             }
         }

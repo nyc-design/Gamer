@@ -9,65 +9,91 @@ model {
                 description 'Save Slot Modal: Show save slot details, with the branch the slot is pinned to, the latest version of that branch, and whether the slot is checked out, which turns off uploading, pinning, going back, ending a branch and deleting
 Save Slot Modal: List the other branches of the slot, each with the version it split off after and its latest version
 Save Slot Modal: List the save versions of a branch when the user expands them'
-                -> Backend.SavesAPI 'Show save slot details, with the branch the slot is pinned to, the latest version of that branch, and whether the slot is checked out, which turns off uploading, pinning, going back, ending a branch and deleting' {
-                    description 'Show save slot details, with the branch the slot is pinned to, the latest version of that branch, and whether the slot is checked out, which turns off uploading, pinning, going back, ending a branch and deleting
-List the other branches of the slot, each with the version it split off after and its latest version
-List the save versions of a branch when the user expands them'
+                -> Backend.SavesAPI.SavesRoute.get_slot 'Show save slot details' {
+                    description 'Show save slot details
+List the branches of a save slot with its details, each with its identifier, its latest version, the version it split off after, whether it is ended and whether the slot is pinned to it. A branch is not stored: it is the versions that carry its identifier plus the versions they grew out of'
                 }
+                -> Backend.SavesAPI.SavesRoute.list_versions 'List the save versions of a save slot with the parent and the branch of each, or only the versions of the branch given in the query'
             }
 
             endpoint set_save_slot_name {
                 title 'Client: PUT /save-slots/{slot_id}/name'
                 description 'Save Slot Modal: Rename a save slot'
-                -> Backend.SavesAPI 'Rename a save slot'
+                -> Backend.SavesAPI.SavesRoute.update_slot 'Rename a save slot' {
+                    description 'Rename a save slot
+Pin a save slot to another branch, named by its branch identifier. A slot is pinned to a whole branch and never to an older version of one, so its current version is always the latest version of the pinned branch
+Reject a change of the pinned branch or version while the slot is checked out'
+                }
             }
 
             endpoint set_save_slot_branch {
                 title 'Client: PUT /save-slots/{slot_id}/branch'
                 description 'Save Slot Modal: Pin the slot to another branch'
-                -> Backend.SavesAPI 'Pin the slot to another branch'
+                -> Backend.SavesAPI.SavesRoute.update_slot 'Rename a save slot' {
+                    description 'Rename a save slot
+Pin a save slot to another branch, named by its branch identifier. A slot is pinned to a whole branch and never to an older version of one, so its current version is always the latest version of the pinned branch
+Reject a change of the pinned branch or version while the slot is checked out'
+                }
             }
 
             endpoint delete_save_slot_branch {
                 title 'Client: DELETE /save-slots/branches/{branch_id}'
                 description 'Save Slot Modal: End a branch, which hides it'
-                -> Backend.SavesAPI 'End a branch, which hides it'
+                -> Backend.SavesAPI.SavesRoute.delete_branch 'End a branch, which hides it, by marking the version the branch is named after as ended' {
+                    description 'End a branch, which hides it, by marking the version the branch is named after as ended
+Reject ending a branch while its slot is checked out'
+                }
             }
 
             endpoint create_save_slot_save {
                 title 'Client: POST /save-slots/{slot_id}/saves'
                 description 'Save Slot Modal: Upload a save to the slot, which becomes the next version of the branch the slot is pinned to'
-                -> Backend.SavesAPI 'Upload a save to the slot, which becomes the next version of the branch the slot is pinned to'
+                -> Backend.SavesAPI.SavesRoute.create_slot_save 'Upload a save to a slot, with no lease. The Saves API adds it as the next version of the branch the slot is pinned to, and the slot stays pinned to that branch' {
+                    description 'Upload a save to a slot, with no lease. The Saves API adds it as the next version of the branch the slot is pinned to, and the slot stays pinned to that branch
+Reject an upload with no lease while the slot is checked out'
+                }
             }
 
             endpoint set_save_slot_version_keep {
                 title 'Client: PUT /save-slots/versions/{version_id}/keep'
                 description 'Save Slot Modal: Keep a save version, so automatic pruning skips it, or stop keeping it'
-                -> Backend.SavesAPI 'Keep a save version, so automatic pruning skips it, or stop keeping it'
+                -> Backend.SavesAPI.SavesRoute.update_version 'Keep a save version, so automatic pruning skips it, or stop keeping it'
             }
 
             endpoint restore_save_slot_version {
                 title 'Client: POST /save-slots/versions/{version_id}/restore'
                 description 'Save Slot Modal: Restore an older version, which makes a copy of it as the first version of a new branch and pins the slot to that branch, so the branch it came from keeps every version'
-                -> Backend.SavesAPI 'Restore an older version, which makes a copy of it as the first version of a new branch and pins the slot to that branch, so the branch it came from keeps every version'
+                -> Backend.SavesAPI.SavesRoute.create_branch 'Restore the older version named in the request as a new branch. The Saves API makes a copy of the version with a new identifier and the same parent, and the copy is the first version of the new branch, so the branch the version came from keeps every version' {
+                    description 'Restore the older version named in the request as a new branch. The Saves API makes a copy of the version with a new identifier and the same parent, and the copy is the first version of the new branch, so the branch the version came from keeps every version
+Reject restoring a version while its slot is checked out'
+                }
+                -> Backend.SavesAPI.SavesRoute.update_slot 'Rename a save slot' {
+                    description 'Rename a save slot
+Pin a save slot to another branch, named by its branch identifier. A slot is pinned to a whole branch and never to an older version of one, so its current version is always the latest version of the pinned branch
+Reject a change of the pinned branch or version while the slot is checked out'
+                }
             }
 
             endpoint export_save_slot_version {
                 title 'Client: GET /save-slots/versions/{version_id}/export'
                 description 'Save Slot Modal: Download a save version in a chosen format'
-                -> Backend.SavesAPI 'Download a save version in a chosen format'
+                -> Backend.SavesAPI.SavesRoute.export_version 'Download a save version in a chosen format'
             }
 
             endpoint copy_save_slot_branch {
                 title 'Client: POST /save-slots/branches/{branch_id}/copy'
                 description 'Save Slot Modal: Create a save slot'
-                -> Backend.SavesAPI 'Create a save slot'
+                -> Backend.SavesAPI.SavesRoute.create_slot 'Create an empty save slot' {
+                    description 'Create an empty save slot
+Create a save slot from an uploaded save, which becomes the first version of the branch the slot is pinned to
+Create a save slot from the latest version of a branch of another slot, as the start of a new history'
+                }
             }
 
             endpoint delete_save_slot {
                 title 'Client: DELETE /save-slots/{slot_id}'
                 description 'Save Slot Modal: Delete a save slot'
-                -> Backend.SavesAPI 'Delete a save slot'
+                -> Backend.SavesAPI.SavesRoute.delete_slot 'Delete a save slot with its versions and branches (blocked while checked out)'
             }
         }
     }

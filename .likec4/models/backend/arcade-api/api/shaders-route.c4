@@ -51,16 +51,4 @@ Client API: Reject a shader preset with a parameter the shader does not have or 
             }
         }
     }
-
-    // Callers, as the capability note lists them per consumer.
-    Backend.ClientAPI -> Backend.ArcadeAPI.ShadersRoute.list_shaders 'List the shaders Gamer ships, which are tested on the Gamer image, each with a short description'
-    Backend.ClientAPI -> Backend.ArcadeAPI.ShadersRoute.list_shader_presets 'List the user\'s shader presets'
-    Backend.ClientAPI -> Backend.ArcadeAPI.ShadersRoute.create_shader_preset 'Create a shader preset from the shipped shader named in the request, with the parameter values the user changed' {
-        description 'Create a shader preset from the shipped shader named in the request, with the parameter values the user changed
-Reject a shader preset with a parameter the shader does not have or a value outside the parameter\'s range'
-    }
-    Backend.ClientAPI -> Backend.ArcadeAPI.ShadersRoute.get_shader_preset 'Show shader preset details'
-    Backend.ClientAPI -> Backend.ArcadeAPI.ShadersRoute.update_shader_preset 'Modify shader preset'
-    Backend.ClientAPI -> Backend.ArcadeAPI.ShadersRoute.delete_shader_preset 'Delete shader preset'
-    Backend.ClientAPI -> Backend.ArcadeAPI.ShadersRoute.get_shader 'Show the parameters of a shipped shader, each with its range, step and default'
 }

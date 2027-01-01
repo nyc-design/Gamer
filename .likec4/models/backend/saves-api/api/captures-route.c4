@@ -37,9 +37,5 @@ model {
     }
 
     // Callers, as the capability note lists them per consumer.
-    Backend.ClientAPI -> Backend.SavesAPI.CapturesRoute.list_captures 'List captures for a game / save slot'
     Backend.ArcadeAPI -> Backend.SavesAPI.CapturesRoute.create_capture 'Add a capture for the session\'s save slot'
-    Backend.ClientAPI -> Backend.SavesAPI.CapturesRoute.resolve_capture 'View / download a capture'
-    Backend.ClientAPI -> Backend.SavesAPI.CapturesRoute.update_capture 'Rename a capture or change its caption'
-    Backend.ClientAPI -> Backend.SavesAPI.CapturesRoute.delete_capture 'Delete a capture'
 }

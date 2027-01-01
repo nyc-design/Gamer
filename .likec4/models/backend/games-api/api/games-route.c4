@@ -20,11 +20,4 @@ Client API: Game search as the user types, for picking the game a source entry b
             }
         }
     }
-
-    // Callers, as the capability note lists them per consumer.
-    Backend.ClientAPI -> Backend.GamesAPI.GamesRoute.list_games 'Game search' {
-        description 'Game search
-Game search as the user types, for picking the game a source entry belongs to'
-    }
-    Backend.ClientAPI -> Backend.GamesAPI.GamesRoute.get_game 'Game metadata'
 }

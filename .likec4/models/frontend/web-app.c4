@@ -252,7 +252,7 @@ Show Punktfunk connection details
 Show save slot result, which is the new version and its branch'
                 }
                 -> Backend.ClientAPI.SessionManagementPageRoute.create_session_action 'Initiate action'
-                -> Backend.ClientAPI.SessionManagementPageRoute.end_session 'End session'
+                -> Backend.ClientAPI.SessionManagementPageRoute.stop_session 'End session'
             }
 
             modal SessionAdditionModal {

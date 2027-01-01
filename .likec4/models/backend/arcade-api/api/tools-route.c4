@@ -122,48 +122,4 @@ Client API: Remove the hotkey bindings of an action when the action is deleted'
             }
         }
     }
-
-    // Callers, as the capability note lists them per consumer.
-    Backend.ClientAPI -> Backend.ArcadeAPI.ToolsRoute.list_tools 'List tools' {
-        description 'List tools
-Mark which tools are shipped and which the user created'
-    }
-    Backend.ClientAPI -> Backend.ArcadeAPI.ToolsRoute.create_tool 'Add tools'
-    Backend.ClientAPI -> Backend.ArcadeAPI.ToolsRoute.get_tool 'Show tool details and releases' {
-        description 'Show tool details and releases
-Show whether a tool is shipped, and so cannot be changed
-List the options of a tool, and which of them no release\'s launch command uses
-List the actions of a tool, each as a key press or a command'
-    }
-    Backend.ClientAPI -> Backend.ArcadeAPI.ToolsRoute.update_tool 'Modify tool settings' {
-        description 'Modify tool settings
-Set when a tool runs: before launch, around the emulator, alongside it, or loaded by the emulator
-Set the operating systems, platforms, emulators and runners a tool works with
-Set the default release of a tool'
-    }
-    Backend.ClientAPI -> Backend.ArcadeAPI.ToolsRoute.delete_tool 'Delete tools'
-    Backend.ClientAPI -> Backend.ArcadeAPI.ToolsRoute.create_tool_release 'Add tool release'
-    Backend.ClientAPI -> Backend.ArcadeAPI.ToolsRoute.get_tool_release 'List the tool\'s options as placeholders for the launch command' {
-        description 'List the tool\'s options as placeholders for the launch command
-Show a release with its packages, launch command and file placements'
-    }
-    Backend.ClientAPI -> Backend.ArcadeAPI.ToolsRoute.update_tool_release 'Set the launch arguments and environment variables of a release of a tool the user created, for every package or for one' {
-        description 'Set the launch arguments and environment variables of a release of a tool the user created, for every package or for one
-Set the files a release of a tool the user created places inside the emulator\'s folders, for a tool the emulator loads'
-    }
-    Backend.ClientAPI -> Backend.ArcadeAPI.ToolsRoute.delete_tool_release 'Delete tool release'
-    Backend.ClientAPI -> Backend.ArcadeAPI.ToolsRoute.create_tool_package 'Add a package for one operating system and CPU, with its executable path and whether it is unpacked'
-    Backend.ClientAPI -> Backend.ArcadeAPI.ToolsRoute.delete_tool_package 'Remove a package from a release'
-    Backend.ClientAPI -> Backend.ArcadeAPI.ToolsRoute.create_tool_action 'Add an action to a tool the user created, as a key press with modifiers and a target window, or a command with parameters' {
-        description 'Add an action to a tool the user created, as a key press with modifiers and a target window, or a command with parameters
-Reject an action whose name the tool already uses'
-    }
-    Backend.ClientAPI -> Backend.ArcadeAPI.ToolsRoute.update_tool_action 'Modify an action of a tool the user created'
-    Backend.ClientAPI -> Backend.ArcadeAPI.ToolsRoute.delete_tool_action 'Delete an action of a tool the user created' {
-        description 'Delete an action of a tool the user created
-Remove the hotkey bindings of an action when the action is deleted'
-    }
-    Backend.ClientAPI -> Backend.ArcadeAPI.ToolsRoute.create_tool_option 'Add an option to a tool the user created: a name, a type of on/off, number, text or choice, the choices and a default'
-    Backend.ClientAPI -> Backend.ArcadeAPI.ToolsRoute.update_tool_option 'Modify an option of a tool the user created'
-    Backend.ClientAPI -> Backend.ArcadeAPI.ToolsRoute.delete_tool_option 'Delete an option of a tool the user created'
 }

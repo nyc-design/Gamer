@@ -41,12 +41,4 @@ model {
             }
         }
     }
-
-    // Callers, as the capability note lists them per consumer.
-    Backend.ClientAPI -> Backend.ArcadeAPI.ControllerMappingsRoute.list_controller_mappings 'List controller mappings'
-    Backend.ClientAPI -> Backend.ArcadeAPI.ControllerMappingsRoute.create_controller_mapping 'Create new controller mapping'
-    Backend.ClientAPI -> Backend.ArcadeAPI.ControllerMappingsRoute.list_controller_mapping_controls 'List available controls for controller mappings, for the emulator and platform given in the query'
-    Backend.ClientAPI -> Backend.ArcadeAPI.ControllerMappingsRoute.get_controller_mapping 'Show controller mapping details'
-    Backend.ClientAPI -> Backend.ArcadeAPI.ControllerMappingsRoute.update_controller_mapping 'Modify controller mapping'
-    Backend.ClientAPI -> Backend.ArcadeAPI.ControllerMappingsRoute.delete_controller_mapping 'Delete controller mapping'
 }

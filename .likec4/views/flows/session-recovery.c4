@@ -16,8 +16,8 @@ views {
         Host.ArcadeAgent -> Backend.ArcadeAPI.AgentRoute.create_agent_command_marker 'Reports where each running command is'
         Host.Environment.Rclone -> Backend.ArcadeAPI.WebDAVRoute.write_webdav_file 'Writes the save files it still held'
         Backend.ArcadeAPI.WebDAVRoute.write_webdav_file -> Backend.SavesAPI.SavesRoute.create_slot_save 'Saves under the lease, even an expired one; a late save becomes a side branch when its parent already has a child'
-        Frontend.WebApp.SessionManagementPage -> Backend.ClientAPI.SessionManagementPageRoute.end_session 'Ends a session that cannot recover'
-        Backend.ClientAPI.SessionManagementPageRoute.end_session -> Backend.ArcadeAPI.SessionsRoute.stop_session 'Ends the session'
+        Frontend.WebApp.SessionManagementPage -> Backend.ClientAPI.SessionManagementPageRoute.stop_session 'Ends a session that cannot recover'
+        Backend.ClientAPI.SessionManagementPageRoute.stop_session -> Backend.ArcadeAPI.SessionsRoute.stop_session 'Ends the session'
         Backend.ArcadeAPI.SessionsRoute.stop_session -> Backend.SavesAPI.SavesRoute.delete_checkout 'Releases the lease when the arcade can no longer finish the end commands'
     }
 

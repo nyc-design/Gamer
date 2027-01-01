@@ -8,9 +8,9 @@ model {
                 title 'Client: GET /sessions'
                 description 'Play Page: List the active sessions, each with its game, arcade and status
 Play Page: List past sessions when the user expands them'
-                -> Backend.ArcadeAPI 'List the active sessions, each with its game, arcade and status' {
-                    description 'List the active sessions, each with its game, arcade and status
-List past sessions when the user expands them'
+                -> Backend.ArcadeAPI.SessionsRoute.list_sessions 'List the user\'s sessions' {
+                    description 'List the user\'s sessions
+Filter the user\'s sessions by active or past, and by arcade'
                 }
             }
 
@@ -18,22 +18,23 @@ List past sessions when the user expands them'
                 title 'Client: GET /arcades'
                 description 'Play Page: Show list of arcades with online status
 Play Page: Show the active sessions of each arcade when the user expands it'
-                -> Backend.ArcadeAPI 'Show list of arcades with online status' {
-                    description 'Show list of arcades with online status
-Show the active sessions of each arcade when the user expands it'
+                -> Backend.ArcadeAPI.ArcadesRoute.list_arcades 'Show list of available arcades'
+                -> Backend.ArcadeAPI.SessionsRoute.list_sessions 'List the user\'s sessions' {
+                    description 'List the user\'s sessions
+Filter the user\'s sessions by active or past, and by arcade'
                 }
             }
 
             endpoint create_arcade_enrollment_code {
                 title 'Client: POST /arcades/enrollment-codes'
                 description 'Play Page: Request arcade enrollment code'
-                -> Backend.ArcadeAPI 'Request arcade enrollment code'
+                -> Backend.ArcadeAPI.ArcadesRoute.create_arcade_enrollment_code 'Create a one-time enrollment code for a signed-in user, which the user gives to the Arcade Agent on a new machine'
             }
 
             endpoint delete_arcade {
                 title 'Client: DELETE /arcades/{arcade_id}'
                 description 'Play Page: Delete an arcade'
-                -> Backend.ArcadeAPI 'Delete an arcade'
+                -> Backend.ArcadeAPI.ArcadesRoute.delete_arcade 'Delete an arcade'
             }
         }
     }
