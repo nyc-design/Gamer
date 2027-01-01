@@ -1,25 +1,34 @@
-// Follows docs/user-flows/update-dlc-addition.md, step for step, at API level.
+// Written from the capability notes. docs/user-flows/update-dlc-addition.md only named the flow.
 views {
 
     dynamic view flowUpdateDlcAddition {
-        title 'Flow: Update and DLC Addition'
-        description 'The sequence diagram of docs/user-flows/update-dlc-addition.md. A label in square brackets names the branch or loop the step belongs to.'
+        title 'Flow: Update and DLC addition'
+        description 'The user adds an update or a DLC to a game in the library and corrects what Gamer identified.'
 
-        Frontend.WebApp -> Backend.ClientAPI 'Open Updates and DLC'
-        Backend.ClientAPI -> Backend.GamesAPI 'List additions for game and platform'
-        Backend.ClientAPI <- Backend.GamesAPI 'Added, pending and available items'
-        Frontend.WebApp -> Backend.ClientAPI 'Select files or upload an addition'
-        Backend.ClientAPI -> Backend.GamesAPI 'Submit target release and destination'
-        Backend.GamesAPI -> Backend.StorageAPI 'Acquire selected content'
-        Backend.GamesAPI <- Backend.StorageAPI 'File reference and status' {
-            notes 'Games API, on its own: Inspect readable headers, manifests or transfer hash'
-        }
-        Backend.GamesAPI -> IGDB 'Check parent game, content type and version'
-        Backend.GamesAPI <- IGDB 'Available compatibility evidence' {
-            notes 'Games API, on its own: [Compatible and stored] Create a new release for an update, or attach DLC to the game
-Games API, on its own: [Unknown or incompatible] Keep inactive and record reason'
-        }
-        Backend.ClientAPI <- Backend.GamesAPI 'Updated status'
+        Frontend.WebApp.GameDetailsPage -> Frontend.WebApp.SourceEntrySearchModal 'Looks for an update or a DLC in the sources'
+        Frontend.WebApp.SourceEntrySearchModal -> Backend.ClientAPI.SourceEntrySearchModalRoute.list_source_entries 'Search the entries of all game sources and catalogs'
+        Backend.ClientAPI.SourceEntrySearchModalRoute.list_source_entries -> Backend.GamesAPI.SourcesRoute.list_source_entries 'Lists the sources for an update or a DLC of the game'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.create_game_release 'Adds an update to a release'
+        Backend.ClientAPI.GameDetailsPageRoute.create_game_release -> Backend.GamesAPI.LibraryRoute.create_library_release 'Creates a new release with the update and keeps the old one'
+        Backend.GamesAPI.LibraryRoute.create_library_release -> Backend.StorageAPI.FilesRoute.create_file 'Registers the update files'
+        Backend.GamesAPI.LibraryRoute.create_library_release -> Hasheous 'Look up the hashes of an added or replacing release\'s files to fill its identity, and warn when nothing matches'
+        Backend.GamesAPI.LibraryRoute.create_library_release -> Sigil 'Read the title ID and version of an added release or update, and make the release inactive when an update\'s title ID does not belong to the base'
+        Backend.GamesAPI.LibraryRoute.create_library_release -> MAMESetList 'Identify the zip of an added or replacing arcade release in the same way'
+        Backend.GamesAPI.LibraryRoute.create_library_release -> ScreenScraper 'Look up a file\'s hashes when Hasheous has no match, and read region and revision from the matching dump'
+        Backend.GamesAPI.LibraryRoute.create_library_release -> SwitchTitleDatabase 'Confirm that an update\'s title ID and version belong to the base game'
+        Backend.GamesAPI.LibraryRoute.create_library_release -> SonySerialIndexes 'Name the region and title of a disc from the serial read from the file, when no hash matches, such as for a CHD'
+        Backend.GamesAPI.LibraryRoute.create_library_release -> ArchiveReaders 'Unpack the archive of an added release or update'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.create_game_dlc 'DLC addition through ROM upload, torrent magnet, http link or a source entry'
+        Backend.ClientAPI.GameDetailsPageRoute.create_game_dlc -> Backend.GamesAPI.LibraryRoute.create_library_dlc 'Adds the DLC'
+        Backend.GamesAPI.LibraryRoute.create_library_dlc -> Backend.StorageAPI.FilesRoute.create_file 'Registers the DLC files'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.get_game_additions 'Follows the addition until it is ready'
+        Backend.ClientAPI.GameDetailsPageRoute.get_game_additions -> Backend.GamesAPI.LibraryRoute.get_library_item 'Reads the addition progress'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.set_game_release_identification 'Correct the identification of a release'
+        Backend.ClientAPI.GameDetailsPageRoute.set_game_release_identification -> Backend.GamesAPI.LibraryRoute.update_library_release 'Corrects the identification of the release'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.dismiss_game_release_warnings 'Dismiss identification warnings of a release'
+        Backend.ClientAPI.GameDetailsPageRoute.dismiss_game_release_warnings -> Backend.GamesAPI.LibraryRoute.update_library_release 'Dismisses the identification warnings'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.set_game_dlc_identification 'Correct the identification of a DLC'
+        Backend.ClientAPI.GameDetailsPageRoute.set_game_dlc_identification -> Backend.GamesAPI.LibraryRoute.update_library_dlc 'Corrects the identification of the DLC'
     }
 
 }

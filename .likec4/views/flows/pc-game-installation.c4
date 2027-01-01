@@ -1,23 +1,36 @@
-// Follows docs/user-flows/pc-game-installation.md, step for step, at API level.
+// Written from the capability notes. docs/user-flows/pc-game-installation.md only named the flow.
 views {
 
     dynamic view flowPcGameInstallation {
-        title 'Flow: PC Game Installation'
-        description 'The sequence diagram of docs/user-flows/pc-game-installation.md. A label in square brackets names the branch or loop the step belongs to.'
+        title 'Flow: PC game installation'
+        description 'A PC game from a store: the user connects Steam once, and a session installs and launches the game with a runner.'
 
-        Backend.ClientAPI -> Backend.ArcadeAPI 'Launch PC game on selected Arcade'
-        Backend.ArcadeAPI -> Backend.GamesAPI 'Get release type and available store IDs'
-        Backend.ArcadeAPI <- Backend.GamesAPI 'Release and launch metadata, with the executable path' {
-            notes 'Arcade API, on its own: Check runner and host compatibility'
-        }
-        Host.ArcadeAgent -> Backend.ArcadeAPI 'Claim preparation command' {
-            notes 'Arcade Agent, on its own: [Portable release] Reuse or extract game files
-Arcade Agent, on its own: [Installer] Run installer in guest
-Arcade Agent, on its own: [Steam] Install or update by App ID'
-        }
-        Host.ArcadeAgent -> Backend.ArcadeAPI 'Report result'
-        Host.ArcadeAgent -> Backend.ArcadeAPI 'Claim launch command with save bindings'
-        Host.ArcadeAgent -> Backend.ArcadeAPI 'Report game process started'
+        user -> Frontend.WebApp.SettingsPage 'Opens the Settings tab'
+        Frontend.WebApp.SettingsPage -> Backend.ClientAPI.SettingsPageRoute.get_settings 'List settings for user'
+        Backend.ClientAPI.SettingsPageRoute.get_settings -> Backend.CredentialsAPI.ConnectionsRoute.list_providers 'Lists connected and not connected providers'
+        Frontend.WebApp.SettingsPage -> Backend.ClientAPI.SettingsPageRoute.start_settings_provider_login 'Signs in to Steam'
+        Backend.ClientAPI.SettingsPageRoute.start_settings_provider_login -> Backend.CredentialsAPI.ConnectionsRoute.create_connection 'Starts the Steam login'
+        Backend.CredentialsAPI.ConnectionsRoute.create_connection -> Steam 'Start a QR login and get the code to show'
+        Backend.CredentialsAPI.ConnectionsRoute.create_connection -> DebridService 'Check an API key by reading the account, or start a device code login'
+        Backend.CredentialsAPI.ConnectionsRoute.create_connection -> ObjectStorage 'Build the provider\'s sign-in address for an OAuth login, or check an access key by one test call'
+        Backend.CredentialsAPI.ConnectionsRoute.create_connection -> Tailscale 'Check the credential the user entered by one test call'
+        Backend.CredentialsAPI.ConnectionsRoute.create_connection -> GoogleCloudKMS 'Encrypt an API key or access key before it is stored'
+        Frontend.WebApp.SettingsPage -> Backend.ClientAPI.SettingsPageRoute.get_settings_provider_login 'Show login status while a provider waits for approval'
+        Backend.ClientAPI.SettingsPageRoute.get_settings_provider_login -> Backend.CredentialsAPI.ConnectionsRoute.get_connection 'Reads the login status while Steam waits for approval'
+        Frontend.WebApp.SessionBuilderPage -> Backend.ClientAPI.SessionBuilderPageRoute.start_session 'Starts a session with the PC game as launch game'
+        Backend.ClientAPI.SessionBuilderPageRoute.start_session -> Backend.ArcadeAPI.SessionsRoute.create_session 'Starts the session; the Arcade API picks the runner from the game sources each runner handles'
+        Backend.ArcadeAPI.SessionsRoute.create_session -> Backend.GamesAPI.LibraryRoute.get_library_item 'Reads the release type and store identifiers of the PC game'
+        Backend.ArcadeAPI.SessionsRoute.create_session -> Backend.CredentialsAPI.ConnectionsRoute.list_connections 'Checks that the user has a Steam login'
+        Backend.ArcadeAPI.SessionsRoute.create_session -> RedisPubSub 'Publishes a nudge'
+        RedisPubSub -> Host.ArcadeAgent 'Delivers the nudge'
+        Host.ArcadeAgent -> Backend.ArcadeAPI.AgentRoute.claim_agent_commands 'Claims the install and launch commands'
+        Backend.ArcadeAPI.AgentRoute.claim_agent_commands -> Backend.CredentialsAPI.CredentialsRoute.list_connection_credentials 'Gets the Steam login for the install or launch'
+        Host.ArcadeAgent -> Host.Environment.Systemd 'Runs the install, then the launch'
+        Host.Environment.Systemd -> Host.Environment.Emulator 'The runner installs or updates the game, then starts the executable stored on the release'
+        Host.ArcadeAgent -> Backend.ArcadeAPI.AgentRoute.create_agent_command_marker 'Reports install progress'
+        Host.ArcadeAgent -> Backend.ArcadeAPI.AgentRoute.finish_agent_command 'Reports the result, or the error when the executable is missing'
+        Frontend.WebApp.SessionManagementPage -> Backend.ClientAPI.SessionManagementPageRoute.get_session 'Shows the status, or the error with the end of the log'
+        Backend.ClientAPI.SessionManagementPageRoute.get_session -> Backend.ArcadeAPI.SessionsRoute.get_session 'Reads the session'
     }
 
 }

@@ -1,20 +1,40 @@
-// Follows docs/user-flows/game-addition.md, step for step, at API level.
+// Written from the capability notes. docs/user-flows/game-addition.md only named the flow.
 views {
 
     dynamic view flowGameAddition {
-        title 'Flow: Game Addition Sequence'
-        description 'The sequence diagram of docs/user-flows/game-addition.md. A label in square brackets names the branch or loop the step belongs to.'
+        title 'Flow: Game addition'
+        description 'The user searches for a game and adds its first release, which puts the game in the library.'
 
-        Frontend.WebApp -> Backend.ClientAPI 'Type a game title'
-        Backend.ClientAPI -> Backend.GamesAPI 'Search as the query changes'
-        Backend.GamesAPI -> IGDB 'Find matching games'
-        Backend.ClientAPI <- Backend.GamesAPI 'Latest results'
-        Frontend.WebApp -> Backend.ClientAPI 'Open Game Details'
-        Backend.ClientAPI -> Backend.GamesAPI 'Get details, library status and indexed sources'
-        Backend.ClientAPI <- Backend.GamesAPI 'Added and available releases, updates and DLC'
-        Frontend.WebApp -> Backend.ClientAPI 'Select source or upload a ROM and choose storage'
-        Backend.ClientAPI -> Backend.GamesAPI 'Add the selected release'
-        Backend.ClientAPI <- Backend.GamesAPI 'Library entry and current status'
+        Frontend.WebApp.GameLibraryPage -> Frontend.WebApp.GameSearchPage 'Taps Add game'
+        Frontend.WebApp.GameSearchPage -> Backend.ClientAPI.GameSearchPageRoute.search_games 'Game search'
+        Backend.ClientAPI.GameSearchPageRoute.search_games -> Backend.GamesAPI.GamesRoute.list_games 'Searches games by title'
+        Backend.GamesAPI.GamesRoute.list_games -> IGDB 'Search games by title and cache each result as a Game document'
+        Backend.ClientAPI.GameSearchPageRoute.search_games -> Backend.GamesAPI.LibraryRoute.list_library_items 'Marks the results that are already in the library'
+        Frontend.WebApp.GameSearchPage -> Frontend.WebApp.GameDetailsPage 'Opens a result'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.get_game 'Loads the page'
+        Backend.ClientAPI.GameDetailsPageRoute.get_game -> Backend.GamesAPI.GamesRoute.get_game 'Game metadata'
+        Backend.ClientAPI.GameDetailsPageRoute.get_game -> Backend.GamesAPI.LibraryRoute.get_library_item 'Releases, DLC and files when the game is in the library'
+        Backend.ClientAPI.GameDetailsPageRoute.get_game -> Backend.GamesAPI.SourcesRoute.list_source_entries 'Source entries matched to the game'
+        Backend.ClientAPI.GameDetailsPageRoute.get_game -> Backend.GamesAPI.AssetsRoute.list_assets 'Artwork'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.create_game_release 'Adds a release by upload, torrent, link or source entry'
+        Backend.ClientAPI.GameDetailsPageRoute.create_game_release -> Backend.GamesAPI.LibraryRoute.create_library_item 'Adds the game to the library with its first release'
+        Backend.GamesAPI.LibraryRoute.create_library_item -> Backend.StorageAPI.TorrentsRoute.get_torrent 'Checks whether a torrent is cached'
+        Backend.GamesAPI.LibraryRoute.create_library_item -> Backend.StorageAPI.FilesRoute.create_file 'Registers the files from a torrent, a link or an upload'
+        Backend.GamesAPI.LibraryRoute.create_library_item -> Backend.StorageAPI.FilesRoute.set_file_content 'Uploads the content of an uploaded file'
+        Backend.StorageAPI.FilesRoute.create_file -> DebridService 'Add a magnet link or torrent to the user\'s account and select the files to fetch'
+        Backend.StorageAPI.FilesRoute.create_file -> ObjectStorage 'Start an upload and get the place the content is sent to'
+        Backend.StorageAPI.FilesRoute.create_file -> HTTPFileHosts 'Check with one request that a link answers, and read the size and file name'
+        Backend.GamesAPI.LibraryRoute.create_library_item -> IGDB 'Match an uploaded file that belongs to no known game by its name'
+        Backend.GamesAPI.LibraryRoute.create_library_item -> Hasheous 'Look up the hashes of the first release\'s files to fill its identity, which is the database, entry name, regions, languages and version'
+        Backend.GamesAPI.LibraryRoute.create_library_item -> Sigil 'Read the title ID and version from a file, which become the family key and version of the first release'
+        Backend.GamesAPI.LibraryRoute.create_library_item -> Steam 'Confirm the app ID of a Steam game, which is the release\'s identity and family key, with no file stored'
+        Backend.GamesAPI.LibraryRoute.create_library_item -> GOG 'Confirm the product ID and build of a GOG installer, which identify the release'
+        Backend.GamesAPI.LibraryRoute.create_library_item -> MAMESetList 'Identify a zip by its set name and the hashes of the ROMs inside it, and name the parent set and BIOS set it needs'
+        Backend.GamesAPI.LibraryRoute.create_library_item -> SwitchTitleDatabase 'Turn the title ID read from a Switch file into the game and its region'
+        Backend.GamesAPI.LibraryRoute.create_library_item -> ArchiveReaders 'Unpack an archive from a source or an upload, so files are stored in the form the hash lookup reads, except MAME zips'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.get_game_additions 'Follows the addition until it is ready'
+        Backend.ClientAPI.GameDetailsPageRoute.get_game_additions -> Backend.GamesAPI.LibraryRoute.get_library_item 'Reads the addition progress'
+        Backend.GamesAPI.LibraryRoute.get_library_item -> Backend.StorageAPI.FilesRoute.get_file 'Reads the status of each file'
     }
 
 }

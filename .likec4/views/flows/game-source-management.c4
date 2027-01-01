@@ -1,22 +1,34 @@
-// Follows docs/user-flows/game-source-management.md, step for step, at API level.
+// Written from the capability notes. docs/user-flows/game-source-management.md only named the flow.
 views {
 
     dynamic view flowGameSourceManagement {
-        title 'Flow: Game Source Management'
-        description 'The sequence diagram of docs/user-flows/game-source-management.md. A label in square brackets names the branch or loop the step belongs to.'
+        title 'Flow: Game source management'
+        description 'The user adds the places games come from and corrects how their entries are matched to games.'
 
-        Frontend.WebApp -> Backend.ClientAPI 'Add a feed or catalog in a supported format, a link or a torrent'
-        Backend.ClientAPI -> Backend.GamesAPI 'Register source or refresh existing entries' {
-            notes 'Games API, on its own: Read supplied metadata and listed pack paths'
-        }
-        Backend.GamesAPI -> IGDB 'Match IDs or compare titles, aliases and platform'
-        Backend.GamesAPI <- IGDB 'Candidate games and parent relationships' {
-            notes 'Games API, on its own: Index each member or retain unresolved entries'
-        }
-        Backend.ClientAPI <- Backend.GamesAPI 'Matches and entries needing review'
-        Frontend.WebApp <- Backend.ClientAPI 'Show source status'
-        Frontend.WebApp -> Backend.ClientAPI '[Correct one match] Select file, game and content type'
-        Backend.ClientAPI -> Backend.GamesAPI '[Correct one match] Save the association for that entry'
+        user -> Frontend.WebApp.GameLibraryPage 'Opens the Library tab'
+        Frontend.WebApp.GameLibraryPage -> Frontend.WebApp.GameSearchPage 'Taps Add game'
+        Frontend.WebApp.GameSearchPage -> Frontend.WebApp.SourcesPage 'Opens Sources'
+        Frontend.WebApp.SourcesPage -> Backend.ClientAPI.SourcesPageRoute.list_sources 'List game sources with their status'
+        Backend.ClientAPI.SourcesPageRoute.list_sources -> Backend.GamesAPI.SourcesRoute.list_sources 'Lists the sources with their status'
+        Frontend.WebApp.SourcesPage -> Frontend.WebApp.SourceAdditionModal 'Adds or edits a source'
+        Frontend.WebApp.SourceAdditionModal -> Backend.ClientAPI.SourcesPageRoute.create_source 'Adds a feed, a catalog file, a link or a torrent'
+        Backend.ClientAPI.SourcesPageRoute.create_source -> Backend.GamesAPI.SourcesRoute.create_source 'Adds the source, recognises its format and indexes its entries'
+        Backend.GamesAPI.SourcesRoute.create_source -> InternetArchive 'List the files of an item, with sizes and hashes, when the user adds the item\'s address as a source'
+        Frontend.WebApp.SourceAdditionModal -> Backend.ClientAPI.SourcesPageRoute.update_source 'Change the name, address or catalog file of a game source, and show the entry counts again when the address or file changed'
+        Backend.ClientAPI.SourcesPageRoute.update_source -> Backend.GamesAPI.SourcesRoute.update_source 'Changes the source and reads its entries again'
+        Frontend.WebApp.SourcesPage -> Backend.ClientAPI.SourcesPageRoute.refresh_source 'Refresh a game source'
+        Backend.ClientAPI.SourcesPageRoute.refresh_source -> Backend.GamesAPI.SourcesRoute.refresh_source 'Refreshes the source'
+        Frontend.WebApp.SourcesPage -> Backend.ClientAPI.SourcesPageRoute.set_source_enabled 'Disable / enable a game source'
+        Backend.ClientAPI.SourcesPageRoute.set_source_enabled -> Backend.GamesAPI.SourcesRoute.update_source 'Disables or enables the source'
+        Frontend.WebApp.SourcesPage -> Frontend.WebApp.SourceEntrySearchModal 'Opens the entries of a source'
+        Frontend.WebApp.SourceEntrySearchModal -> Backend.ClientAPI.SourceEntrySearchModalRoute.list_source_entries 'Searches and filters the entries'
+        Backend.ClientAPI.SourceEntrySearchModalRoute.list_source_entries -> Backend.GamesAPI.SourcesRoute.list_source_entries 'Searches the entries'
+        Frontend.WebApp.SourceEntrySearchModal -> Backend.ClientAPI.SourceEntrySearchModalRoute.list_source_entry_game_options 'Show live game search results while the user types the game an entry belongs to'
+        Backend.ClientAPI.SourceEntrySearchModalRoute.list_source_entry_game_options -> Backend.GamesAPI.GamesRoute.list_games 'Searches games as the user types'
+        Frontend.WebApp.SourceEntrySearchModal -> Backend.ClientAPI.SourceEntrySearchModalRoute.set_source_entry_match 'Corrects or confirms a match'
+        Backend.ClientAPI.SourceEntrySearchModalRoute.set_source_entry_match -> Backend.GamesAPI.SourcesRoute.update_source_entry 'Sets the game or content type of the entry'
+        Frontend.WebApp.SourcesPage -> Backend.ClientAPI.SourcesPageRoute.delete_source 'Delete a game source or catalog'
+        Backend.ClientAPI.SourcesPageRoute.delete_source -> Backend.GamesAPI.SourcesRoute.delete_source 'Deletes the source'
     }
 
 }

@@ -1,23 +1,39 @@
-// Follows docs/user-flows/session-update.md, step for step, at API level.
+// Written from the capability notes. docs/user-flows/session-update.md only named the flow.
 views {
 
     dynamic view flowSessionUpdate {
-        title 'Flow: Session Update'
-        description 'The sequence diagram of docs/user-flows/session-update.md. A label in square brackets names the branch or loop the step belongs to.'
+        title 'Flow: Session update'
+        description 'Changes to a running session: added games, save slots and tools, switched configurations, and actions.'
 
-        Backend.ClientAPI -> Backend.ArcadeAPI 'Request a live change' {
-            notes 'Arcade API, on its own: Check ownership, compatibility and live support'
-        }
-        Backend.ArcadeAPI -> Backend.GamesAPI '[Add game] Check release availability'
-        Backend.ArcadeAPI -> Backend.SavesAPI '[Add game] Check out optional save slot if selected'
-        Host.ArcadeAgent -> Backend.ArcadeAPI 'Claim signed settings, game or tool command'
-        Host.ArcadeAgent -> Backend.ArcadeAPI 'Request changed files over WebDAV'
-        Host.ArcadeAgent -> Backend.ArcadeAPI 'Report result' {
-            notes 'Arcade API, on its own: [Applied] Activate changes
-Arcade API, on its own: [Failed] Roll back pending additions and release unused leases'
-        }
-        Backend.ClientAPI -> Backend.ArcadeAPI 'Refresh session'
-        Backend.ClientAPI <- Backend.ArcadeAPI 'Current settings, additions and status'
+        Frontend.WebApp.SessionManagementPage -> Frontend.WebApp.SessionAdditionModal 'Adds to the session'
+        Frontend.WebApp.SessionAdditionModal -> Backend.ClientAPI.SessionManagementPageRoute.list_session_games 'Search the library as the user types, for a game to add to the running session'
+        Backend.ClientAPI.SessionManagementPageRoute.list_session_games -> Backend.GamesAPI.LibraryRoute.list_library_items 'Searches the library'
+        Frontend.WebApp.SessionAdditionModal -> Backend.ClientAPI.SessionManagementPageRoute.get_session_choices 'List the save slots of a game of the session, to choose one, a new one or none'
+        Backend.ClientAPI.SessionManagementPageRoute.get_session_choices -> Backend.SavesAPI.SavesRoute.list_slots 'Save slots of a game of the session'
+        Backend.ClientAPI.SessionManagementPageRoute.get_session_choices -> Backend.ArcadeAPI.ToolsRoute.list_tools 'Tools that work with the session\'s emulator'
+        Frontend.WebApp.SessionAdditionModal -> Backend.ClientAPI.SessionManagementPageRoute.update_session 'Add a game to the running session, with a save slot or none'
+        Backend.ClientAPI.SessionManagementPageRoute.update_session -> Backend.ArcadeAPI.SessionsRoute.update_session 'Adds a game, a save slot or a tool through add-only fields'
+        Backend.ArcadeAPI.SessionsRoute.update_session -> Backend.GamesAPI.LibraryRoute.get_library_item 'Checks that the added game has a release available'
+        Backend.ArcadeAPI.SessionsRoute.update_session -> Backend.GamesAPI.LibraryRoute.list_library_files 'Lists the files of the added game'
+        Backend.ArcadeAPI.SessionsRoute.update_session -> Backend.SavesAPI.SavesRoute.create_checkout 'Checks out an added save slot'
+        Frontend.WebApp.SessionManagementPage -> Frontend.WebApp.SessionConfigurationModal 'Changes controls, hotkeys or shader'
+        Frontend.WebApp.SessionConfigurationModal -> Backend.ClientAPI.SessionManagementPageRoute.get_session_choices 'List the controller mappings, hotkey profiles and shaders the session can switch to'
+        Backend.ClientAPI.SessionManagementPageRoute.get_session_choices -> Backend.ArcadeAPI.ControllerMappingsRoute.list_controller_mappings 'Controller mappings the session can switch to'
+        Backend.ClientAPI.SessionManagementPageRoute.get_session_choices -> Backend.ArcadeAPI.HotkeyProfilesRoute.list_hotkey_profiles 'Hotkey profiles, with how many bindings work in this session'
+        Backend.ClientAPI.SessionManagementPageRoute.get_session_choices -> Backend.ArcadeAPI.ShadersRoute.list_shader_presets 'Shaders the session can switch to'
+        Frontend.WebApp.SessionConfigurationModal -> Backend.ClientAPI.SessionManagementPageRoute.update_session 'Change controls, hotkeys, or shaders during session'
+        Backend.ClientAPI.SessionManagementPageRoute.update_session -> Backend.ArcadeAPI.SessionsRoute.update_session 'Switches the controller mapping, hotkey profile or shader'
+        Frontend.WebApp.SessionManagementPage -> Backend.ClientAPI.SessionManagementPageRoute.create_session_action 'Initiate action'
+        Backend.ClientAPI.SessionManagementPageRoute.create_session_action -> Backend.ArcadeAPI.SessionsRoute.create_session_action 'Starts an action of the emulator or a tool'
+        Backend.ArcadeAPI.SessionsRoute.update_session -> RedisPubSub 'Publishes a nudge for the queued commands'
+        Backend.ArcadeAPI.SessionsRoute.create_session_action -> RedisPubSub 'Publishes a nudge for the action command'
+        RedisPubSub -> Host.ArcadeAgent 'Delivers the nudge'
+        Host.ArcadeAgent -> Backend.ArcadeAPI.AgentRoute.claim_agent_commands 'Claims the apply, add or action command'
+        Host.ArcadeAgent -> Host.Environment.Systemd 'Runs the command in the Gamer environment'
+        Host.ArcadeAgent -> Backend.ArcadeAPI.AgentRoute.finish_agent_command 'Reports the result'
+        Frontend.WebApp.SessionManagementPage -> Backend.ClientAPI.SessionManagementPageRoute.get_session 'Shows the status of each change and action'
+        Backend.ClientAPI.SessionManagementPageRoute.get_session -> Backend.ArcadeAPI.SessionsRoute.get_session 'Reads the session with its commands'
+        Backend.ClientAPI.SessionManagementPageRoute.get_session -> Backend.ArcadeAPI.SessionsRoute.list_session_actions 'Reads the status of actions'
     }
 
 }

@@ -1,20 +1,37 @@
-// Follows docs/user-flows/emulator-firmware-management.md, step for step, at API level.
+// Written from the capability notes. docs/user-flows/emulator-firmware-management.md only named the flow.
 views {
 
     dynamic view flowEmulatorFirmwareManagement {
-        title 'Flow: Emulator and Firmware Management'
-        description 'The sequence diagram of docs/user-flows/emulator-firmware-management.md. A label in square brackets names the branch or loop the step belongs to.'
+        title 'Flow: Emulator and firmware management'
+        description 'The user adds releases and packages of an emulator, chooses defaults and adds firmware.'
 
-        user -> Backend.ArcadeAPI 'Publish emulator version and supported targets'
-        Backend.ArcadeAPI -> Backend.StorageAPI 'Store packages with digests'
-        Backend.ArcadeAPI <- Backend.StorageAPI 'Package references and availability'
-        Backend.ClientAPI -> Backend.ArcadeAPI 'Upload or replace personal firmware' {
-            notes 'Arcade API, on its own: Identify firmware and compatible platforms'
-        }
-        Backend.ArcadeAPI -> Backend.StorageAPI 'Store recognized firmware'
-        Backend.ArcadeAPI <- Backend.StorageAPI 'Firmware reference and status'
-        Backend.ClientAPI -> Backend.ArcadeAPI 'Check selected emulator and platform'
-        Backend.ClientAPI <- Backend.ArcadeAPI 'Compatible guest package and missing requirements'
+        user -> Frontend.WebApp.WorkshopPage 'Opens the Workshop tab'
+        Frontend.WebApp.WorkshopPage -> Backend.ClientAPI.EmulatorPagesRoute.list_emulators 'List the emulators Gamer ships a definition for, with whether each has a release'
+        Backend.ClientAPI.EmulatorPagesRoute.list_emulators -> Backend.ArcadeAPI.EmulatorsRoute.list_emulators 'Lists the emulators and runners Gamer ships a definition for'
+        Frontend.WebApp.WorkshopPage -> Frontend.WebApp.EmulatorDetailsPage 'Opens an emulator'
+        Frontend.WebApp.EmulatorDetailsPage -> Backend.ClientAPI.EmulatorPagesRoute.get_emulator 'Loads the page'
+        Backend.ClientAPI.EmulatorPagesRoute.get_emulator -> Backend.ArcadeAPI.EmulatorsRoute.get_emulator 'Details, releases, platforms and actions'
+        Backend.ClientAPI.EmulatorPagesRoute.get_emulator -> Backend.ArcadeAPI.FirmwareRoute.list_firmware 'Required and added firmware files'
+        Backend.ClientAPI.EmulatorPagesRoute.get_emulator -> Backend.ArcadeAPI.EmulatorsRoute.list_emulator_configurations 'Configurations of the emulator'
+        Frontend.WebApp.EmulatorDetailsPage -> Frontend.WebApp.EmulatorReleaseModal 'Adds or opens a release'
+        Frontend.WebApp.EmulatorReleaseModal -> Backend.ClientAPI.EmulatorPagesRoute.create_emulator_release 'Add a release, which takes its launch command and action triggers from Gamer\'s definition'
+        Backend.ClientAPI.EmulatorPagesRoute.create_emulator_release -> Backend.ArcadeAPI.EmulatorsRoute.create_emulator_release 'Adds the release with the launch command of the shipped definition'
+        Backend.ArcadeAPI.EmulatorsRoute.create_emulator_release -> GitHubReleases 'List the assets of a release tag and fetch the package for each operating system and CPU, with its hash'
+        Frontend.WebApp.EmulatorReleaseModal -> Backend.ClientAPI.EmulatorPagesRoute.create_emulator_package 'Add a package for one operating system and CPU, with its executable path and whether it is unpacked'
+        Backend.ClientAPI.EmulatorPagesRoute.create_emulator_package -> Backend.ArcadeAPI.EmulatorsRoute.create_emulator_package 'Adds a package for one operating system and CPU'
+        Backend.ArcadeAPI.EmulatorsRoute.create_emulator_package -> Backend.StorageAPI.FilesRoute.create_file 'Creates the storage record of the package'
+        Backend.ArcadeAPI.EmulatorsRoute.create_emulator_package -> Backend.StorageAPI.FilesRoute.set_file_content 'Uploads the package to the user\'s cloud storage'
+        Frontend.WebApp.EmulatorReleaseModal -> Backend.ClientAPI.EmulatorPagesRoute.get_emulator_release 'Show a release with its packages for each operating system and CPU'
+        Backend.ClientAPI.EmulatorPagesRoute.get_emulator_release -> Backend.ArcadeAPI.EmulatorsRoute.get_emulator_release 'Reads the release with its packages and launch command'
+        Frontend.WebApp.EmulatorDetailsPage -> Backend.ClientAPI.EmulatorPagesRoute.update_emulator 'Set the default release of the emulator'
+        Backend.ClientAPI.EmulatorPagesRoute.update_emulator -> Backend.ArcadeAPI.EmulatorsRoute.update_emulator 'Sets the default release'
+        Frontend.WebApp.EmulatorDetailsPage -> Backend.ClientAPI.EmulatorPagesRoute.set_emulator_platform_default 'Make the emulator the default for a platform'
+        Backend.ClientAPI.EmulatorPagesRoute.set_emulator_platform_default -> Backend.ArcadeAPI.EmulatorsRoute.set_emulator_platform_default 'Makes the emulator the default for the platform'
+        Frontend.WebApp.EmulatorDetailsPage -> Backend.ClientAPI.EmulatorPagesRoute.create_emulator_firmware 'Add firmware file'
+        Backend.ClientAPI.EmulatorPagesRoute.create_emulator_firmware -> Backend.ArcadeAPI.FirmwareRoute.create_firmware 'Adds the firmware file'
+        Backend.ArcadeAPI.FirmwareRoute.create_firmware -> RetroBIOS 'Recognise an uploaded firmware file by its hash and reject a file that matches nothing'
+        Backend.ArcadeAPI.FirmwareRoute.create_firmware -> Backend.StorageAPI.FilesRoute.create_file 'Creates the storage record of the firmware file'
+        Backend.ArcadeAPI.FirmwareRoute.create_firmware -> Backend.StorageAPI.FilesRoute.set_file_content 'Uploads the firmware file'
     }
 
 }

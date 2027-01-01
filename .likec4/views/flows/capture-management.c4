@@ -1,22 +1,30 @@
-// Follows docs/user-flows/capture-management.md, step for step, at API level.
+// Written from the capability notes. docs/user-flows/capture-management.md only named the flow.
 views {
 
     dynamic view flowCaptureManagement {
-        title 'Flow: Capture Management'
-        description 'The sequence diagram of docs/user-flows/capture-management.md. A label in square brackets names the branch or loop the step belongs to.'
+        title 'Flow: Capture management'
+        description 'A tool makes a screenshot or a clip during play, and the user manages captures on the Game Details Page.'
 
-        Backend.ClientAPI -> Backend.ArcadeAPI '[Web app] Request screenshot or replay'
-        Host.ArcadeAgent -> Backend.ArcadeAPI '[Web app] Claim signed capture action' {
-            notes 'Arcade Agent, on its own: [Hotkey] Capture locally'
-        }
-        Host.ArcadeAgent -> Backend.ArcadeAPI 'Sync completed file through session WebDAV'
-        Backend.ArcadeAPI -> Backend.SavesAPI 'Save capture for the session\'s slot'
-        Backend.SavesAPI -> Backend.StorageAPI 'Store screenshot or clip'
-        Backend.SavesAPI <- Backend.StorageAPI 'File reference'
-        Backend.ClientAPI -> Backend.SavesAPI 'List captures for the slot'
-        Backend.ClientAPI <- Backend.SavesAPI 'Gallery entries'
-        Backend.ClientAPI -> Backend.SavesAPI 'View, download, edit or delete a capture'
-        Backend.SavesAPI -> Backend.StorageAPI 'Resolve or remove the file when needed'
+        Frontend.WebApp.SessionManagementPage -> Backend.ClientAPI.SessionManagementPageRoute.create_session_action 'Starts a capture action of a tool'
+        Backend.ClientAPI.SessionManagementPageRoute.create_session_action -> Backend.ArcadeAPI.SessionsRoute.create_session_action 'Queues the action command'
+        Backend.ArcadeAPI.SessionsRoute.create_session_action -> RedisPubSub 'Publishes a nudge'
+        RedisPubSub -> Host.ArcadeAgent 'Delivers the nudge'
+        Host.ArcadeAgent -> Backend.ArcadeAPI.AgentRoute.claim_agent_commands 'Claims the action with its trigger'
+        Host.ArcadeAgent -> Host.Environment.Systemd 'Triggers the tool, which writes the capture into the session mount'
+        Host.Environment.Rclone -> Backend.ArcadeAPI.WebDAVRoute.write_webdav_file 'Writes the capture file under /outputs/captures/'
+        Backend.ArcadeAPI.WebDAVRoute.write_webdav_file -> Backend.SavesAPI.CapturesRoute.create_capture 'Adds the capture for the session\'s save slot'
+        Backend.SavesAPI.CapturesRoute.create_capture -> Backend.StorageAPI.FilesRoute.create_file 'Creates the storage record of the capture'
+        Backend.SavesAPI.CapturesRoute.create_capture -> Backend.StorageAPI.FilesRoute.set_file_content 'Uploads the capture to the user\'s cloud storage'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.get_game 'Shows the captures of the game'
+        Backend.ClientAPI.GameDetailsPageRoute.get_game -> Backend.SavesAPI.CapturesRoute.list_captures 'Lists the captures'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.resolve_game_capture 'Download / view capture for a game / save slot'
+        Backend.ClientAPI.GameDetailsPageRoute.resolve_game_capture -> Backend.SavesAPI.CapturesRoute.resolve_capture 'Resolves the capture'
+        Backend.SavesAPI.CapturesRoute.resolve_capture -> Backend.StorageAPI.FilesRoute.resolve_file 'Resolves the stored file'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.update_game_capture 'Rename a capture or change its caption'
+        Backend.ClientAPI.GameDetailsPageRoute.update_game_capture -> Backend.SavesAPI.CapturesRoute.update_capture 'Renames the capture or changes its caption'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.delete_game_capture 'Delete capture for a game / save slot'
+        Backend.ClientAPI.GameDetailsPageRoute.delete_game_capture -> Backend.SavesAPI.CapturesRoute.delete_capture 'Deletes the capture'
+        Backend.SavesAPI.CapturesRoute.delete_capture -> Backend.StorageAPI.FilesRoute.delete_file 'Deletes the capture file'
     }
 
 }

@@ -1,21 +1,24 @@
-// Follows docs/user-flows/arcade-registration.md, step for step, at API level.
+// Written from the capability notes. docs/user-flows/arcade-registration.md only named the flow.
 views {
 
     dynamic view flowArcadeRegistration {
-        title 'Flow: Arcade Registration'
-        description 'The sequence diagram of docs/user-flows/arcade-registration.md. A label in square brackets names the branch or loop the step belongs to.'
+        title 'Flow: Arcade registration'
+        description 'The user enrolls a new machine as an arcade with a one-time code.'
 
-        Frontend.WebApp -> Backend.ClientAPI 'Add an Arcade'
-        Backend.ClientAPI -> Backend.ArcadeAPI 'Request a single-use enrollment code'
-        Backend.ClientAPI <- Backend.ArcadeAPI 'Code for the player'
-        user -> Host.ArcadeAgent 'Enter code on the host'
-        Host.ArcadeAgent -> Backend.ArcadeAPI 'Enroll with code and machine details'
-        Host.ArcadeAgent <- Backend.ArcadeAPI 'Arcade ID and credential'
-        Host.ArcadeAgent -> RedisPubSub 'Subscribe to command notifications'
-        Backend.ClientAPI -> Backend.ArcadeAPI 'List my Arcades'
-        Backend.ArcadeAPI -> RedisPubSub 'Check active subscribers'
-        Backend.ClientAPI <- Backend.ArcadeAPI 'Online status and session availability'
-        Backend.ClientAPI -> Backend.ArcadeAPI '[Remove Arcade] Revoke the Arcade credential'
+        user -> Frontend.WebApp.PlayPage 'Opens the Play tab'
+        Frontend.WebApp.PlayPage -> Backend.ClientAPI.PlayPageRoute.create_arcade_enrollment_code 'Asks for an enrollment code'
+        Backend.ClientAPI.PlayPageRoute.create_arcade_enrollment_code -> Backend.ArcadeAPI.ArcadesRoute.create_arcade_enrollment_code 'Creates a one-time enrollment code'
+        user -> Host.ArcadeAgent 'Gives the code to the Arcade Agent on the new machine'
+        Host.ArcadeAgent -> Backend.ArcadeAPI.AgentRoute.enroll_agent 'Exchanges the code for its credential and registration details'
+        Backend.ArcadeAPI.AgentRoute.enroll_agent -> Backend.CredentialsAPI.CredentialsRoute.create_connection_auth_key 'Gets a Tailscale key for the arcade'
+        Backend.CredentialsAPI.CredentialsRoute.create_connection_auth_key -> Tailscale 'Create a single-use, short-lived auth key for an arcade that joins the tailnet'
+        Backend.CredentialsAPI.CredentialsRoute.create_connection_auth_key -> GoogleCloudKMS 'Decrypt the stored Tailscale credential to create an auth key'
+        Host.ArcadeAgent -> RedisPubSub 'Subscribes to its arcade\'s channel'
+        Frontend.WebApp.PlayPage -> Backend.ClientAPI.PlayPageRoute.list_arcades 'Shows the arcades with their online status'
+        Backend.ClientAPI.PlayPageRoute.list_arcades -> Backend.ArcadeAPI.ArcadesRoute.list_arcades 'Lists the arcades'
+        Backend.ArcadeAPI.ArcadesRoute.list_arcades -> RedisPubSub 'Asks how many subscribers each arcade\'s channel has'
+        Frontend.WebApp.PlayPage -> Backend.ClientAPI.PlayPageRoute.delete_arcade 'Removes an arcade'
+        Backend.ClientAPI.PlayPageRoute.delete_arcade -> Backend.ArcadeAPI.ArcadesRoute.delete_arcade 'Deletes the arcade'
     }
 
 }

@@ -1,26 +1,33 @@
-// Follows docs/user-flows/session-start.md, step for step, at API level.
+// Written from the capability notes. docs/user-flows/session-start.md only named the flow.
 views {
 
     dynamic view flowSessionStart {
-        title 'Flow: Session Start Sequence'
-        description 'The sequence diagram of docs/user-flows/session-start.md. A label in square brackets names the branch or loop the step belongs to.'
+        title 'Flow: Session start'
+        description 'The user builds a session on the Session Builder Page and starts it. Session launch continues on the arcade.'
 
-        Backend.ClientAPI -> Backend.ArcadeAPI 'Start selected session' {
-            notes 'Arcade API, on its own: Check Arcade availability and prerequisites'
-        }
-        Backend.ArcadeAPI -> Backend.SavesAPI 'Check out selected save slots'
-        Backend.ArcadeAPI <- Backend.SavesAPI 'ZIP files, leases and base versions'
-        Backend.ArcadeAPI -> ObjectStorage 'Write manifests and native working files'
-        Backend.ClientAPI <- Backend.ArcadeAPI 'Session ID and starting status'
-        Host.ArcadeAgent -> Backend.ArcadeAPI 'Claim signed boot and preparation commands'
-        Host.ArcadeAgent -> Backend.ArcadeAPI 'Mount session and request files over WebDAV'
-        Host.ArcadeAgent <- Backend.ArcadeAPI 'Serve settings and redirect missing packages or games'
-        Host.ArcadeAgent -> Backend.ArcadeAPI 'Report readiness and stream details'
-        Host.ArcadeAgent -> Backend.ArcadeAPI 'Claim launch and report game started'
-        Backend.ClientAPI -> Backend.ArcadeAPI 'Get session status'
-        Backend.ClientAPI <- Backend.ArcadeAPI 'Connection details and pairing PIN'
-        Host.ArcadeAgent -> Backend.ArcadeAPI 'Sync native save changes over WebDAV'
-        Backend.ArcadeAPI -> ObjectStorage 'Update slot working files'
+        user -> Frontend.WebApp.PlayPage 'Opens the Play tab'
+        Frontend.WebApp.PlayPage -> Backend.ClientAPI.PlayPageRoute.list_sessions 'List the active sessions, each with its game, arcade and status'
+        Backend.ClientAPI.PlayPageRoute.list_sessions -> Backend.ArcadeAPI.SessionsRoute.list_sessions 'Lists the user\'s sessions'
+        Frontend.WebApp.PlayPage -> Backend.ClientAPI.PlayPageRoute.list_arcades 'Show list of arcades with online status'
+        Backend.ClientAPI.PlayPageRoute.list_arcades -> Backend.ArcadeAPI.ArcadesRoute.list_arcades 'Lists the arcades'
+        Frontend.WebApp.PlayPage -> Frontend.WebApp.SessionBuilderPage 'Starts a new session'
+        Frontend.WebApp.SessionBuilderPage -> Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder 'Show list of available arcades'
+        Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder -> Backend.ArcadeAPI.ArcadesRoute.list_arcades 'Lists the available arcades'
+        Frontend.WebApp.SessionBuilderPage -> Backend.ClientAPI.SessionBuilderPageRoute.list_session_builder_games 'Search the library as the user types, to add a game to the session'
+        Backend.ClientAPI.SessionBuilderPageRoute.list_session_builder_games -> Backend.GamesAPI.LibraryRoute.list_library_items 'Searches the library'
+        Frontend.WebApp.SessionBuilderPage -> Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder_choices 'Loads the choices again after each selection'
+        Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder_choices -> Backend.SavesAPI.SavesRoute.list_slots 'Save slots of each added game'
+        Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder_choices -> Backend.ArcadeAPI.EmulatorsRoute.list_emulators 'Emulators for the platform, with their releases'
+        Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder_choices -> Backend.ArcadeAPI.FirmwareRoute.list_firmware 'Firmware the chosen emulator still misses'
+        Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder_choices -> Backend.ArcadeAPI.ToolsRoute.list_tools 'Tools with their options and defaults'
+        Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder_choices -> Backend.ArcadeAPI.EmulatorsRoute.list_emulator_configurations 'Configurations of the chosen emulator'
+        Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder_choices -> Backend.ArcadeAPI.ControllerMappingsRoute.list_controller_mappings 'Controller mappings'
+        Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder_choices -> Backend.ArcadeAPI.HotkeyProfilesRoute.list_hotkey_profiles 'Hotkey profiles, with how many bindings work'
+        Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder_choices -> Backend.ArcadeAPI.ShadersRoute.list_shaders 'Shipped shaders'
+        Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder_choices -> Backend.ArcadeAPI.ShadersRoute.list_shader_presets 'The user\'s shader presets'
+        Frontend.WebApp.SessionBuilderPage -> Backend.ClientAPI.SessionBuilderPageRoute.start_session 'Starts the session with one launch game'
+        Backend.ClientAPI.SessionBuilderPageRoute.start_session -> Backend.ArcadeAPI.SessionsRoute.create_session 'Starts the session'
+        Frontend.WebApp.SessionBuilderPage -> Frontend.WebApp.SessionManagementPage 'Opens the new session'
     }
 
 }
