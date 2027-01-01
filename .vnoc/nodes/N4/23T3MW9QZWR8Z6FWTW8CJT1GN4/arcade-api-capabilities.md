@@ -21,9 +21,9 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session): Check session status, including recovering or removing a stale or failed session
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session): Show save version result upon session end
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session): Show Punktfunk connection details
-- CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #Emulator, #Tool, #Configuration): Show what the session runs: its games with the launch game marked, their save slots, the emulator and its release, the tools with their option values, and the configurations
+- CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #Emulator, #Tool, #EmulatorConfiguration, #ControllerMapping, #HotkeyProfile, #ShaderPreset): Show what the session runs: its games with the launch game marked, their save slots, the emulator and its release, the tools with their option values, and the configurations
 - CAP(Client API, #Sessions: POST /sessions/{session_id}/stop, #Session, #Command): End session
-- CAP(Client API, #Sessions: PATCH /sessions/{session_id}, #Session, #Configuration, #Command): Switch the controller mapping, hotkey profile or shader of a running session, through optional fields of the same request that adds games, save slots and tools
+- CAP(Client API, #Sessions: PATCH /sessions/{session_id}, #Session, #ControllerMapping, #HotkeyProfile, #ShaderPreset, #Command): Switch the controller mapping, hotkey profile or shader of a running session, through optional fields of the same request that adds games, save slots and tools
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #Command): Show status of configuration change during session
 - CAP(Client API, #Sessions: PATCH /sessions/{session_id}, #Session, #Command): Add a game, a save slot for a game that has none, or a tool to a running session, through add-only fields, so nothing is removed from a session
 - CAP(Client API, #Sessions: PATCH /sessions/{session_id}, #Session, #Command): Return the commands a change queued, so that the status of each can be shown
@@ -31,8 +31,8 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Sessions: POST /sessions/{session_id}/actions, #Session, #Command): Initiate action
 - CAP(Client API, #Sessions: GET /sessions/{session_id}/actions, #Session, #Command): Show status of actions
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #Emulator, #Tool): List the actions the session's emulator and tools offer, with the parameters of each
-- CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #Configuration): List the bindings of the session's hotkey profile that work in the session, which are those whose action the session's emulator or tools offer
-- CAP(Client API, #Sessions: POST /sessions, #Session, #Configuration, #Command): Give the arcade only the bindings of the hotkey profile whose action the session's emulator or tools offer, each with the trigger of that action
+- CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #HotkeyProfile): List the bindings of the session's hotkey profile that work in the session, which are those whose action the session's emulator or tools offer
+- CAP(Client API, #Sessions: POST /sessions, #Session, #HotkeyProfile, #Command): Give the arcade only the bindings of the hotkey profile whose action the session's emulator or tools offer, each with the trigger of that action
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #Command): Show the error and the end of the log when a command such as launch fails
 - CAP(Client API, #Sessions: POST /sessions, #Session, #Tool): Take the option values of each selected tool when a session starts
 - CAP(Client API, #Sessions: POST /sessions, #Session, #Command): Launch a PC game with the executable path stored on its release, and fail the launch with an error when the release has none or the file is not there after installation
@@ -49,13 +49,18 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Emulators: POST /emulators/actions, #Emulator): Reject an action whose name a shipped action uses, or whose key a shipped action trigger uses
 - CAP(Client API, #Emulators: PATCH /emulators/actions/{action_id}, #Emulator): Modify an action the user added to an emulator
 - CAP(Client API, #Emulators: DELETE /emulators/actions/{action_id}, #Emulator): Delete an action the user added to an emulator
-- CAP(Client API, #Emulators: DELETE /emulators/actions/{action_id}, #Emulator, #Configuration): Remove the hotkey bindings of an action when the action is deleted
+- CAP(Client API, #Emulators: DELETE /emulators/actions/{action_id}, #Emulator, #HotkeyProfile): Remove the hotkey bindings of an action when the action is deleted
 - CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): List the fixed set of settings an emulator's definition offers, with the allowed values, the default and the releases of each
 - CAP(Client API, #Emulators: PATCH /emulators/{emulator_id}, #Emulator): Set the default release of an emulator
 - CAP(Client API, #Emulators: PUT /emulators/platforms/{platform}/default, #Emulator): Make an emulator the default for a platform
 - CAP(Client API, #Emulators: GET /emulators/releases/{release_id}, #Emulator): Show a release with its packages and the launch command that is run for it
 - CAP(Client API, #Emulators: POST /emulators/packages, #Emulator): Add a package for one operating system and CPU, with its executable path and whether it is unpacked
 - CAP(Client API, #Emulators: DELETE /emulators/packages/{package_id}, #Emulator): Remove a package from a release
+- CAP(Client API, #Emulators: GET /emulators/configurations, #EmulatorConfiguration): List emulator configurations for the emulator given in the query
+- CAP(Client API, #Emulators: POST /emulators/configurations, #EmulatorConfiguration): Create new emulator configuration
+- CAP(Client API, #Emulators: GET /emulators/configurations/{configuration_id}, #EmulatorConfiguration): Show emulator configuration details
+- CAP(Client API, #Emulators: PATCH /emulators/configurations/{configuration_id}, #EmulatorConfiguration): Modify emulator configuration
+- CAP(Client API, #Emulators: DELETE /emulators/configurations/{configuration_id}, #EmulatorConfiguration): Delete emulator configuration
 
 ### Firmware Route
 - CAP(Client API, #Firmware: GET /firmware, #FirmwareFile): List required and added firmware files
@@ -84,7 +89,7 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Tools: POST /tools/actions, #Tool): Reject an action whose name the tool already uses
 - CAP(Client API, #Tools: PATCH /tools/actions/{action_id}, #Tool): Modify an action of a tool the user created
 - CAP(Client API, #Tools: DELETE /tools/actions/{action_id}, #Tool): Delete an action of a tool the user created
-- CAP(Client API, #Tools: DELETE /tools/actions/{action_id}, #Tool, #Configuration): Remove the hotkey bindings of an action when the action is deleted
+- CAP(Client API, #Tools: DELETE /tools/actions/{action_id}, #Tool, #HotkeyProfile): Remove the hotkey bindings of an action when the action is deleted
 - CAP(Client API, #Tools: PATCH /tools/{tool_id}, #Tool): Set the default release of a tool
 - CAP(Client API, #Tools: GET /tools/releases/{release_id}, #Tool): Show a release with its packages, launch command and file placements
 - CAP(Client API, #Tools: PATCH /tools/releases/{release_id}, #Tool): Set the launch arguments and environment variables of a release of a tool the user created, for every package or for one
@@ -92,34 +97,36 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Tools: POST /tools/packages, #Tool): Add a package for one operating system and CPU, with its executable path and whether it is unpacked
 - CAP(Client API, #Tools: DELETE /tools/packages/{package_id}, #Tool): Remove a package from a release
 
-### Configurations Route
-- CAP(Client API, #Configurations: POST /configurations, #Configuration): Create new controller mapping
-- CAP(Client API, #Configurations: GET /configurations/controls, #Configuration): List available controls for controller mappings
-- CAP(Client API, #Configurations: PATCH /configurations/{configuration_id}, #Configuration): Modify controller mapping
-- CAP(Client API, #Configurations: GET /configurations, #Configuration): List controller mappings
-- CAP(Client API, #Configurations: GET /configurations/{configuration_id}, #Configuration): Show controller mapping details
-- CAP(Client API, #Configurations: DELETE /configurations/{configuration_id}, #Configuration): Delete controller mapping
-- CAP(Client API, #Configurations: POST /configurations, #Configuration): Create new emulator configuration
-- CAP(Client API, #Configurations: PATCH /configurations/{configuration_id}, #Configuration): Modify emulator configuration
-- CAP(Client API, #Configurations: GET /configurations, #Configuration): List emulator configurations for emulator
-- CAP(Client API, #Configurations: GET /configurations/{configuration_id}, #Configuration): Show emulator configuration details
-- CAP(Client API, #Configurations: DELETE /configurations/{configuration_id}, #Configuration): Delete emulator configuration
-- CAP(Client API, #Configurations: POST /configurations, #Configuration): Create new hotkey profile for a controller or a keyboard, which starts with Gamer's default bindings
-- CAP(Client API, #Configurations: PATCH /configurations/{configuration_id}, #Configuration): Modify hotkey profile
-- CAP(Client API, #Configurations: PATCH /configurations/{configuration_id}, #Configuration): Add, change or remove a binding of a hotkey profile, in one of three groups: Gamer actions, common emulator actions, and actions of one emulator or tool
-- CAP(Client API, #Configurations: PATCH /configurations/{configuration_id}, #Configuration): Reject a change that gives two bindings of a hotkey profile the same combination, and name the binding that has it
-- CAP(Client API, #Configurations: GET /configurations/hotkey-actions, #Emulator, #Tool): List the actions a hotkey can be bound to: Gamer's actions, the common emulator actions with the emulators that support each, and the specific actions of each emulator and tool
-- CAP(Client API, #Configurations: GET /configurations, #Configuration): List hotkey profiles
-- CAP(Client API, #Configurations: GET /configurations/{configuration_id}, #Configuration): Show hotkey profile details
-- CAP(Client API, #Configurations: DELETE /configurations/{configuration_id}, #Configuration): Delete hotkey profile
-- CAP(Client API, #Configurations: GET /configurations/shaders, #Configuration): List the shaders Gamer ships, which are tested on the Gamer image, each with a short description
-- CAP(Client API, #Configurations: GET /configurations/shaders/{shader_id}, #Configuration): Show the parameters of a shipped shader, each with its range, step and default
-- CAP(Client API, #Configurations: GET /configurations, #Configuration): List the user's shader presets
-- CAP(Client API, #Configurations: POST /configurations, #Configuration): Create a shader preset from a shipped shader, with the parameter values the user changed
-- CAP(Client API, #Configurations: POST /configurations, #Configuration): Reject a shader preset with a parameter the shader does not have or a value outside the parameter's range
-- CAP(Client API, #Configurations: GET /configurations/{configuration_id}, #Configuration): Show shader preset details
-- CAP(Client API, #Configurations: PATCH /configurations/{configuration_id}, #Configuration): Modify shader preset
-- CAP(Client API, #Configurations: DELETE /configurations/{configuration_id}, #Configuration): Delete shader preset
+### Controller Mappings Route
+- CAP(Client API, #Controller Mappings: GET /controller-mappings, #ControllerMapping): List controller mappings
+- CAP(Client API, #Controller Mappings: POST /controller-mappings, #ControllerMapping): Create new controller mapping
+- CAP(Client API, #Controller Mappings: GET /controller-mappings/controls, #ControllerMapping): List available controls for controller mappings, for the emulator and platform given in the query
+- CAP(Client API, #Controller Mappings: GET /controller-mappings/{mapping_id}, #ControllerMapping): Show controller mapping details
+- CAP(Client API, #Controller Mappings: PATCH /controller-mappings/{mapping_id}, #ControllerMapping): Modify controller mapping
+- CAP(Client API, #Controller Mappings: DELETE /controller-mappings/{mapping_id}, #ControllerMapping): Delete controller mapping
+
+### Hotkey Profiles Route
+- CAP(Client API, #Hotkey Profiles: GET /hotkey-profiles, #HotkeyProfile): List hotkey profiles
+- CAP(Client API, #Hotkey Profiles: POST /hotkey-profiles, #HotkeyProfile): Create new hotkey profile for a controller or a keyboard, which starts with Gamer's default bindings
+- CAP(Client API, #Hotkey Profiles: GET /hotkey-profiles/actions, #Emulator, #Tool): List the actions a hotkey can be bound to: Gamer's actions, the common emulator actions with the emulators that support each, and the specific actions of each emulator and tool
+- CAP(Client API, #Hotkey Profiles: GET /hotkey-profiles/{profile_id}, #HotkeyProfile): Show hotkey profile details
+- CAP(Client API, #Hotkey Profiles: PATCH /hotkey-profiles/{profile_id}, #HotkeyProfile): Modify hotkey profile
+- CAP(Client API, #Hotkey Profiles: DELETE /hotkey-profiles/{profile_id}, #HotkeyProfile): Delete hotkey profile
+- CAP(Client API, #Hotkey Profiles: POST /hotkey-profiles/bindings, #HotkeyProfile): Add a binding to a hotkey profile, in one of three groups: Gamer actions, common emulator actions, and actions of one emulator or tool
+- CAP(Client API, #Hotkey Profiles: POST /hotkey-profiles/bindings, #HotkeyProfile): Reject a new binding whose combination another binding of the hotkey profile has, and name the binding that has it
+- CAP(Client API, #Hotkey Profiles: PATCH /hotkey-profiles/bindings/{binding_id}, #HotkeyProfile): Change the combination or the action of a binding of a hotkey profile
+- CAP(Client API, #Hotkey Profiles: PATCH /hotkey-profiles/bindings/{binding_id}, #HotkeyProfile): Reject a change that gives two bindings of a hotkey profile the same combination, and name the binding that has it
+- CAP(Client API, #Hotkey Profiles: DELETE /hotkey-profiles/bindings/{binding_id}, #HotkeyProfile): Remove a binding from a hotkey profile
+
+### Shaders Route
+- CAP(Client API, #Shaders: GET /shaders, #Shader): List the shaders Gamer ships, which are tested on the Gamer image, each with a short description
+- CAP(Client API, #Shaders: GET /shaders/{shader_id}, #Shader): Show the parameters of a shipped shader, each with its range, step and default
+- CAP(Client API, #Shaders: GET /shader-presets, #ShaderPreset): List the user's shader presets
+- CAP(Client API, #Shaders: POST /shader-presets, #ShaderPreset): Create a shader preset from a shipped shader, with the parameter values the user changed
+- CAP(Client API, #Shaders: POST /shader-presets, #ShaderPreset, #Shader): Reject a shader preset with a parameter the shader does not have or a value outside the parameter's range
+- CAP(Client API, #Shaders: GET /shader-presets/{preset_id}, #ShaderPreset): Show shader preset details
+- CAP(Client API, #Shaders: PATCH /shader-presets/{preset_id}, #ShaderPreset): Modify shader preset
+- CAP(Client API, #Shaders: DELETE /shader-presets/{preset_id}, #ShaderPreset): Delete shader preset
 
 ## Arcade Agent
 
@@ -130,7 +137,7 @@ Every call of the Arcade Agent goes to the Agent Route, which no other caller us
 - CAP(Arcade Agent, #Agent: POST /agent/commands/claim, #Command, #Arcade): Claim commands
 - CAP(Arcade Agent, #Agent: POST /agent/commands/claim, #Command, #Session, #Emulator): Get the launch command with the release's arguments and environment filled in for the session
 - CAP(Arcade Agent, #Agent: POST /agent/commands/claim, #Command, #Session, #Tool): Get each selected tool's part of the start: a command before launch, arguments around the emulator, or a process alongside it
-- CAP(Arcade Agent, #Agent: POST /agent/commands/claim, #Command, #Session, #Configuration): Get the config files to place, with the release's action triggers and controller bindings written in
+- CAP(Arcade Agent, #Agent: POST /agent/commands/claim, #Command, #Session, #EmulatorConfiguration, #ControllerMapping): Get the config files to place, with the release's action triggers and controller bindings written in
 - CAP(Arcade Agent, #Agent: POST /agent/commands/claim, #Command, #Session, #Emulator, #Tool): Get an action to carry out: the release's trigger for a shipped emulator action, and otherwise the action's key press with its target window or its command
 - CAP(Arcade Agent, #Agent: POST /agent/commands/{command_id}/markers, #Command): Report commands progress and results
 - CAP(Arcade Agent, #Agent: POST /agent/commands/{command_id}/markers, #Command): Report tailnet address
@@ -189,6 +196,11 @@ Every call of the Arcade Agent goes to the Agent Route, which no other caller us
 - [ ] POST /emulators/actions
 - [ ] PATCH /emulators/actions/{action_id}
 - [ ] DELETE /emulators/actions/{action_id}
+- [ ] GET /emulators/configurations
+- [ ] POST /emulators/configurations
+- [ ] GET /emulators/configurations/{configuration_id}
+- [ ] PATCH /emulators/configurations/{configuration_id}
+- [ ] DELETE /emulators/configurations/{configuration_id}
 
 ## Firmware Route
 - [ ] GET /firmware
@@ -214,16 +226,33 @@ Every call of the Arcade Agent goes to the Agent Route, which no other caller us
 - [ ] PATCH /tools/options/{option_id}
 - [ ] DELETE /tools/options/{option_id}
 
-## Configurations Route
-- [ ] GET /configurations
-- [ ] POST /configurations
-- [ ] GET /configurations/controls
-- [ ] GET /configurations/hotkey-actions
-- [ ] GET /configurations/shaders
-- [ ] GET /configurations/shaders/{shader_id}
-- [ ] GET /configurations/{configuration_id}
-- [ ] PATCH /configurations/{configuration_id}
-- [ ] DELETE /configurations/{configuration_id}
+## Controller Mappings Route
+- [ ] GET /controller-mappings
+- [ ] POST /controller-mappings
+- [ ] GET /controller-mappings/controls
+- [ ] GET /controller-mappings/{mapping_id}
+- [ ] PATCH /controller-mappings/{mapping_id}
+- [ ] DELETE /controller-mappings/{mapping_id}
+
+## Hotkey Profiles Route
+- [ ] GET /hotkey-profiles
+- [ ] POST /hotkey-profiles
+- [ ] GET /hotkey-profiles/actions
+- [ ] POST /hotkey-profiles/bindings
+- [ ] PATCH /hotkey-profiles/bindings/{binding_id}
+- [ ] DELETE /hotkey-profiles/bindings/{binding_id}
+- [ ] GET /hotkey-profiles/{profile_id}
+- [ ] PATCH /hotkey-profiles/{profile_id}
+- [ ] DELETE /hotkey-profiles/{profile_id}
+
+## Shaders Route
+- [ ] GET /shaders
+- [ ] GET /shaders/{shader_id}
+- [ ] GET /shader-presets
+- [ ] POST /shader-presets
+- [ ] GET /shader-presets/{preset_id}
+- [ ] PATCH /shader-presets/{preset_id}
+- [ ] DELETE /shader-presets/{preset_id}
 
 ## WebDAV Route
 - [ ] PROPFIND /webdav/{session_id}/{path}

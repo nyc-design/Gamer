@@ -36,8 +36,10 @@ These rules hold for every Gamer API: the Client API and the internal services. 
 
 13. **A runner is an emulator.** What starts a PC game, such as Proton or Steam, is an emulator record whose `kind` is `runner`. There is no Runners Route, and `GET /emulators` filters by kind.
 
+14. **There is no shared configuration record.** Controller mappings, hotkey profiles, shader presets and emulator configurations are four record types, each with its own model, because they share no fields. The first three have their own routes in the Arcade API, and emulator configurations are in the Emulators Route as `/emulators/configurations`.
+
 ## Capability notes
 
-14. **A CAP line carries at most one endpoint label.** A need that takes two calls is two lines, such as creating a storage record with `POST /files` and uploading its content with `PUT /files/{file_id}/content`.
+15. **A CAP line carries at most one endpoint label.** A need that takes two calls is two lines, such as creating a storage record with `POST /files` and uploading its content with `PUT /files/{file_id}/content`.
 
-15. **A CAP line says what one consumer uses an endpoint for.** The endpoint still returns the same response to every caller. `GET /library/{item_id}` returns the full library item, and the Arcade API's line only says that it reads the platform from it.
+16. **A CAP line says what one consumer uses an endpoint for.** The endpoint still returns the same response to every caller. `GET /library/{item_id}` returns the full library item, and the Arcade API's line only says that it reads the platform from it.

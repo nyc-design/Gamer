@@ -67,9 +67,9 @@ A candidate. Most emulators publish their builds as GitHub releases, so an emula
 
 The public collection of shaders that the shader layer of the Gamer image runs. Gamer ships a tested subset of it as its list of shaders. A user's shader preset is one of those shaders with other parameter values, so it adds no file from outside the collection.
 
-### Configurations Route
-- DEP(libretro slang shaders, #Configurations: GET /configurations/shaders, #Configuration, #dataset): List the shaders a session can use, from the subset Gamer tested
-- DEP(libretro slang shaders, #Configurations: GET /configurations/shaders/{shader_id}, #Configuration, #dataset): Read the parameters of a shader, with range, step and default, from the parameter lines of its files
+### Shaders Route
+- DEP(libretro slang shaders, #Shaders: GET /shaders, #Shader, #dataset): List the shaders a session can use, from the subset Gamer tested
+- DEP(libretro slang shaders, #Shaders: GET /shaders/{shader_id}, #Shader, #dataset): Read the parameters of a shader, with range, step and default, from the parameter lines of its files
 
 ## Not third parties of the Arcade API
 

@@ -101,7 +101,7 @@ flowchart LR
         F2[Emulator Route]
         F3[Arcade Route]
         F4[Tools Route]
-        F5[Configurations Route]
+        F5[Controller Mappings, Hotkey Profiles and Shaders Routes]
         F6[WebDAV Route]
     end
 
