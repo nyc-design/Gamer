@@ -127,9 +127,9 @@ Wireframe: [save-slot-modal.excalidraw](../../../../.excalidraw/mobile/save-slot
 - CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/versions/{version_id}/keep, #SaveVersion): Keep a save version, so automatic pruning skips it, or stop keeping it, through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: GET /save-slots/versions/{version_id}/export, #SaveVersion): Download a save version in a chosen format through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/branches/{branch_id}/copy, #SaveSlot, #SaveVersion): Create a save slot from the latest version of a branch through saves api
-- CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/versions, #SaveVersion): Upload a save onto an existing branch, as a new version after the latest version of that branch, through saves api
-- CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/versions, #SaveVersion): Upload a save as a new branch that has no earlier versions through saves api
-- CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/versions, #SaveSlot, #SaveVersion): Pin the slot to the branch of the uploaded save as part of the upload through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/branches/{branch_id}/upload, #SaveVersion, #SaveSlot): Upload a save onto an existing branch, as a new version after the latest version of that branch, and pin the slot to that branch when the user asks, through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/{slot_id}/upload, #SaveVersion): Upload a save as a new branch that has no earlier versions through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/{slot_id}/upload, #SaveSlot, #SaveVersion): Pin the slot to the uploaded save's branch as part of the upload through saves api
 
 ## Save Slot Creation Modal (from Game Details Page)
 
@@ -474,7 +474,8 @@ The paths follow [docs/api-conventions.md](../../../../docs/api-conventions.md).
 - [ ] PUT /save-slots/{slot_id}/name
 - [ ] PUT /save-slots/{slot_id}/branch
 - [ ] DELETE /save-slots/branches/{branch_id}
-- [ ] POST /save-slots/versions
+- [ ] POST /save-slots/{slot_id}/upload
+- [ ] POST /save-slots/branches/{branch_id}/upload
 - [ ] PUT /save-slots/versions/{version_id}/keep
 - [ ] GET /save-slots/versions/{version_id}/export
 - [ ] POST /save-slots/branches/{branch_id}/copy

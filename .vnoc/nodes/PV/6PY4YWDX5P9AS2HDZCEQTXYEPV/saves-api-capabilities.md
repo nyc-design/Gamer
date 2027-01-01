@@ -20,9 +20,9 @@ hint: services/backend/saves_api
 - CAP(Client API, #Saves: PATCH /slots/{slot_id}, #SaveSlot, #SaveVersion): Pin a save slot to an older version of its branch, so that the next save starts a new branch from that version and the versions after it keep their branch
 - CAP(Client API, #Saves: DELETE /branches/{branch_id}, #SaveVersion): End a branch, which hides it, by marking the version the branch is named after as ended
 - CAP(Client API, #Saves: PUT /versions/{version_id}/keep, #SaveVersion): Keep a save version, so automatic pruning skips it, or stop keeping it
-- CAP(Client API, #Saves: POST /versions, #SaveVersion): Upload a save onto the branch named in the request, as a new version after the latest version of that branch
-- CAP(Client API, #Saves: POST /versions, #SaveVersion): Upload a save as a new branch that has no earlier versions
-- CAP(Client API, #Saves: POST /versions, #SaveSlot, #SaveVersion): Pin the save slot to the branch of an uploaded save as part of the upload
+- CAP(Client API, #Saves: POST /branches/{branch_id}/upload, #SaveVersion, #SaveSlot): Upload a save onto a branch. The Saves API adds it as a new version after the latest version of that branch, and pins the slot to that branch when the request asks for it
+- CAP(Client API, #Saves: POST /slots/{slot_id}/upload, #SaveVersion): Upload a save to a slot as a new branch that has no earlier versions
+- CAP(Client API, #Saves: POST /slots/{slot_id}/upload, #SaveSlot, #SaveVersion): Pin the save slot to the uploaded save's branch as part of the upload
 - CAP(Client API, #Saves: GET /versions/{version_id}/export, #SaveVersion): Download a save version in a chosen format
 
 ### Captures Route
@@ -36,8 +36,8 @@ hint: services/backend/saves_api
 ### Saves Route
 - CAP(Arcade API, #Saves: POST /slots/{slot_id}/checkout, #SaveSlot, #SaveLease, #SaveVersion): Check out save slot (the list of save files with their identifiers, relative paths and sizes, the lease and the base version)
 - CAP(Arcade API, #Saves: GET /versions/files/{file_id}/resolve, #SaveVersion): Resolve the download link of one save file of a checked out version, at the moment the session WebDAV reads the file
-- CAP(Arcade API, #Saves: POST /versions, #SaveSlot, #SaveVersion, #SaveLease): Update save slot with the session's save files (new version or branch, lease released, safe to retry), and return the new version with its branch, which the session shows as its save result
-- CAP(Arcade API, #Saves: POST /versions, #SaveVersion): Give each new version its branch identifier once, when it is created: the branch of its parent when it is the parent's first child, and its own identifier when it is a later child or has no parent
+- CAP(Arcade API, #Saves: POST /checkouts/{lease_id}/checkin, #SaveSlot, #SaveVersion, #SaveLease): Check in the session's save files for a checked out slot, without naming a parent version. The Saves API adds the new version after the checked out version, releases the lease, and returns the new version with its branch, which the session shows as its save result. The call is safe to retry
+- CAP(Arcade API, #Saves: POST /checkouts/{lease_id}/checkin, #SaveVersion): Give each new version its branch identifier once, when it is created: the branch of its parent when it is the parent's first child, and its own identifier when it is a later child or has no parent. So a check-in continues the branch when nothing was added after the checked out version, and starts a new branch otherwise
 - CAP(Arcade API, #Saves: DELETE /checkouts/{lease_id}, #SaveLease): Release a checked out save slot that was not used
 - CAP(Arcade API, #Saves: GET /checkouts/{lease_id}, #SaveLease): Check whether an earlier save slot update was recorded
 
@@ -54,11 +54,13 @@ hint: services/backend/saves_api
 - [ ] PATCH /slots/{slot_id}
 - [ ] DELETE /slots/{slot_id}
 - [ ] POST /slots/{slot_id}/checkout
+- [ ] POST /slots/{slot_id}/upload
+- [ ] POST /checkouts/{lease_id}/checkin
 - [ ] GET /checkouts/{lease_id}
 - [ ] DELETE /checkouts/{lease_id}
 - [ ] GET /branches
 - [ ] DELETE /branches/{branch_id}
-- [ ] POST /versions
+- [ ] POST /branches/{branch_id}/upload
 - [ ] GET /versions
 - [ ] GET /versions/files/{file_id}/resolve
 - [ ] PUT /versions/{version_id}/keep
