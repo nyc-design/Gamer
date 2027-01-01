@@ -1,0 +1,49 @@
+# API conventions
+
+These rules hold for every Gamer API: the Client API and the internal services. The capability notes, the LikeC4 model, the contracts and the route files all follow them. Change this document first when a rule changes, and then the notes.
+
+## Paths
+
+1. **A path holds an identifier only for the thing the call acts on, and at most one.** Reading, changing and deleting a tool option is `PATCH /tools/options/{option_id}`, not `/tools/{tool_id}/options/{option_id}`.
+
+2. **Creating and listing are flat too.** A create names its parent in the request model, and a list filters by parent in the query. Creating an emulator action is `POST /emulators/actions` with `emulator_id` in the request model, not `POST /emulators/{emulator_id}/actions`. Listing the files of a library item is `GET /library/files?item_id=...`.
+
+3. **A child collection is named after its route's collection.** The path is `/<collection>/<children>` to create or list, and `/<collection>/<children>/{child_id}` for one child. Examples are `/emulators/releases/{release_id}`, `/library/dlc/{dlc_id}`, `/versions/files/{file_id}` and `/shaders/presets/{preset_id}`, because a shader preset is made from one shipped shader.
+
+4. **A property or an operation of one thing comes after that thing's identifier.** The identifier is still the thing acted on, and the last word is not a collection of records. Examples are `PUT /games/{game_id}/preferred-release`, `POST /sessions/{session_id}/stop`, `POST /sources/{source_id}/refresh` and `PUT /files/{file_id}/content`. An action started on a session is a command on that session, so `POST /sessions/{session_id}/actions` belongs here.
+
+5. **A value is never in both the path and the request model.** Everything that is not the identifier of the thing acted on goes in the request model, or in query parameters for a `GET`.
+
+6. **A router declares a static path before `/{id}`.** `GET /library/files` must be declared before `GET /library/{item_id}`, or the word `files` is read as an identifier.
+
+## Words
+
+7. **An endpoint that returns a download link ends in `/resolve`.** `export` is kept for a file that is converted first, such as a save version in a chosen format.
+
+8. **One `PATCH` changes one thing.** The fields of its request model are optional. `PATCH /sessions/{session_id}` switches configurations and adds games, save slots and tools to a running session. Its fields for games, save slots and tools only add, because nothing is removed from a running session. It returns the commands it queued.
+
+## Who calls what
+
+9. **The Client API follows the web app's pages.** It is a backend for the frontend, so its routes are named after pages and its endpoints after what a page shows and does. A part of one page's data keeps the page's identifier, such as `GET /games/{game_id}/additions` and `GET /sessions/{session_id}/choices`.
+
+10. **The Games API and the Saves API resolve their own files.** Each has its own `/resolve` endpoints, which call the Storage API behind them. A caller of the Games API or the Saves API never needs the Storage API.
+
+11. **Every call of the Arcade Agent goes to the Arcade API's Agent Route, under `/agent`.** No other caller uses that route. The agent's credential names the arcade, so no path holds an arcade identifier: `POST /agent/enroll`, `POST /agent/commands/claim`, `POST /agent/commands/{command_id}/markers` and `POST /agent/commands/{command_id}/finished`. The contract in the Gamer-Arcade repository still has the older `/arcades/...` paths and is to follow.
+
+12. **The WebDAV paths are the only exception to rule 1.** `/webdav/{session_id}/{path}` holds a session and a file path, because WebDAV clients need it.
+
+## Records
+
+13. **A runner is an emulator.** What starts a PC game, such as Proton or Steam, is an emulator record whose `kind` is `runner`. There is no Runners Route, and `GET /emulators` filters by kind.
+
+14. **There is no shared configuration record.** Controller mappings, hotkey profiles, shader presets and emulator configurations are four record types, each with its own model, because they share no fields. The first three have their own routes in the Arcade API, and emulator configurations are in the Emulators Route as `/emulators/configurations`.
+
+15. **A save branch has an identifier but no record.** Each save version gets a branch identifier once, when it is created: the branch of its parent when it is the parent's first child, and its own identifier when it is a later child or has no parent. A branch is therefore named after its first version, the name never changes, and the field is never rewritten. A slot is pinned to a whole branch, never to an older version of one. Restoring an older version with `POST /branches` makes a copy of it with a new identifier and the same parent, which starts a new branch and leaves the old branch whole. The Saves API returns a slot's branches with `GET /slots/{slot_id}`, ends one with `DELETE /branches/{branch_id}`, which marks the version the branch is named after, and takes `branch_id` when a slot is pinned.
+
+16. **A caller never names a parent version to add a save.** `POST /slots/{slot_id}/saves` is the one way to add a save, and there is no `POST /versions`. With a lease, the save follows the version that was checked out or the lease's previous save, each save renews the lease, and the lease stays active until `DELETE /checkouts/{lease_id}` releases it. `POST /checkouts` creates a lease and `PATCH /checkouts/{lease_id}` renews one. Without a lease, the save follows the latest version of the branch the slot is pinned to. While a slot is checked out, uploading, a second checkout, pinning, ending a branch and deleting are refused.
+
+## Capability notes
+
+17. **A CAP line carries at most one endpoint label.** A need that takes two calls is two lines, such as creating a storage record with `POST /files` and uploading its content with `PUT /files/{file_id}/content`.
+
+18. **A CAP line says what one consumer uses an endpoint for.** The endpoint still returns the same response to every caller. `GET /library/{item_id}` returns the full library item, and the Arcade API's line only says that it reads the platform from it.
