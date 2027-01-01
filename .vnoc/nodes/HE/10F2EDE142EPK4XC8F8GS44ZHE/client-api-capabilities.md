@@ -292,7 +292,7 @@ Wireframe: [workshop-page.excalidraw](../../../../.excalidraw/mobile/workshop-pa
 
 ### Emulator Pages Route
 - CAP(Workshop Page, #Emulator Pages: GET /emulators, #Emulator): List the emulators Gamer ships a definition for, with whether each has a release, through arcade api
-- CAP(Workshop Page, #Emulator Pages: GET /emulators, #Runner): List the runners that start PC games, such as Proton and Steam, through arcade api
+- CAP(Workshop Page, #Emulator Pages: GET /emulators, #Emulator): List the runners that start PC games, such as Proton and Steam, which are emulators of the kind runner, through arcade api
 ### Tools Pages Route
 - CAP(Workshop Page, #Tools Pages: GET /tools, #Tool): List available tools through arcade api
 - CAP(Workshop Page, #Tools Pages: GET /tools, #Tool): Mark which tools Gamer ships and which the user created through arcade api

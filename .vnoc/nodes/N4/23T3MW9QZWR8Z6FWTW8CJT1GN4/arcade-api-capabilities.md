@@ -14,6 +14,7 @@ hint: services/backend/arcade_api
 ### Sessions Route
 - CAP(Client API, #Sessions: POST /sessions, #Session, #Command): Start session
 - CAP(Client API, #Sessions: POST /sessions, #Session, #Command): Start a session with one launch game and any number of other games, each with the save slot chosen for it or none
+- CAP(Client API, #Sessions: POST /sessions, #Session, #Emulator): Pick the runner of a PC launch game from the game sources each runner handles, without a choice by the user
 - CAP(Client API, #Sessions: POST /sessions, #Session): Refuse to start a session when the user does not have one of its games or the games are not all on one platform, by getting each game from the Games API and comparing the platforms in the Arcade API
 - CAP(Client API, #Sessions: GET /sessions, #Session): List the user's sessions
 - CAP(Client API, #Sessions: GET /sessions, #Session): Filter the user's sessions by active or past, and by arcade
@@ -40,6 +41,7 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Emulators: POST /emulators/releases, #Emulator): Add emulator release, which takes its launch command and action triggers from the shipped definition
 - CAP(Client API, #Emulators: DELETE /emulators/releases/{release_id}, #Emulator): Delete emulator release
 - CAP(Client API, #Emulators: GET /emulators, #Emulator): List emulators
+- CAP(Client API, #Emulators: GET /emulators, #Emulator): List the runners that start PC games, such as Proton and Steam, with their releases. A runner is an emulator whose kind is runner, and the list can be filtered by kind
 - CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): Get emulator details and releases
 - CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): Show the platforms an emulator runs, with the core and whether the emulator is the default for each
 - CAP(Client API, #Emulators: GET /emulators/{emulator_id}, #Emulator): List the actions an emulator offers during play, with the platforms each is limited to, whether it is shipped or added by the user, and whether it is a common action
@@ -54,9 +56,6 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Emulators: GET /emulators/releases/{release_id}, #Emulator): Show a release with its packages and the launch command that is run for it
 - CAP(Client API, #Emulators: POST /emulators/packages, #Emulator): Add a package for one operating system and CPU, with its executable path and whether it is unpacked
 - CAP(Client API, #Emulators: DELETE /emulators/packages/{package_id}, #Emulator): Remove a package from a release
-
-### Runners Route
-- CAP(Client API, #Runners: GET /runners, #Runner): List the runners that start PC games, with their releases
 
 ### Firmware Route
 - CAP(Client API, #Firmware: GET /firmware, #FirmwareFile): List required and added firmware files
@@ -140,7 +139,7 @@ Every call of the Arcade Agent goes to the Agent Route, which no other caller us
 ## Gamer deployment
 
 ### Not mapped
-- CAP(Gamer deployment, #unmapped, #Emulator, #Tool, #Runner): Load the shipped definitions of emulators, tools and runners when the service starts
+- CAP(Gamer deployment, #unmapped, #Emulator, #Tool): Load the shipped definitions of emulators, which include the runners, and of tools when the service starts
 - CAP(Gamer deployment, #unmapped, #Emulator): Give a new release the launch command and action triggers of the definition that covers its version
 
 ## rclone through WebDAV
@@ -190,9 +189,6 @@ Every call of the Arcade Agent goes to the Agent Route, which no other caller us
 - [ ] POST /emulators/actions
 - [ ] PATCH /emulators/actions/{action_id}
 - [ ] DELETE /emulators/actions/{action_id}
-
-## Runners Route
-- [ ] GET /runners
 
 ## Firmware Route
 - [ ] GET /firmware
