@@ -14,8 +14,8 @@ hint: services/backend/saves_api
 - CAP(Client API, #Saves: POST /slots, #SaveSlot, #SaveVersion): Create a save slot from the latest version of a branch of another slot, as the start of a new history
 - CAP(Client API, #Saves: PATCH /slots/{slot_id}, #SaveSlot): Rename a save slot
 - CAP(Client API, #Saves: DELETE /slots/{slot_id}, #SaveSlot, #SaveVersion): Delete a save slot with its versions and branches (blocked while checked out)
-- CAP(Client API, #Saves: GET /versions, #SaveVersion): List the save versions of a save slot with the parent of each
-- CAP(Client API, #Saves: GET /versions, #SaveVersion): List the branches of a save slot, worked out from its versions: a version with no child version is the latest version of a branch
+- CAP(Client API, #Saves: GET /versions, #SaveVersion): List the save versions of a save slot with the parent of each, or only the versions of one branch
+- CAP(Client API, #Saves: GET /branches, #SaveVersion, #SaveSlot): List the branches of the save slot given in the query, worked out from its versions on each request and never stored: a version with no child version is the latest version of a branch. Each branch comes with its latest version, the version it split off after, whether it is ended and whether the slot is pinned to it
 - CAP(Client API, #Saves: PATCH /slots/{slot_id}, #SaveSlot, #SaveVersion): Pin a save slot to another branch
 - CAP(Client API, #Saves: PATCH /slots/{slot_id}, #SaveSlot, #SaveVersion): Pin a save slot to an older version of its branch, which leaves the newer versions as another branch
 - CAP(Client API, #Saves: PUT /versions/{version_id}/ended, #SaveVersion): End a branch, by marking its latest version as ended
@@ -56,6 +56,7 @@ hint: services/backend/saves_api
 - [ ] POST /slots/{slot_id}/checkout
 - [ ] GET /checkouts/{lease_id}
 - [ ] DELETE /checkouts/{lease_id}
+- [ ] GET /branches
 - [ ] POST /versions
 - [ ] GET /versions
 - [ ] GET /versions/files/{file_id}/resolve
