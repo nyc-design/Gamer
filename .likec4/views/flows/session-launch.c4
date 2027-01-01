@@ -1,0 +1,20 @@
+// Follows docs/user-flows/session-launch.md, step for step, at API level.
+views {
+
+    dynamic view flowSessionLaunch {
+        title 'Flow: Session Launch Sequence'
+        description 'The sequence diagram of docs/user-flows/session-launch.md. A label in square brackets names the branch or loop the step belongs to.'
+
+        Frontend.WebApp -> Backend.ClientAPI 'Open Session Builder'
+        Backend.ClientAPI -> Backend.GamesAPI 'List library games'
+        Backend.ClientAPI <- Backend.GamesAPI 'Games and platforms'
+        Frontend.WebApp -> Backend.ClientAPI 'Select games'
+        Backend.ClientAPI -> Backend.SavesAPI 'List save slots and checkout status'
+        Backend.ClientAPI -> Backend.ArcadeAPI 'List available Arcades, emulators, tools and presets'
+        Frontend.WebApp <- Backend.ClientAPI 'Show compatible choices'
+        Frontend.WebApp -> Backend.ClientAPI 'Choose settings and press Play'
+        Backend.ClientAPI -> Backend.ArcadeAPI 'Start session with selections'
+        Backend.ClientAPI <- Backend.ArcadeAPI 'Session ID and startup status'
+    }
+
+}

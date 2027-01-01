@@ -1,0 +1,42 @@
+model {
+    extend Backend.ClientAPI {
+        route LoginPageRoute {
+            title 'Login Page Route'
+            description 'Serves the Login Page and the Settings Page. Each page or modal has one endpoint that loads what it shows, and the others are its actions.'
+
+            endpoint get_auth_session {
+                title 'Client: GET /auth/session'
+                description 'Login Page: Show whether a user is signed in when the web app opens, so a signed-out user gets the Login Page
+Settings Page: Show the email of the signed-in account'
+                -> Database.ClientDatabase.Users 'reads'
+            }
+
+            endpoint start_auth_login {
+                title 'Client: GET /auth/login'
+                description 'Login Page: Start a sign-in at ZITADEL and send the browser to its sign-in page
+Login Page: Start account creation at ZITADEL and send the browser to its registration page'
+                -> Database.ClientDatabase.Users 'reads'
+                -> Zitadel 'Start a sign-in at ZITADEL and send the browser to its sign-in page' {
+                    description 'Start a sign-in at ZITADEL and send the browser to its sign-in page
+Start account creation at ZITADEL and send the browser to its registration page'
+                }
+            }
+
+            endpoint complete_auth_login {
+                title 'Client: GET /auth/callback'
+                description 'Login Page: Finish the sign-in when ZITADEL sends the user back, and open the Library tab
+Login Page: Create the Gamer user with default settings the first time an account signs in
+Login Page: Show that a sign-in failed or was cancelled, with a way to try again'
+                -> Database.ClientDatabase.Users 'reads'
+                -> Database.ClientDatabase.UserSettings 'reads'
+                -> Zitadel 'Finish the sign-in when ZITADEL sends the user back, and open the Library tab'
+            }
+
+            endpoint logout {
+                title 'Client: POST /auth/logout'
+                description 'Settings Page: Sign out of Gamer in this browser, and show the Login Page'
+                -> Database.ClientDatabase.Users 'reads and writes'
+            }
+        }
+    }
+}

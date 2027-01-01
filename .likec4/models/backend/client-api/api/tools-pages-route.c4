@@ -1,0 +1,148 @@
+model {
+    extend Backend.ClientAPI {
+        route ToolsPagesRoute {
+            title 'Tools Pages Route'
+            description 'Serves the Workshop Page, the Tool Details Page, the Tool Release Modal, the Option Modal and the Action Modal. Each page or modal has one endpoint that loads what it shows, and the others are its actions.'
+
+            endpoint list_tools {
+                title 'Client: GET /tools'
+                description 'Workshop Page: List available tools
+Workshop Page: Mark which tools Gamer ships and which the user created'
+                -> Backend.ArcadeAPI 'List available tools' {
+                    description 'List available tools
+Mark which tools Gamer ships and which the user created'
+                }
+            }
+
+            endpoint create_tool {
+                title 'Client: POST /tools'
+                description 'Workshop Page: Create new tool'
+                -> Backend.ArcadeAPI 'Create new tool'
+            }
+
+            endpoint get_tool {
+                title 'Client: GET /tools/{tool_id}'
+                description 'Tool Details Page: Show tool details and releases
+Tool Details Page: Show a tool Gamer ships as read-only, because only a tool the user created can be changed
+Tool Details Page: List the options of the tool, which are the values the user chooses for the tool in the Session Builder
+Tool Details Page: Warn about an option that no release\'s launch command uses
+Tool Details Page: List the actions of the tool, each as a key press or a command'
+                -> Backend.ArcadeAPI 'Show tool details and releases' {
+                    description 'Show tool details and releases
+Show a tool Gamer ships as read-only, because only a tool the user created can be changed
+List the options of the tool, which are the values the user chooses for the tool in the Session Builder
+Warn about an option that no release\'s launch command uses
+List the actions of the tool, each as a key press or a command'
+                }
+            }
+
+            endpoint update_tool {
+                title 'Client: PATCH /tools/{tool_id}'
+                description 'Tool Details Page: Modify tool settings
+Tool Details Page: Set when the tool runs: before launch, around the emulator, alongside it, or loaded by the emulator
+Tool Details Page: Set the operating systems, platforms, emulators and runners the tool works with
+Tool Details Page: Set the default release of the tool'
+                -> Backend.ArcadeAPI 'Modify tool settings' {
+                    description 'Modify tool settings
+Set when the tool runs: before launch, around the emulator, alongside it, or loaded by the emulator
+Set the operating systems, platforms, emulators and runners the tool works with
+Set the default release of the tool'
+                }
+            }
+
+            endpoint delete_tool {
+                title 'Client: DELETE /tools/{tool_id}'
+                description 'Tool Details Page: Delete tool'
+                -> Backend.ArcadeAPI 'Delete tool'
+            }
+
+            endpoint create_tool_release {
+                title 'Client: POST /tools/releases'
+                description 'Tool Release Modal: Add a release, which for a shipped tool takes its launch command and file placements from Gamer\'s definition'
+                -> Backend.ArcadeAPI 'Add a release, which for a shipped tool takes its launch command and file placements from Gamer\'s definition'
+            }
+
+            endpoint get_tool_release {
+                title 'Client: GET /tools/releases/{release_id}'
+                description 'Tool Release Modal: Show a release with its packages for each operating system and CPU
+Tool Release Modal: Show the launch command of a release and the placeholders it can use
+Tool Release Modal: List the tool\'s options as placeholders for the launch command'
+                -> Backend.ArcadeAPI 'Show a release with its packages for each operating system and CPU' {
+                    description 'Show a release with its packages for each operating system and CPU
+Show the launch command of a release and the placeholders it can use
+List the tool\'s options as placeholders for the launch command'
+                }
+            }
+
+            endpoint update_tool_release {
+                title 'Client: PATCH /tools/releases/{release_id}'
+                description 'Tool Release Modal: Set the launch arguments and environment variables of a release of a tool the user created, for every package or for one
+Tool Release Modal: Set the files a release of a tool the user created places inside the emulator\'s folders, for a tool the emulator loads'
+                -> Backend.ArcadeAPI 'Set the launch arguments and environment variables of a release of a tool the user created, for every package or for one' {
+                    description 'Set the launch arguments and environment variables of a release of a tool the user created, for every package or for one
+Set the files a release of a tool the user created places inside the emulator\'s folders, for a tool the emulator loads'
+                }
+            }
+
+            endpoint delete_tool_release {
+                title 'Client: DELETE /tools/releases/{release_id}'
+                description 'Tool Details Page: Delete tool release'
+                -> Backend.ArcadeAPI 'Delete tool release'
+            }
+
+            endpoint create_tool_package {
+                title 'Client: POST /tools/packages'
+                description 'Tool Release Modal: Add a package for one operating system and CPU, with its executable path and whether it is unpacked'
+                -> Backend.ArcadeAPI 'Add a package for one operating system and CPU, with its executable path and whether it is unpacked'
+            }
+
+            endpoint delete_tool_package {
+                title 'Client: DELETE /tools/packages/{package_id}'
+                description 'Tool Release Modal: Remove a package'
+                -> Backend.ArcadeAPI 'Remove a package'
+            }
+
+            endpoint create_tool_action {
+                title 'Client: POST /tools/actions'
+                description 'Action Modal: Add an action to a tool the user created, as a key press with modifiers or a command with parameters
+Action Modal: Choose the window a tool\'s key press goes to, the emulator\'s or the tool\'s own
+Action Modal: Reject an action whose name the tool already uses'
+                -> Backend.ArcadeAPI 'Add an action to a tool the user created, as a key press with modifiers or a command with parameters' {
+                    description 'Add an action to a tool the user created, as a key press with modifiers or a command with parameters
+Choose the window a tool\'s key press goes to, the emulator\'s or the tool\'s own
+Reject an action whose name the tool already uses'
+                }
+            }
+
+            endpoint update_tool_action {
+                title 'Client: PATCH /tools/actions/{action_id}'
+                description 'Action Modal: Modify an action of a tool the user created'
+                -> Backend.ArcadeAPI 'Modify an action of a tool the user created'
+            }
+
+            endpoint delete_tool_action {
+                title 'Client: DELETE /tools/actions/{action_id}'
+                description 'Tool Details Page: Delete an action of a tool the user created'
+                -> Backend.ArcadeAPI 'Delete an action of a tool the user created'
+            }
+
+            endpoint create_tool_option {
+                title 'Client: POST /tools/options'
+                description 'Option Modal: Add an option to a tool the user created: a name, a type of on/off, number, text or choice, the choices and a default'
+                -> Backend.ArcadeAPI 'Add an option to a tool the user created: a name, a type of on/off, number, text or choice, the choices and a default'
+            }
+
+            endpoint update_tool_option {
+                title 'Client: PATCH /tools/options/{option_id}'
+                description 'Option Modal: Modify an option of a tool the user created'
+                -> Backend.ArcadeAPI 'Modify an option of a tool the user created'
+            }
+
+            endpoint delete_tool_option {
+                title 'Client: DELETE /tools/options/{option_id}'
+                description 'Tool Details Page: Delete an option of a tool the user created'
+                -> Backend.ArcadeAPI 'Delete an option of a tool the user created'
+            }
+        }
+    }
+}

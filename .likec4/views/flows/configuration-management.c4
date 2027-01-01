@@ -1,0 +1,20 @@
+// Follows docs/user-flows/configuration-management.md, step for step, at API level.
+views {
+
+    dynamic view flowConfigurationManagement {
+        title 'Flow: Configuration Management'
+        description 'The sequence diagram of docs/user-flows/configuration-management.md. A label in square brackets names the branch or loop the step belongs to.'
+
+        Frontend.WebApp -> Backend.ClientAPI 'Create or edit a preset'
+        Backend.ClientAPI -> Backend.ArcadeAPI 'Save settings and scope'
+        Backend.ArcadeAPI -> Backend.StorageAPI '[File-backed preset] Store preset file'
+        Backend.ArcadeAPI <- Backend.StorageAPI '[File-backed preset] File reference'
+        Backend.ClientAPI <- Backend.ArcadeAPI 'Validated preset ID'
+        Frontend.WebApp <- Backend.ClientAPI 'Show compatible presets and preferences'
+        Frontend.WebApp -> Backend.ClientAPI 'Choose launch overrides'
+        Backend.ClientAPI -> Backend.ArcadeAPI 'Start session with selected IDs'
+        Host.ArcadeAgent <- Backend.ArcadeAPI 'Supply resolved settings when the agent claims configuration'
+        Host.ArcadeAgent -> Backend.ArcadeAPI 'Report application result'
+    }
+
+}

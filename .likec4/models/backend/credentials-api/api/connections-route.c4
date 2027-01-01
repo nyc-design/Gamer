@@ -1,0 +1,73 @@
+model {
+    extend Backend.CredentialsAPI {
+        route ConnectionsRoute {
+            title 'Connections Route'
+            description 'The providers a user can connect and the user\'s connections to them: sign in, finish the sign-in and sign out.'
+
+            endpoint list_providers {
+                title 'Credentials: GET /providers'
+                description 'Client API: Show list of connected / not connected providers'
+                -> Database.CredentialsDatabase.Connections 'reads'
+            }
+
+            endpoint list_connections {
+                title 'Credentials: GET /connections'
+                description 'Storage API: List a user\'s connected storage providers and debrid services
+Arcade API: Check whether a user has a Steam login'
+                -> Database.CredentialsDatabase.Connections 'reads'
+            }
+
+            endpoint create_connection {
+                title 'Credentials: POST /connections'
+                description 'Client API: Login to a cloud storage provider
+Client API: Login to a debrid service
+Client API: Login to Steam
+Client API: Add a Tailscale credential'
+                -> Database.CredentialsDatabase.Connections 'reads and writes'
+                -> Steam 'Start a QR login and get the code to show'
+                -> DebridService 'Check an API key by reading the account, or start a device code login'
+                -> ObjectStorage 'Build the provider\'s sign-in address for an OAuth login, or check an access key by one test call'
+                -> Tailscale 'Check the credential the user entered by one test call'
+                -> GoogleCloudKMS 'Encrypt an API key or access key before it is stored'
+            }
+
+            endpoint get_connection {
+                title 'Credentials: GET /connections/{connection_id}'
+                description 'Client API: Show login status while a provider waits for approval (such as the Steam QR code)'
+                -> Database.CredentialsDatabase.Connections 'reads'
+                -> Steam 'Ask whether the user approved the QR code, and store the refresh token when they did'
+                -> DebridService 'Ask whether the user has approved a device code login yet'
+            }
+
+            endpoint complete_connection {
+                title 'Credentials: POST /connections/{connection_id}/complete'
+                description 'Client API: Finish a login after the provider sends the user back to the web app'
+                -> Database.CredentialsDatabase.Connections 'reads and writes'
+                -> ObjectStorage 'Exchange the code the provider sent back for an access token and a refresh token'
+                -> GoogleCloudKMS 'Encrypt the tokens of a finished login before they are stored'
+            }
+
+            endpoint delete_connection {
+                title 'Credentials: DELETE /connections/{connection_id}'
+                description 'Client API: Logout from a provider'
+                -> Database.CredentialsDatabase.Connections 'reads and writes'
+                -> Steam 'Revoke the refresh token on logout'
+                -> ObjectStorage 'Revoke the tokens at the provider on logout'
+            }
+        }
+    }
+
+    // Callers, as the capability note lists them per consumer.
+    Backend.ClientAPI -> Backend.CredentialsAPI.ConnectionsRoute.list_providers 'Show list of connected / not connected providers'
+    Backend.StorageAPI -> Backend.CredentialsAPI.ConnectionsRoute.list_connections 'List a user\'s connected storage providers and debrid services'
+    Backend.ArcadeAPI -> Backend.CredentialsAPI.ConnectionsRoute.list_connections 'Check whether a user has a Steam login'
+    Backend.ClientAPI -> Backend.CredentialsAPI.ConnectionsRoute.create_connection 'Login to a cloud storage provider' {
+        description 'Login to a cloud storage provider
+Login to a debrid service
+Login to Steam
+Add a Tailscale credential'
+    }
+    Backend.ClientAPI -> Backend.CredentialsAPI.ConnectionsRoute.get_connection 'Show login status while a provider waits for approval (such as the Steam QR code)'
+    Backend.ClientAPI -> Backend.CredentialsAPI.ConnectionsRoute.complete_connection 'Finish a login after the provider sends the user back to the web app'
+    Backend.ClientAPI -> Backend.CredentialsAPI.ConnectionsRoute.delete_connection 'Logout from a provider'
+}

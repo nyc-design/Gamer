@@ -1,0 +1,22 @@
+// Follows docs/user-flows/game-source-management.md, step for step, at API level.
+views {
+
+    dynamic view flowGameSourceManagement {
+        title 'Flow: Game Source Management'
+        description 'The sequence diagram of docs/user-flows/game-source-management.md. A label in square brackets names the branch or loop the step belongs to.'
+
+        Frontend.WebApp -> Backend.ClientAPI 'Add a feed or catalog in a supported format, a link or a torrent'
+        Backend.ClientAPI -> Backend.GamesAPI 'Register source or refresh existing entries' {
+            notes 'Games API, on its own: Read supplied metadata and listed pack paths'
+        }
+        Backend.GamesAPI -> IGDB 'Match IDs or compare titles, aliases and platform'
+        Backend.GamesAPI <- IGDB 'Candidate games and parent relationships' {
+            notes 'Games API, on its own: Index each member or retain unresolved entries'
+        }
+        Backend.ClientAPI <- Backend.GamesAPI 'Matches and entries needing review'
+        Frontend.WebApp <- Backend.ClientAPI 'Show source status'
+        Frontend.WebApp -> Backend.ClientAPI '[Correct one match] Select file, game and content type'
+        Backend.ClientAPI -> Backend.GamesAPI '[Correct one match] Save the association for that entry'
+    }
+
+}

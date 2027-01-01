@@ -3,7 +3,7 @@ model {
         api GamesAPI {
             title 'Games API'
             technology 'Python, FastAPI'
-            description 'Game records and metadata, shown on the Game Details Page, and the games each user has in their library with the files registered for each game. It replaces the former Library API. Only the Library Route is mapped so far; the routes for game search, metadata and sources are not.'
+            description 'Owns the game catalog, the game sources and their entries, and each user\'s library with its releases, DLC and files. It identifies releases, resolves the download link of a game file through the Storage API, and keeps the artwork of games, platforms and manufacturers. The former Library API is part of it.'
         }
     }
 }

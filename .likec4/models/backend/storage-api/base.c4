@@ -3,7 +3,7 @@ model {
         api StorageAPI {
             title 'Storage API'
             technology 'Python, FastAPI'
-            description 'Unified file management across storage providers. Callers address files by ID and never handle provider credentials.'
+            description 'One way to store, copy, resolve and delete a file on any storage provider. Callers address a file by its identifier and never handle provider credentials, which the Storage API reads from the Credentials API.'
         }
     }
 }

@@ -1,0 +1,151 @@
+model {
+    extend Backend.ArcadeAPI {
+        route EmulatorsRoute {
+            title 'Emulators Route'
+            description 'Emulators and runners with their releases, packages, actions and configurations. A runner is an emulator of kind runner that starts PC games.'
+
+            endpoint list_emulators {
+                title 'Arcade: GET /emulators'
+                description 'Client API: List emulators
+Client API: List the runners that start PC games, such as Proton and Steam, with their releases. A runner is an emulator whose kind is runner, and the list can be filtered by kind'
+                -> Database.ArcadeDatabase.Emulators 'reads'
+            }
+
+            endpoint get_emulator {
+                title 'Arcade: GET /emulators/{emulator_id}'
+                description 'Client API: Get emulator details and releases
+Client API: Show the platforms an emulator runs, with the core and whether the emulator is the default for each
+Client API: List the actions an emulator offers during play, with the platforms each is limited to, whether it is shipped or added by the user, and whether it is a common action
+Client API: List the fixed set of settings an emulator\'s definition offers, with the allowed values, the default and the releases of each'
+                -> Database.ArcadeDatabase.Emulators 'reads'
+            }
+
+            endpoint update_emulator {
+                title 'Arcade: PATCH /emulators/{emulator_id}'
+                description 'Client API: Set the default release of an emulator'
+                -> Database.ArcadeDatabase.Emulators 'reads and writes'
+            }
+
+            endpoint set_emulator_platform_default {
+                title 'Arcade: PUT /emulators/platforms/{platform}/default'
+                description 'Client API: Make an emulator the default for a platform'
+                -> Database.ArcadeDatabase.Emulators 'reads and writes'
+            }
+
+            endpoint create_emulator_release {
+                title 'Arcade: POST /emulators/releases'
+                description 'Client API: Add emulator release, which takes its launch command and action triggers from the shipped definition'
+                -> Database.ArcadeDatabase.Emulators 'reads and writes'
+                -> GitHubReleases 'List the assets of a release tag and fetch the package for each operating system and CPU, with its hash'
+            }
+
+            endpoint get_emulator_release {
+                title 'Arcade: GET /emulators/releases/{release_id}'
+                description 'Client API: Show a release with its packages and the launch command that is run for it'
+                -> Database.ArcadeDatabase.Emulators 'reads'
+            }
+
+            endpoint delete_emulator_release {
+                title 'Arcade: DELETE /emulators/releases/{release_id}'
+                description 'Client API: Delete emulator release'
+                -> Database.ArcadeDatabase.Emulators 'reads and writes'
+            }
+
+            endpoint create_emulator_package {
+                title 'Arcade: POST /emulators/packages'
+                description 'Client API: Add a package for one operating system and CPU, with its executable path and whether it is unpacked'
+                -> Database.ArcadeDatabase.Emulators 'reads and writes'
+            }
+
+            endpoint delete_emulator_package {
+                title 'Arcade: DELETE /emulators/packages/{package_id}'
+                description 'Client API: Remove a package from a release'
+                -> Database.ArcadeDatabase.Emulators 'reads and writes'
+            }
+
+            endpoint create_emulator_action {
+                title 'Arcade: POST /emulators/actions'
+                description 'Client API: Add an action to an emulator as a key press with modifiers or a command
+Client API: Reject an action whose name a shipped action uses, or whose key a shipped action trigger uses'
+                -> Database.ArcadeDatabase.Emulators 'reads and writes'
+            }
+
+            endpoint update_emulator_action {
+                title 'Arcade: PATCH /emulators/actions/{action_id}'
+                description 'Client API: Modify an action the user added to an emulator'
+                -> Database.ArcadeDatabase.Emulators 'reads and writes'
+            }
+
+            endpoint delete_emulator_action {
+                title 'Arcade: DELETE /emulators/actions/{action_id}'
+                description 'Client API: Delete an action the user added to an emulator
+Client API: Remove the hotkey bindings of an action when the action is deleted'
+                -> Database.ArcadeDatabase.Emulators 'reads and writes'
+                -> Database.ArcadeDatabase.HotkeyProfiles 'reads and writes'
+            }
+
+            endpoint list_emulator_configurations {
+                title 'Arcade: GET /emulators/configurations'
+                description 'Client API: List emulator configurations for the emulator given in the query'
+                -> Database.ArcadeDatabase.EmulatorConfigurations 'reads'
+            }
+
+            endpoint create_emulator_configuration {
+                title 'Arcade: POST /emulators/configurations'
+                description 'Client API: Create new emulator configuration'
+                -> Database.ArcadeDatabase.EmulatorConfigurations 'reads and writes'
+            }
+
+            endpoint get_emulator_configuration {
+                title 'Arcade: GET /emulators/configurations/{configuration_id}'
+                description 'Client API: Show emulator configuration details'
+                -> Database.ArcadeDatabase.EmulatorConfigurations 'reads'
+            }
+
+            endpoint update_emulator_configuration {
+                title 'Arcade: PATCH /emulators/configurations/{configuration_id}'
+                description 'Client API: Modify emulator configuration'
+                -> Database.ArcadeDatabase.EmulatorConfigurations 'reads and writes'
+            }
+
+            endpoint delete_emulator_configuration {
+                title 'Arcade: DELETE /emulators/configurations/{configuration_id}'
+                description 'Client API: Delete emulator configuration'
+                -> Database.ArcadeDatabase.EmulatorConfigurations 'reads and writes'
+            }
+        }
+    }
+
+    // Callers, as the capability note lists them per consumer.
+    Backend.ClientAPI -> Backend.ArcadeAPI.EmulatorsRoute.list_emulators 'List emulators' {
+        description 'List emulators
+List the runners that start PC games, such as Proton and Steam, with their releases. A runner is an emulator whose kind is runner, and the list can be filtered by kind'
+    }
+    Backend.ClientAPI -> Backend.ArcadeAPI.EmulatorsRoute.get_emulator 'Get emulator details and releases' {
+        description 'Get emulator details and releases
+Show the platforms an emulator runs, with the core and whether the emulator is the default for each
+List the actions an emulator offers during play, with the platforms each is limited to, whether it is shipped or added by the user, and whether it is a common action
+List the fixed set of settings an emulator\'s definition offers, with the allowed values, the default and the releases of each'
+    }
+    Backend.ClientAPI -> Backend.ArcadeAPI.EmulatorsRoute.update_emulator 'Set the default release of an emulator'
+    Backend.ClientAPI -> Backend.ArcadeAPI.EmulatorsRoute.set_emulator_platform_default 'Make an emulator the default for a platform'
+    Backend.ClientAPI -> Backend.ArcadeAPI.EmulatorsRoute.create_emulator_release 'Add emulator release, which takes its launch command and action triggers from the shipped definition'
+    Backend.ClientAPI -> Backend.ArcadeAPI.EmulatorsRoute.get_emulator_release 'Show a release with its packages and the launch command that is run for it'
+    Backend.ClientAPI -> Backend.ArcadeAPI.EmulatorsRoute.delete_emulator_release 'Delete emulator release'
+    Backend.ClientAPI -> Backend.ArcadeAPI.EmulatorsRoute.create_emulator_package 'Add a package for one operating system and CPU, with its executable path and whether it is unpacked'
+    Backend.ClientAPI -> Backend.ArcadeAPI.EmulatorsRoute.delete_emulator_package 'Remove a package from a release'
+    Backend.ClientAPI -> Backend.ArcadeAPI.EmulatorsRoute.create_emulator_action 'Add an action to an emulator as a key press with modifiers or a command' {
+        description 'Add an action to an emulator as a key press with modifiers or a command
+Reject an action whose name a shipped action uses, or whose key a shipped action trigger uses'
+    }
+    Backend.ClientAPI -> Backend.ArcadeAPI.EmulatorsRoute.update_emulator_action 'Modify an action the user added to an emulator'
+    Backend.ClientAPI -> Backend.ArcadeAPI.EmulatorsRoute.delete_emulator_action 'Delete an action the user added to an emulator' {
+        description 'Delete an action the user added to an emulator
+Remove the hotkey bindings of an action when the action is deleted'
+    }
+    Backend.ClientAPI -> Backend.ArcadeAPI.EmulatorsRoute.list_emulator_configurations 'List emulator configurations for the emulator given in the query'
+    Backend.ClientAPI -> Backend.ArcadeAPI.EmulatorsRoute.create_emulator_configuration 'Create new emulator configuration'
+    Backend.ClientAPI -> Backend.ArcadeAPI.EmulatorsRoute.get_emulator_configuration 'Show emulator configuration details'
+    Backend.ClientAPI -> Backend.ArcadeAPI.EmulatorsRoute.update_emulator_configuration 'Modify emulator configuration'
+    Backend.ClientAPI -> Backend.ArcadeAPI.EmulatorsRoute.delete_emulator_configuration 'Delete emulator configuration'
+}

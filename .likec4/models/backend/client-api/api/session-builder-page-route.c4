@@ -1,0 +1,52 @@
+model {
+    extend Backend.ClientAPI {
+        route SessionBuilderPageRoute {
+            title 'Session Builder Page Route'
+            description 'Serves the Session Builder Page: the first endpoint loads what it shows, and the others are its actions.'
+
+            endpoint get_session_builder {
+                title 'Client: GET /session-builder'
+                description 'Session Builder Page: Show list of available arcades'
+                -> Backend.ArcadeAPI 'Show list of available arcades'
+            }
+
+            endpoint list_session_builder_games {
+                title 'Client: GET /session-builder/games'
+                description 'Session Builder Page: Search the library as the user types, to add a game to the session'
+                -> Backend.GamesAPI 'Search the library as the user types, to add a game to the session'
+            }
+
+            endpoint get_session_builder_choices {
+                title 'Client: GET /session-builder/choices'
+                description 'Session Builder Page: List the save slots of each added game, to choose one or none per game
+Session Builder Page: Emulators, arcades, tools, and configurations
+Session Builder Page: List the shipped shaders and the user\'s shader presets, to choose one or no shader
+Session Builder Page: Show missing firmware for the selected emulator
+Session Builder Page: Show the options of each selected tool, with their defaults
+Session Builder Page: Show how many bindings of the chosen hotkey profile work with the chosen emulator and tools
+Session Builder Page: Warn about each setting of the chosen emulator configuration that the chosen emulator release does not have'
+                -> Backend.SavesAPI 'List the save slots of each added game, to choose one or none per game'
+                -> Backend.ArcadeAPI 'Emulators, arcades, tools, and configurations' {
+                    description 'Emulators, arcades, tools, and configurations
+List the shipped shaders and the user\'s shader presets, to choose one or no shader
+Show missing firmware for the selected emulator
+Show the options of each selected tool, with their defaults
+Show how many bindings of the chosen hotkey profile work with the chosen emulator and tools
+Warn about each setting of the chosen emulator configuration that the chosen emulator release does not have'
+                }
+            }
+
+            endpoint start_session {
+                title 'Client: POST /session-builder/start'
+                description 'Session Builder Page: Session start
+Session Builder Page: Mark one added game as the launch game, which is the game the emulator starts
+Session Builder Page: Require a save slot, existing or new, for the launch game only'
+                -> Backend.ArcadeAPI 'Session start' {
+                    description 'Session start
+Mark one added game as the launch game, which is the game the emulator starts
+Require a save slot, existing or new, for the launch game only'
+                }
+            }
+        }
+    }
+}

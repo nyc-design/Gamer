@@ -1,0 +1,20 @@
+// Follows docs/user-flows/emulator-firmware-management.md, step for step, at API level.
+views {
+
+    dynamic view flowEmulatorFirmwareManagement {
+        title 'Flow: Emulator and Firmware Management'
+        description 'The sequence diagram of docs/user-flows/emulator-firmware-management.md. A label in square brackets names the branch or loop the step belongs to.'
+
+        user -> Backend.ArcadeAPI 'Publish emulator version and supported targets'
+        Backend.ArcadeAPI -> Backend.StorageAPI 'Store packages with digests'
+        Backend.ArcadeAPI <- Backend.StorageAPI 'Package references and availability'
+        Backend.ClientAPI -> Backend.ArcadeAPI 'Upload or replace personal firmware' {
+            notes 'Arcade API, on its own: Identify firmware and compatible platforms'
+        }
+        Backend.ArcadeAPI -> Backend.StorageAPI 'Store recognized firmware'
+        Backend.ArcadeAPI <- Backend.StorageAPI 'Firmware reference and status'
+        Backend.ClientAPI -> Backend.ArcadeAPI 'Check selected emulator and platform'
+        Backend.ClientAPI <- Backend.ArcadeAPI 'Compatible guest package and missing requirements'
+    }
+
+}

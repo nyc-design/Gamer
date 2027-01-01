@@ -1,0 +1,186 @@
+// Outside services, datasets and libraries, one element per third party of the third-party notes.
+// The tag says what it is: a web service someone else runs, a dataset Gamer downloads, or a library inside a service.
+model {
+    external ArchiveReaders {
+        #library
+        title 'Archive readers'
+        technology 'Library'
+        description 'Libraries that read zip and 7z files, such as Python\'s `zipfile` and `py7zr`. RomM uses the same pair. Where the unpacking runs is open, because the file is in the Storage API\'s hands and may be several gigabytes.'
+    }
+
+    external DebridService {
+        #public_api
+        title 'Debrid service'
+        technology 'Web service'
+        description 'A service that downloads a torrent on its own servers and serves the files over HTTPS, such as Real-Debrid, AllDebrid, TorBox or Premiumize. A torrent the service already holds is "cached" and can be read at once.'
+    }
+
+    external GitHubReleases {
+        #public_api
+        title 'GitHub Releases'
+        technology 'Web service'
+        description 'A candidate. Most emulators publish their builds as GitHub releases, so an emulator release could be added by naming a release tag and letting the Arcade API fetch the package for each operating system and CPU, instead of the user uploading files.'
+    }
+
+    external GOG {
+        #public_api
+        title 'GOG'
+        technology 'Web service'
+        description 'Used by the Games API.'
+    }
+
+    external GoogleCloudKMS {
+        #public_api
+        title 'Google Cloud KMS'
+        technology 'Web service'
+        description 'A candidate for encrypting the stored tokens and keys. The backend runs on Cloud Run, so the key service of the same cloud needs no extra account. Secret Manager is the alternative, with one secret per connection.'
+    }
+
+    external Hasheous {
+        #public_api
+        title 'Hasheous'
+        technology 'Web service'
+        description 'A hash lookup service. One request with a file\'s CRC32, MD5 and SHA-1 returns the matching No-Intro or Redump entry with its regions and languages, and the IGDB ID of the game. It replaces importing the dump database files ourselves. The cost is that identification waits when Hasheous is unreachable, so a release stays `adding` and is retried.'
+    }
+
+    external HTTPFileHosts {
+        #public_api
+        title 'HTTP file hosts'
+        technology 'Web service'
+        description 'Any server a source or the user links to directly. There is no account and no API, only the link.'
+    }
+
+    external IGDB {
+        #public_api
+        title 'IGDB'
+        technology 'Web service'
+        description 'The catalog of games. A `Game` document is an IGDB game on one platform, and `game_key` is `igdb:<id>`. IGDB also gives the alternative titles that source matching needs.'
+    }
+
+    external InternetArchive {
+        #public_api
+        title 'Internet Archive'
+        technology 'Web service'
+        description 'The item metadata API of archive.org (`https://archive.org/metadata/{identifier}`). It lists every file of an item with its name, size, MD5, SHA-1 and CRC32, and needs no account for a public item.'
+    }
+
+    external Jsonschema {
+        #library
+        title 'jsonschema'
+        technology 'Library'
+        description 'The package that validates a tool\'s options against the schema the tool declares. It was added on 2026-12-15.'
+    }
+
+    external LaunchBoxGamesDatabase {
+        #dataset
+        title 'LaunchBox Games Database'
+        technology 'Dataset'
+        description 'A downloadable database (`Metadata.zip`, refreshed daily) with games, platforms, alternate names and image lists, plus `Files.xml`, which maps known file names to games, and `Mame.xml`, which maps MAME set names to titles. The images are fetched from `images.launchbox-app.com`. RomM imports it in a scheduled task. Whether it has manufacturer images is not confirmed: the platform records name the manufacturer as text.'
+    }
+
+    external LibretroSlangShaders {
+        #dataset
+        title 'libretro slang shaders'
+        technology 'Dataset'
+        description 'The public collection of shaders that the shader layer of the Gamer image runs. Gamer ships a tested subset of it as its list of shaders. A user\'s shader preset is one of those shaders with other parameter values, so it adds no file from outside the collection.'
+    }
+
+    external LibretroThumbnails {
+        #dataset
+        title 'libretro thumbnails'
+        technology 'Dataset'
+        description 'A public set of box art, title screens and screenshots, named after No-Intro and Redump entries. Because the names are dump names, an image is of the exact regional release. RomM uses it as one more image provider.'
+    }
+
+    external LudusaviManifest {
+        #dataset
+        title 'Ludusavi Manifest'
+        technology 'Dataset'
+        description 'The data file `mtkennerly/ludusavi-manifest`, built from PCGamingWiki. It lists the save folders and registry keys of PC games by Steam app ID and by title. Sigil does not cover PC games, so this file takes its place for them (decided 2026-12-17).'
+    }
+
+    external MAMESetList {
+        #dataset
+        title 'MAME set list'
+        technology 'Dataset'
+        description 'The list of ROM sets that a MAME version publishes. It changes with each MAME version, so it has to match the MAME version of our emulator package. RomM takes arcade titles from ArcadeDB (`arcadedb_handler.py`), which could cover sets that IGDB lacks.'
+    }
+
+    external Playmatch {
+        #public_api
+        title 'Playmatch'
+        technology 'Web service'
+        description 'A service that maps a file name, size and hash to provider IDs such as the IGDB ID. RomM uses it beside the provider searches. It is a candidate only if IGDB title search matches too few source entries.'
+    }
+
+    external Rclone {
+        #library
+        title 'rclone'
+        technology 'Library'
+        description 'A candidate. rclone reaches more than seventy storage providers through one interface, and the arcade already uses it for the session mount. Running it inside the Storage API would replace one hand-written client per cloud storage provider, at the cost of a binary in the image and a process per transfer.'
+    }
+
+    external RetroBIOS {
+        #dataset
+        title 'RetroBIOS'
+        technology 'Dataset'
+        description 'A data set that lists the firmware and BIOS files each emulator and platform needs, with their names and hashes. It is pinned into the Arcade API image and not downloaded at start, because Cloud Run instances start often (decided 2026-12-15).'
+    }
+
+    external ScreenScraper {
+        #public_api
+        title 'ScreenScraper'
+        technology 'Web service'
+        description 'A database of retro games with the widest set of images, and the only one here with images for all three asset owners: games (`mediaJeu`), platforms (`mediaSysteme`: logo, wheel, photo, controller, background) and companies (`mediaCompagnie`: logo). It also answers a file hash with the game and the dump, so it is a second identifier beside Hasheous. Each user needs an account, and requests are limited per day.'
+    }
+
+    external Sigil {
+        #library
+        title 'Sigil'
+        technology 'Library'
+        description 'The library `rommapp/argosy-sigil`, which the Saves API already plans to use for saves. Here it reads the header of a game file. It covers the platforms where a dump database is unreliable or absent: Switch, 3DS, Wii U, Vita and PS3. RomM adds rom-converto for some formats, which needs checking.'
+    }
+
+    external SigningLibrary {
+        #library
+        title 'Signing library'
+        technology 'Library'
+        description 'A package for Ed25519 signatures, such as `cryptography`. Every command carries a signed envelope, and the agent runs a script only when the signature is valid. The package is a proposal; the wire format is fixed by the arcade contract in `nyc-design/Gamer-Arcade`.'
+    }
+
+    external SonySerialIndexes {
+        #dataset
+        title 'Sony serial indexes'
+        technology 'Dataset'
+        description 'Lists that map a PlayStation disc serial such as `SLUS-01234` to a title, for PS1, PS2 and PSP. RomM ships them as fixture files (`ps1_serial_index.json` and others).'
+    }
+
+    external Steam {
+        #public_api
+        title 'Steam'
+        technology 'Web service'
+        description 'The user\'s Steam login is held by the Credentials API and used on the arcade, not here.'
+    }
+
+    external SteamGridDB {
+        #public_api
+        title 'SteamGridDB'
+        technology 'Web service'
+        description 'A candidate for PC game images. It has covers, logos and backgrounds per game and nothing for platforms or manufacturers. RomM uses it for covers.'
+    }
+
+    external SwitchTitleDatabase {
+        #dataset
+        title 'Switch title database'
+        technology 'Dataset'
+        description 'The dataset `blawar/titledb`, which lists every Switch title ID with its name, and for each game its update versions and DLC title IDs. RomM downloads it in a scheduled task. It is what tells a Switch base game, update and DLC apart and ties them together.'
+    }
+
+    external Tailscale {
+        #public_api
+        title 'Tailscale'
+        technology 'Web service'
+        description 'An arcade joins the user\'s own tailnet, so the stream goes directly between the user\'s devices. The user gives a Tailscale OAuth client or API key once (decided 2026-12-17), and the Credentials API makes a short-lived key for each arcade.'
+    }
+
+}

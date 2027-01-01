@@ -1,0 +1,66 @@
+model {
+    extend Backend.ArcadeAPI {
+        route ShadersRoute {
+            title 'Shaders Route'
+            description 'The shaders Gamer ships and the user\'s shader presets, which are shipped shaders with the user\'s parameter values.'
+
+            endpoint list_shaders {
+                title 'Arcade: GET /shaders'
+                description 'Client API: List the shaders Gamer ships, which are tested on the Gamer image, each with a short description'
+                -> Database.ArcadeDatabase.Shaders 'reads'
+                -> LibretroSlangShaders 'List the shaders a session can use, from the subset Gamer tested'
+            }
+
+            endpoint list_shader_presets {
+                title 'Arcade: GET /shaders/presets'
+                description 'Client API: List the user\'s shader presets'
+                -> Database.ArcadeDatabase.ShaderPresets 'reads'
+            }
+
+            endpoint create_shader_preset {
+                title 'Arcade: POST /shaders/presets'
+                description 'Client API: Create a shader preset from the shipped shader named in the request, with the parameter values the user changed
+Client API: Reject a shader preset with a parameter the shader does not have or a value outside the parameter\'s range'
+                -> Database.ArcadeDatabase.ShaderPresets 'reads and writes'
+                -> Database.ArcadeDatabase.Shaders 'reads and writes'
+            }
+
+            endpoint get_shader_preset {
+                title 'Arcade: GET /shaders/presets/{preset_id}'
+                description 'Client API: Show shader preset details'
+                -> Database.ArcadeDatabase.ShaderPresets 'reads'
+            }
+
+            endpoint update_shader_preset {
+                title 'Arcade: PATCH /shaders/presets/{preset_id}'
+                description 'Client API: Modify shader preset'
+                -> Database.ArcadeDatabase.ShaderPresets 'reads and writes'
+            }
+
+            endpoint delete_shader_preset {
+                title 'Arcade: DELETE /shaders/presets/{preset_id}'
+                description 'Client API: Delete shader preset'
+                -> Database.ArcadeDatabase.ShaderPresets 'reads and writes'
+            }
+
+            endpoint get_shader {
+                title 'Arcade: GET /shaders/{shader_id}'
+                description 'Client API: Show the parameters of a shipped shader, each with its range, step and default'
+                -> Database.ArcadeDatabase.Shaders 'reads'
+                -> LibretroSlangShaders 'Read the parameters of a shader, with range, step and default, from the parameter lines of its files'
+            }
+        }
+    }
+
+    // Callers, as the capability note lists them per consumer.
+    Backend.ClientAPI -> Backend.ArcadeAPI.ShadersRoute.list_shaders 'List the shaders Gamer ships, which are tested on the Gamer image, each with a short description'
+    Backend.ClientAPI -> Backend.ArcadeAPI.ShadersRoute.list_shader_presets 'List the user\'s shader presets'
+    Backend.ClientAPI -> Backend.ArcadeAPI.ShadersRoute.create_shader_preset 'Create a shader preset from the shipped shader named in the request, with the parameter values the user changed' {
+        description 'Create a shader preset from the shipped shader named in the request, with the parameter values the user changed
+Reject a shader preset with a parameter the shader does not have or a value outside the parameter\'s range'
+    }
+    Backend.ClientAPI -> Backend.ArcadeAPI.ShadersRoute.get_shader_preset 'Show shader preset details'
+    Backend.ClientAPI -> Backend.ArcadeAPI.ShadersRoute.update_shader_preset 'Modify shader preset'
+    Backend.ClientAPI -> Backend.ArcadeAPI.ShadersRoute.delete_shader_preset 'Delete shader preset'
+    Backend.ClientAPI -> Backend.ArcadeAPI.ShadersRoute.get_shader 'Show the parameters of a shipped shader, each with its range, step and default'
+}

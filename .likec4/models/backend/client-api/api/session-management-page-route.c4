@@ -1,0 +1,87 @@
+model {
+    extend Backend.ClientAPI {
+        route SessionManagementPageRoute {
+            title 'Session Management Page Route'
+            description 'Serves the Session Management Page, the Session Addition Modal and the Session Configuration Modal. Each page or modal has one endpoint that loads what it shows, and the others are its actions.'
+
+            endpoint get_session {
+                title 'Client: GET /sessions/{session_id}'
+                description 'Session Management Page: Show session status
+Session Management Page: Show the games of the session, with the launch game marked
+Session Management Page: Show the save slot of each game in the session and its latest version
+Session Management Page: Show the emulator, its release and the tools of the session, with the option values of each tool
+Session Management Page: Show the emulator configuration, controller mapping, hotkey profile and shader of the session
+Session Management Page: Show status of configuration change
+Session Management Page: Show status of additions to session
+Session Management Page: List the actions the session\'s emulator and tools offer, with the parameters of each
+Session Management Page: Show status of actions
+Session Management Page: List the bindings of the session\'s hotkey profile that work in this session
+Session Management Page: Show the error and the end of the log when a command such as launch fails
+Session Management Page: Show Punktfunk connection details
+Session Management Page: Show save slot result, which is the new version and its branch'
+                -> Backend.ArcadeAPI 'Show session status' {
+                    description 'Show session status
+Show the games of the session, with the launch game marked
+Show the save slot of each game in the session and its latest version
+Show the emulator, its release and the tools of the session, with the option values of each tool
+Show the emulator configuration, controller mapping, hotkey profile and shader of the session
+Show status of configuration change
+Show status of additions to session
+List the actions the session\'s emulator and tools offer, with the parameters of each
+Show status of actions
+List the bindings of the session\'s hotkey profile that work in this session
+Show the error and the end of the log when a command such as launch fails
+Show Punktfunk connection details
+Show save slot result, which is the new version and its branch'
+                }
+                -> Backend.SavesAPI 'Show the save slot of each game in the session and its latest version'
+            }
+
+            endpoint get_session_choices {
+                title 'Client: GET /sessions/{session_id}/choices'
+                description 'Session Addition Modal: List the save slots of a game of the session, to choose one, a new one or none
+Session Addition Modal: List the tools that work with the session\'s emulator, with the options of each
+Session Configuration Modal: List the controller mappings, hotkey profiles and shaders the session can switch to
+Session Configuration Modal: Show how many bindings of each hotkey profile work in this session'
+                -> Backend.SavesAPI 'List the save slots of a game of the session, to choose one, a new one or none'
+                -> Backend.ArcadeAPI 'List the tools that work with the session\'s emulator, with the options of each' {
+                    description 'List the tools that work with the session\'s emulator, with the options of each
+List the controller mappings, hotkey profiles and shaders the session can switch to
+Show how many bindings of each hotkey profile work in this session'
+                }
+            }
+
+            endpoint list_session_games {
+                title 'Client: GET /sessions/{session_id}/games'
+                description 'Session Addition Modal: Search the library as the user types, for a game to add to the running session'
+                -> Backend.GamesAPI 'Search the library as the user types, for a game to add to the running session'
+            }
+
+            endpoint update_session {
+                title 'Client: PATCH /sessions/{session_id}'
+                description 'Session Addition Modal: Add a game to the running session, with a save slot or none
+Session Addition Modal: Give a save slot to a game of the session that has none
+Session Addition Modal: Add a tool to the running session, with its option values
+Session Configuration Modal: Change controls, hotkeys, or shaders during session'
+                -> Backend.ArcadeAPI 'Add a game to the running session, with a save slot or none' {
+                    description 'Add a game to the running session, with a save slot or none
+Give a save slot to a game of the session that has none
+Add a tool to the running session, with its option values
+Change controls, hotkeys, or shaders during session'
+                }
+            }
+
+            endpoint create_session_action {
+                title 'Client: POST /sessions/{session_id}/actions'
+                description 'Session Management Page: Initiate action'
+                -> Backend.ArcadeAPI 'Initiate action'
+            }
+
+            endpoint end_session {
+                title 'Client: POST /sessions/{session_id}/end'
+                description 'Session Management Page: End session'
+                -> Backend.ArcadeAPI 'End session'
+            }
+        }
+    }
+}

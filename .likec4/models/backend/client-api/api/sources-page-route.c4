@@ -1,0 +1,54 @@
+model {
+    extend Backend.ClientAPI {
+        route SourcesPageRoute {
+            title 'Sources Page Route'
+            description 'Serves the Sources Page and the Source Addition Modal. Each page or modal has one endpoint that loads what it shows, and the others are its actions.'
+
+            endpoint list_sources {
+                title 'Client: GET /sources'
+                description 'Sources Page: List game sources with their status'
+                -> Backend.GamesAPI 'List game sources with their status'
+            }
+
+            endpoint create_source {
+                title 'Client: POST /sources'
+                description 'Source Addition Modal: Add a game source that is a feed in a supported format, by its address
+Source Addition Modal: Add a game source that is a catalog file in a supported format, by uploading the file
+Source Addition Modal: Show that a feed or uploaded file is in no supported format, with the list of supported formats
+Source Addition Modal: Add a game source that is a single link or a torrent, by its address, magnet link or torrent file
+Source Addition Modal: Show how many entries the new source has, and how many are matched, need review or are unresolved'
+                -> Backend.GamesAPI 'Add a game source that is a feed in a supported format, by its address' {
+                    description 'Add a game source that is a feed in a supported format, by its address
+Add a game source that is a catalog file in a supported format, by uploading the file
+Show that a feed or uploaded file is in no supported format, with the list of supported formats
+Add a game source that is a single link or a torrent, by its address, magnet link or torrent file
+Show how many entries the new source has, and how many are matched, need review or are unresolved'
+                }
+            }
+
+            endpoint update_source {
+                title 'Client: PATCH /sources/{source_id}'
+                description 'Source Addition Modal: Change the name, address or catalog file of a game source, and show the entry counts again when the address or file changed'
+                -> Backend.GamesAPI 'Change the name, address or catalog file of a game source, and show the entry counts again when the address or file changed'
+            }
+
+            endpoint refresh_source {
+                title 'Client: POST /sources/{source_id}/refresh'
+                description 'Sources Page: Refresh a game source'
+                -> Backend.GamesAPI 'Refresh a game source'
+            }
+
+            endpoint set_source_enabled {
+                title 'Client: PUT /sources/{source_id}/enabled'
+                description 'Sources Page: Disable / enable a game source'
+                -> Backend.GamesAPI 'Disable / enable a game source'
+            }
+
+            endpoint delete_source {
+                title 'Client: DELETE /sources/{source_id}'
+                description 'Sources Page: Delete a game source or catalog'
+                -> Backend.GamesAPI 'Delete a game source or catalog'
+            }
+        }
+    }
+}

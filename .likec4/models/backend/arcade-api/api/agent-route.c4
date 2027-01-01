@@ -1,0 +1,62 @@
+model {
+    extend Backend.ArcadeAPI {
+        route AgentRoute {
+            title 'Agent Route'
+            description 'The one route every Arcade Agent calls. An agent enrolls, claims its commands and reports their progress and result. The path names no arcade, because the agent\'s credential does.'
+
+            endpoint enroll_agent {
+                title 'Arcade: POST /agent/enroll'
+                description 'Arcade Agent: Enrollment code validation and registration info return'
+                -> Database.ArcadeDatabase.EnrollmentCodes 'reads and writes'
+                -> Database.ArcadeDatabase.Arcades 'reads and writes'
+            }
+
+            endpoint claim_agent_commands {
+                title 'Arcade: POST /agent/commands/claim'
+                description 'Arcade Agent: Claim commands
+Arcade Agent: Get the launch command with the release\'s arguments and environment filled in for the session
+Arcade Agent: Get each selected tool\'s part of the start: a command before launch, arguments around the emulator, or a process alongside it
+Arcade Agent: Get the config files to place, with the release\'s action triggers and controller bindings written in
+Arcade Agent: Get an action to carry out: the release\'s trigger for a shipped emulator action, and otherwise the action\'s key press with its target window or its command'
+                -> Database.ArcadeDatabase.Commands 'reads and writes'
+                -> Database.ArcadeDatabase.Arcades 'reads and writes'
+                -> Database.ArcadeDatabase.Sessions 'reads and writes'
+                -> Database.ArcadeDatabase.Emulators 'reads and writes'
+                -> Database.ArcadeDatabase.Tools 'reads and writes'
+                -> Database.ArcadeDatabase.EmulatorConfigurations 'reads and writes'
+                -> Database.ArcadeDatabase.ControllerMappings 'reads and writes'
+                -> SigningLibrary 'Sign the envelope of each command the agent claims'
+            }
+
+            endpoint create_agent_command_marker {
+                title 'Arcade: POST /agent/commands/{command_id}/markers'
+                description 'Arcade Agent: Report commands progress and results
+Arcade Agent: Report tailnet address'
+                -> Database.ArcadeDatabase.Commands 'reads and writes'
+            }
+
+            endpoint finish_agent_command {
+                title 'Arcade: POST /agent/commands/{command_id}/finished'
+                description 'Arcade Agent: Report that a command finished'
+                -> Database.ArcadeDatabase.Commands 'reads and writes'
+                -> Database.ArcadeDatabase.Sessions 'reads and writes'
+                -[nudge]-> RedisPubSub 'Publish a nudge when a finished command releases the commands that waited for it'
+            }
+        }
+    }
+
+    // Callers, as the capability note lists them per consumer.
+    Host.ArcadeAgent -> Backend.ArcadeAPI.AgentRoute.enroll_agent 'Enrollment code validation and registration info return'
+    Host.ArcadeAgent -> Backend.ArcadeAPI.AgentRoute.claim_agent_commands 'Claim commands' {
+        description 'Claim commands
+Get the launch command with the release\'s arguments and environment filled in for the session
+Get each selected tool\'s part of the start: a command before launch, arguments around the emulator, or a process alongside it
+Get the config files to place, with the release\'s action triggers and controller bindings written in
+Get an action to carry out: the release\'s trigger for a shipped emulator action, and otherwise the action\'s key press with its target window or its command'
+    }
+    Host.ArcadeAgent -> Backend.ArcadeAPI.AgentRoute.create_agent_command_marker 'Report commands progress and results' {
+        description 'Report commands progress and results
+Report tailnet address'
+    }
+    Host.ArcadeAgent -> Backend.ArcadeAPI.AgentRoute.finish_agent_command 'Report that a command finished'
+}

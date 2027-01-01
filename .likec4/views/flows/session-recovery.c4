@@ -1,0 +1,24 @@
+// Follows docs/user-flows/session-recovery.md, step for step, at API level.
+views {
+
+    dynamic view flowSessionRecovery {
+        title 'Flow: Session Recovery'
+        description 'The sequence diagram of docs/user-flows/session-recovery.md. A label in square brackets names the branch or loop the step belongs to.'
+
+        Backend.ClientAPI -> Backend.ArcadeAPI 'Check interrupted session'
+        Host.ArcadeAgent -> Backend.ArcadeAPI 'Reconnect and report command results' {
+            notes 'Arcade API, on its own: Reconcile host state and pending commands
+Arcade API, on its own: [Startup interrupted] Resume safe steps or cancel outstanding work'
+        }
+        Backend.ArcadeAPI -> Backend.SavesAPI '[Startup interrupted] Release unused checkouts after confirmed cancellation'
+        Host.ArcadeAgent -> Backend.ArcadeAPI '[Finalization interrupted] Retry outstanding writes and confirm flush'
+        Backend.ArcadeAPI -> Backend.SavesAPI '[Finalization interrupted] Check prior commit receipts'
+        Backend.ArcadeAPI -> Backend.SavesAPI '[Finalization interrupted] Retry missing commits with original keys and leases'
+        Backend.ArcadeAPI <- Backend.SavesAPI '[Finalization interrupted] Confirm versions or branches and released leases'
+        Host.ArcadeAgent -> Backend.ArcadeAPI '[Finalization interrupted] Confirm unmount and clean cache' {
+            notes 'Arcade API, on its own: [Finalization interrupted] Remove finalized files and release Arcade'
+        }
+        Backend.ClientAPI <- Backend.ArcadeAPI 'Current status or outstanding recovery step'
+    }
+
+}

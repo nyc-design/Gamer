@@ -1,5 +1,5 @@
 // Gamer — logical model specification.
-// Most routes stop at route level. A route gains endpoint elements when its API declares them, as the Saves API has.
+// Every route holds one endpoint element per endpoint of its capability note.
 // Shape and icon show the element kind; colour separates the four systems and the externals.
 
 specification {
@@ -33,7 +33,16 @@ specification {
         }
     }
 
-    // A step inside a page, such as Save Selection inside the Session Builder.
+    // A sheet that opens over a page, such as the Save Slot Modal over the Game Details Page.
+    element modal {
+        style {
+            shape rectangle
+            color sky
+            border dashed
+        }
+    }
+
+    // A step inside a page.
     element section {
         style {
             shape rectangle
@@ -112,6 +121,11 @@ specification {
             border dashed
         }
     }
+
+    // What a third party is: a web service someone else runs, a dataset Gamer downloads, or a library inside a service.
+    tag public_api
+    tag dataset
+    tag library
 
     // Redis Pub/Sub nudges: fire-and-forget, the command queue stays the source of truth.
     relationship nudge {

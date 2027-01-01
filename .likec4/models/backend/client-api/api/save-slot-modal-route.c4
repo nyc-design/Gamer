@@ -1,0 +1,74 @@
+model {
+    extend Backend.ClientAPI {
+        route SaveSlotModalRoute {
+            title 'Save Slot Modal Route'
+            description 'Serves the Save Slot Modal: the first endpoint loads what it shows, and the others are its actions.'
+
+            endpoint get_save_slot {
+                title 'Client: GET /save-slots/{slot_id}'
+                description 'Save Slot Modal: Show save slot details, with the branch the slot is pinned to, the latest version of that branch, and whether the slot is checked out, which turns off uploading, pinning, going back, ending a branch and deleting
+Save Slot Modal: List the other branches of the slot, each with the version it split off after and its latest version
+Save Slot Modal: List the save versions of a branch when the user expands them'
+                -> Backend.SavesAPI 'Show save slot details, with the branch the slot is pinned to, the latest version of that branch, and whether the slot is checked out, which turns off uploading, pinning, going back, ending a branch and deleting' {
+                    description 'Show save slot details, with the branch the slot is pinned to, the latest version of that branch, and whether the slot is checked out, which turns off uploading, pinning, going back, ending a branch and deleting
+List the other branches of the slot, each with the version it split off after and its latest version
+List the save versions of a branch when the user expands them'
+                }
+            }
+
+            endpoint set_save_slot_name {
+                title 'Client: PUT /save-slots/{slot_id}/name'
+                description 'Save Slot Modal: Rename a save slot'
+                -> Backend.SavesAPI 'Rename a save slot'
+            }
+
+            endpoint set_save_slot_branch {
+                title 'Client: PUT /save-slots/{slot_id}/branch'
+                description 'Save Slot Modal: Pin the slot to another branch'
+                -> Backend.SavesAPI 'Pin the slot to another branch'
+            }
+
+            endpoint delete_save_slot_branch {
+                title 'Client: DELETE /save-slots/branches/{branch_id}'
+                description 'Save Slot Modal: End a branch, which hides it'
+                -> Backend.SavesAPI 'End a branch, which hides it'
+            }
+
+            endpoint create_save_slot_save {
+                title 'Client: POST /save-slots/{slot_id}/saves'
+                description 'Save Slot Modal: Upload a save to the slot, which becomes the next version of the branch the slot is pinned to'
+                -> Backend.SavesAPI 'Upload a save to the slot, which becomes the next version of the branch the slot is pinned to'
+            }
+
+            endpoint set_save_slot_version_keep {
+                title 'Client: PUT /save-slots/versions/{version_id}/keep'
+                description 'Save Slot Modal: Keep a save version, so automatic pruning skips it, or stop keeping it'
+                -> Backend.SavesAPI 'Keep a save version, so automatic pruning skips it, or stop keeping it'
+            }
+
+            endpoint restore_save_slot_version {
+                title 'Client: POST /save-slots/versions/{version_id}/restore'
+                description 'Save Slot Modal: Restore an older version, which makes a copy of it as the first version of a new branch and pins the slot to that branch, so the branch it came from keeps every version'
+                -> Backend.SavesAPI 'Restore an older version, which makes a copy of it as the first version of a new branch and pins the slot to that branch, so the branch it came from keeps every version'
+            }
+
+            endpoint export_save_slot_version {
+                title 'Client: GET /save-slots/versions/{version_id}/export'
+                description 'Save Slot Modal: Download a save version in a chosen format'
+                -> Backend.SavesAPI 'Download a save version in a chosen format'
+            }
+
+            endpoint copy_save_slot_branch {
+                title 'Client: POST /save-slots/branches/{branch_id}/copy'
+                description 'Save Slot Modal: Create a save slot'
+                -> Backend.SavesAPI 'Create a save slot'
+            }
+
+            endpoint delete_save_slot {
+                title 'Client: DELETE /save-slots/{slot_id}'
+                description 'Save Slot Modal: Delete a save slot'
+                -> Backend.SavesAPI 'Delete a save slot'
+            }
+        }
+    }
+}

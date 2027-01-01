@@ -1,0 +1,31 @@
+model {
+    extend Backend.ArcadeAPI {
+        route ArcadesRoute {
+            title 'Arcades Route'
+            description 'The arcades of a user for the web app: lists them with their online status, issues enrollment codes and removes an arcade.'
+
+            endpoint list_arcades {
+                title 'Arcade: GET /arcades'
+                description 'Client API: Show list of available arcades'
+                -> Database.ArcadeDatabase.Arcades 'reads'
+            }
+
+            endpoint create_arcade_enrollment_code {
+                title 'Arcade: POST /arcades/enrollment-codes'
+                description 'Client API: Create a one-time enrollment code for a signed-in user, which the user gives to the Arcade Agent on a new machine'
+                -> Database.ArcadeDatabase.EnrollmentCodes 'reads and writes'
+            }
+
+            endpoint delete_arcade {
+                title 'Arcade: DELETE /arcades/{arcade_id}'
+                description 'Client API: Delete an arcade'
+                -> Database.ArcadeDatabase.Arcades 'reads and writes'
+            }
+        }
+    }
+
+    // Callers, as the capability note lists them per consumer.
+    Backend.ClientAPI -> Backend.ArcadeAPI.ArcadesRoute.list_arcades 'Show list of available arcades'
+    Backend.ClientAPI -> Backend.ArcadeAPI.ArcadesRoute.create_arcade_enrollment_code 'Create a one-time enrollment code for a signed-in user, which the user gives to the Arcade Agent on a new machine'
+    Backend.ClientAPI -> Backend.ArcadeAPI.ArcadesRoute.delete_arcade 'Delete an arcade'
+}

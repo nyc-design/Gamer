@@ -1,0 +1,20 @@
+// Follows docs/user-flows/game-addition.md, step for step, at API level.
+views {
+
+    dynamic view flowGameAddition {
+        title 'Flow: Game Addition Sequence'
+        description 'The sequence diagram of docs/user-flows/game-addition.md. A label in square brackets names the branch or loop the step belongs to.'
+
+        Frontend.WebApp -> Backend.ClientAPI 'Type a game title'
+        Backend.ClientAPI -> Backend.GamesAPI 'Search as the query changes'
+        Backend.GamesAPI -> IGDB 'Find matching games'
+        Backend.ClientAPI <- Backend.GamesAPI 'Latest results'
+        Frontend.WebApp -> Backend.ClientAPI 'Open Game Details'
+        Backend.ClientAPI -> Backend.GamesAPI 'Get details, library status and indexed sources'
+        Backend.ClientAPI <- Backend.GamesAPI 'Added and available releases, updates and DLC'
+        Frontend.WebApp -> Backend.ClientAPI 'Select source or upload a ROM and choose storage'
+        Backend.ClientAPI -> Backend.GamesAPI 'Add the selected release'
+        Backend.ClientAPI <- Backend.GamesAPI 'Library entry and current status'
+    }
+
+}

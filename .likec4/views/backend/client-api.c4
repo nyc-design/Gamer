@@ -1,11 +1,82 @@
 views {
 
-    view clientApi of Backend.ClientAPI {
+    view clientAPI of Backend.ClientAPI {
         title 'API: Client API'
-        description 'Backend-for-frontend routes and the frontend pages and internal routes they connect.'
+        description 'The routes of the Client API, who calls them and what they reach.'
 
-        include Backend.ClientAPI, Backend.ClientAPI.*
+        include Backend.ClientAPI.*
         include * -> Backend.ClientAPI.*, Backend.ClientAPI.* -> *
+        include Database.ClientDatabase.*
+    }
+
+    view clientAPILoginPageRoute of Backend.ClientAPI.LoginPageRoute {
+        title 'API: Client API, Login Page Route endpoints'
+        include *
+    }
+
+    view clientAPIGameLibraryPageRoute of Backend.ClientAPI.GameLibraryPageRoute {
+        title 'API: Client API, Game Library Page Route endpoints'
+        include *
+    }
+
+    view clientAPIGameSearchPageRoute of Backend.ClientAPI.GameSearchPageRoute {
+        title 'API: Client API, Game Search Page Route endpoints'
+        include *
+    }
+
+    view clientAPISourcesPageRoute of Backend.ClientAPI.SourcesPageRoute {
+        title 'API: Client API, Sources Page Route endpoints'
+        include *
+    }
+
+    view clientAPISourceEntrySearchModalRoute of Backend.ClientAPI.SourceEntrySearchModalRoute {
+        title 'API: Client API, Source Entry Search Modal Route endpoints'
+        include *
+    }
+
+    view clientAPIGameDetailsPageRoute of Backend.ClientAPI.GameDetailsPageRoute {
+        title 'API: Client API, Game Details Page Route endpoints'
+        include *
+    }
+
+    view clientAPISaveSlotModalRoute of Backend.ClientAPI.SaveSlotModalRoute {
+        title 'API: Client API, Save Slot Modal Route endpoints'
+        include *
+    }
+
+    view clientAPIConfigurationsPageRoute of Backend.ClientAPI.ConfigurationsPageRoute {
+        title 'API: Client API, Configurations Page Route endpoints'
+        include *
+    }
+
+    view clientAPIPlayPageRoute of Backend.ClientAPI.PlayPageRoute {
+        title 'API: Client API, Play Page Route endpoints'
+        include *
+    }
+
+    view clientAPISessionBuilderPageRoute of Backend.ClientAPI.SessionBuilderPageRoute {
+        title 'API: Client API, Session Builder Page Route endpoints'
+        include *
+    }
+
+    view clientAPISessionManagementPageRoute of Backend.ClientAPI.SessionManagementPageRoute {
+        title 'API: Client API, Session Management Page Route endpoints'
+        include *
+    }
+
+    view clientAPIEmulatorPagesRoute of Backend.ClientAPI.EmulatorPagesRoute {
+        title 'API: Client API, Emulator Pages Route endpoints'
+        include *
+    }
+
+    view clientAPIToolsPagesRoute of Backend.ClientAPI.ToolsPagesRoute {
+        title 'API: Client API, Tools Pages Route endpoints'
+        include *
+    }
+
+    view clientAPISettingsPageRoute of Backend.ClientAPI.SettingsPageRoute {
+        title 'API: Client API, Settings Page Route endpoints'
+        include *
     }
 
 }

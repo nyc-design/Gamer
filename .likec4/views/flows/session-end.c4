@@ -1,0 +1,22 @@
+// Follows docs/user-flows/session-end.md, step for step, at API level.
+views {
+
+    dynamic view flowSessionEnd {
+        title 'Flow: Session End Sequence'
+        description 'The sequence diagram of docs/user-flows/session-end.md. A label in square brackets names the branch or loop the step belongs to.'
+
+        Backend.ClientAPI -> Backend.ArcadeAPI 'End session'
+        Host.ArcadeAgent -> Backend.ArcadeAPI 'Claim stop and flush commands'
+        Host.ArcadeAgent -> Backend.ArcadeAPI 'Sync remaining writes through WebDAV'
+        Host.ArcadeAgent -> Backend.ArcadeAPI 'Confirm flush complete'
+        Backend.ArcadeAPI -> Backend.SavesAPI '[Each checked-out slot] Commit working ZIP with lease and base version'
+        Backend.SavesAPI -> Backend.StorageAPI '[Each checked-out slot] Store changed save when needed'
+        Backend.ArcadeAPI <- Backend.SavesAPI '[Each checked-out slot] Confirm version or branch and lease release'
+        Host.ArcadeAgent -> Backend.ArcadeAPI 'Claim unmount and cleanup'
+        Host.ArcadeAgent -> Backend.ArcadeAPI 'Confirm unmount and local cleanup' {
+            notes 'Arcade API, on its own: Remove finalized working files and release Arcade'
+        }
+        Backend.ClientAPI <- Backend.ArcadeAPI 'Session ended'
+    }
+
+}

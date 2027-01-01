@@ -1,0 +1,25 @@
+// Follows docs/user-flows/update-dlc-addition.md, step for step, at API level.
+views {
+
+    dynamic view flowUpdateDlcAddition {
+        title 'Flow: Update and DLC Addition'
+        description 'The sequence diagram of docs/user-flows/update-dlc-addition.md. A label in square brackets names the branch or loop the step belongs to.'
+
+        Frontend.WebApp -> Backend.ClientAPI 'Open Updates and DLC'
+        Backend.ClientAPI -> Backend.GamesAPI 'List additions for game and platform'
+        Backend.ClientAPI <- Backend.GamesAPI 'Added, pending and available items'
+        Frontend.WebApp -> Backend.ClientAPI 'Select files or upload an addition'
+        Backend.ClientAPI -> Backend.GamesAPI 'Submit target release and destination'
+        Backend.GamesAPI -> Backend.StorageAPI 'Acquire selected content'
+        Backend.GamesAPI <- Backend.StorageAPI 'File reference and status' {
+            notes 'Games API, on its own: Inspect readable headers, manifests or transfer hash'
+        }
+        Backend.GamesAPI -> IGDB 'Check parent game, content type and version'
+        Backend.GamesAPI <- IGDB 'Available compatibility evidence' {
+            notes 'Games API, on its own: [Compatible and stored] Create a new release for an update, or attach DLC to the game
+Games API, on its own: [Unknown or incompatible] Keep inactive and record reason'
+        }
+        Backend.ClientAPI <- Backend.GamesAPI 'Updated status'
+    }
+
+}

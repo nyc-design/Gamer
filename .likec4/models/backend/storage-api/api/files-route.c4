@@ -2,9 +2,122 @@ model {
     extend Backend.StorageAPI {
         route FilesRoute {
             title 'Files Route'
-            description 'Registered files across providers. Returns a short-lived presigned URL for a file to the API that owns it (the Games API for games, the Arcade API for emulator packages, tool packages and firmware, the Saves API for saves). The WebDAV Route hands the URL to rclone as a 302 redirect. Gets the provider credentials it signs with from the Credentials API.'
+            description 'Registers, uploads, copies, resolves and deletes a file on a storage provider or a debrid service.'
 
-            -> Backend.CredentialsAPI 'gets provider credentials'
+            endpoint create_file {
+                title 'Storage: POST /files'
+                description 'Saves API: Create the storage record of a save file in a user\'s cloud storage
+Saves API: Create the storage record of a capture file in a user\'s cloud storage
+Games API: Add file(s) from torrent to debrid service
+Games API: Create the storage record of a file in cloud storage, either for content that is uploaded next or as a copy of a file link or of a current storage file
+Games API: Add file(s) to storage records from http links
+Games API: Create the storage record of a game/platform/manufacturer asset
+Arcade API: Create the storage record of a new emulator package, tool package or firmware file in user\'s cloud storage'
+                -> Database.StorageDatabase.StorageFiles 'reads and writes'
+                -> DebridService 'Add a magnet link or torrent to the user\'s account and select the files to fetch'
+                -> ObjectStorage 'Start an upload and get the place the content is sent to'
+                -> HTTPFileHosts 'Check with one request that a link answers, and read the size and file name'
+            }
+
+            endpoint set_file_content {
+                title 'Storage: PUT /files/{file_id}/content'
+                description 'Saves API: Upload the content of a save file to a user\'s cloud storage
+Saves API: Upload the content of a capture file to a user\'s cloud storage
+Games API: Upload the content of a file to cloud storage
+Games API: Upload the content of a game/platform/manufacturer asset
+Arcade API: Upload the content of a new emulator package, tool package or firmware file to user\'s cloud storage'
+                -> Database.StorageDatabase.StorageFiles 'reads and writes'
+                -> ObjectStorage 'Send the content, in parts for a large file'
+                -> Rclone 'Upload content to any supported provider'
+            }
+
+            endpoint get_file {
+                title 'Storage: GET /files/{file_id}'
+                description 'Games API: Get file status / details'
+                -> Database.StorageDatabase.StorageFiles 'reads'
+                -> DebridService 'Read the caching progress of a torrent and whether the selected file can be served'
+                -> ObjectStorage 'Read size and upload progress of a file'
+            }
+
+            endpoint resolve_file {
+                title 'Storage: GET /files/{file_id}/resolve'
+                description 'Saves API: Resolve save file download link from a user\'s cloud storage
+Saves API: Resolve capture file download link from a user\'s cloud storage
+Games API: Resolve file(s) download links from debrid service, http links, or cloud storage
+Games API: Download game/platform/manufacturer assets
+Arcade API: Resolve emulator package, tool package or firmware file download link from user\'s cloud storage'
+                -> Database.StorageDatabase.StorageFiles 'reads'
+                -> DebridService 'Turn a file of a torrent into a temporary direct download link'
+                -> ObjectStorage 'Create a temporary download link, such as a presigned URL'
+                -> HTTPFileHosts 'Follow redirects to the link the arcade can read, and report a link that no longer answers'
+                -> Rclone 'Create a temporary link on providers that support one'
+            }
+
+            endpoint update_file {
+                title 'Storage: PATCH /files/{file_id}'
+                description 'Saves API: Move save file
+Games API: Move file(s) to another storage location'
+                -> Database.StorageDatabase.StorageFiles 'reads and writes'
+                -> DebridService 'Get the download link that a copy to cloud storage reads from'
+                -> ObjectStorage 'Copy a file to this provider from a link or from another provider, and delete the old copy when the new one is complete'
+                -> HTTPFileHosts 'Read the file when it is copied to cloud storage'
+                -> Rclone 'Copy a file from a link or between two providers without passing it through our memory'
+            }
+
+            endpoint delete_file {
+                title 'Storage: DELETE /files/{file_id}'
+                description 'Saves API: Delete save file from user\'s cloud storage
+Saves API: Delete capture file from a user\'s cloud storage
+Games API: Delete files
+Games API: Delete assets
+Arcade API: Delete emulator package, tool package or firmware file from user\'s cloud storage'
+                -> Database.StorageDatabase.StorageFiles 'reads and writes'
+                -> DebridService 'Remove the torrent from the user\'s account'
+                -> ObjectStorage 'Delete a file'
+            }
         }
     }
+
+    // Callers, as the capability note lists them per consumer.
+    Backend.SavesAPI -> Backend.StorageAPI.FilesRoute.create_file 'Create the storage record of a save file in a user\'s cloud storage' {
+        description 'Create the storage record of a save file in a user\'s cloud storage
+Create the storage record of a capture file in a user\'s cloud storage'
+    }
+    Backend.GamesAPI -> Backend.StorageAPI.FilesRoute.create_file 'Add file(s) from torrent to debrid service' {
+        description 'Add file(s) from torrent to debrid service
+Create the storage record of a file in cloud storage, either for content that is uploaded next or as a copy of a file link or of a current storage file
+Add file(s) to storage records from http links
+Create the storage record of a game/platform/manufacturer asset'
+    }
+    Backend.ArcadeAPI -> Backend.StorageAPI.FilesRoute.create_file 'Create the storage record of a new emulator package, tool package or firmware file in user\'s cloud storage'
+    Backend.SavesAPI -> Backend.StorageAPI.FilesRoute.set_file_content 'Upload the content of a save file to a user\'s cloud storage' {
+        description 'Upload the content of a save file to a user\'s cloud storage
+Upload the content of a capture file to a user\'s cloud storage'
+    }
+    Backend.GamesAPI -> Backend.StorageAPI.FilesRoute.set_file_content 'Upload the content of a file to cloud storage' {
+        description 'Upload the content of a file to cloud storage
+Upload the content of a game/platform/manufacturer asset'
+    }
+    Backend.ArcadeAPI -> Backend.StorageAPI.FilesRoute.set_file_content 'Upload the content of a new emulator package, tool package or firmware file to user\'s cloud storage'
+    Backend.GamesAPI -> Backend.StorageAPI.FilesRoute.get_file 'Get file status / details'
+    Backend.SavesAPI -> Backend.StorageAPI.FilesRoute.resolve_file 'Resolve save file download link from a user\'s cloud storage' {
+        description 'Resolve save file download link from a user\'s cloud storage
+Resolve capture file download link from a user\'s cloud storage'
+    }
+    Backend.GamesAPI -> Backend.StorageAPI.FilesRoute.resolve_file 'Resolve file(s) download links from debrid service, http links, or cloud storage' {
+        description 'Resolve file(s) download links from debrid service, http links, or cloud storage
+Download game/platform/manufacturer assets'
+    }
+    Backend.ArcadeAPI -> Backend.StorageAPI.FilesRoute.resolve_file 'Resolve emulator package, tool package or firmware file download link from user\'s cloud storage'
+    Backend.SavesAPI -> Backend.StorageAPI.FilesRoute.update_file 'Move save file'
+    Backend.GamesAPI -> Backend.StorageAPI.FilesRoute.update_file 'Move file(s) to another storage location'
+    Backend.SavesAPI -> Backend.StorageAPI.FilesRoute.delete_file 'Delete save file from user\'s cloud storage' {
+        description 'Delete save file from user\'s cloud storage
+Delete capture file from a user\'s cloud storage'
+    }
+    Backend.GamesAPI -> Backend.StorageAPI.FilesRoute.delete_file 'Delete files' {
+        description 'Delete files
+Delete assets'
+    }
+    Backend.ArcadeAPI -> Backend.StorageAPI.FilesRoute.delete_file 'Delete emulator package, tool package or firmware file from user\'s cloud storage'
 }

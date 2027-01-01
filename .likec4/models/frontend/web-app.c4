@@ -1,90 +1,451 @@
+// One element per page and modal of the Client API capability note, in the order a user meets them.
+// A page or modal calls only Client API endpoints, and each call is one capability line of the note.
 model {
     extend Frontend {
         webapp WebApp {
             title 'Web App'
-            technology 'React'
-            description 'Browser app for browsing the library and building sessions. It talks only to the Client API.'
+            technology 'React, Vite'
+            description 'Browser app with five bottom tabs: Library, Configurations, Play, Workshop and Settings. It talks only to the Client API.'
 
-            page LibraryPage {
-                title 'Library Page'
-                description 'The user\'s game library. Opens a game\'s details or starts a session for one or more games.'
+            page LoginPage {
+                title 'Login Page'
+                description 'The page a signed-out user gets, with no tab bar. Gamer keeps no passwords: ZITADEL, the identity provider, shows the sign-in and the account creation forms on its own pages, and sends the user back to the web app. The first sign-in of an account creates the Gamer user.'
+                -> Backend.ClientAPI.LoginPageRoute.get_auth_session 'Show whether a user is signed in when the web app opens, so a signed-out user gets the Login Page'
+                -> Backend.ClientAPI.LoginPageRoute.start_auth_login 'Start a sign-in at ZITADEL and send the browser to its sign-in page' {
+                    description 'Start a sign-in at ZITADEL and send the browser to its sign-in page
+Start account creation at ZITADEL and send the browser to its registration page'
+                }
+                -> Backend.ClientAPI.LoginPageRoute.complete_auth_login 'Finish the sign-in when ZITADEL sends the user back, and open the Library tab' {
+                    description 'Finish the sign-in when ZITADEL sends the user back, and open the Library tab
+Create the Gamer user with default settings the first time an account signs in
+Show that a sign-in failed or was cancelled, with a way to try again'
+                }
+            }
 
-                -> Backend.ClientAPI.LibraryRoute 'lists library'
-                -> Frontend.WebApp.GameDetailsPage 'opens game'
-                -> Frontend.WebApp.SessionBuilder 'builds session'
+            page GameLibraryPage {
+                title 'Game Library Page'
+                description 'The Library tab. It shows only the games, as shelves of box art: one shelf per platform that scrolls sideways, while the page scrolls down through the shelves. A game stands on its shelf as its box, or as its cartridge or disc when it has no box art. Adding a game and managing sources start from its Add game button.'
+                -> Backend.ClientAPI.GameLibraryPageRoute.get_library 'Games lists + search'
+                -> Backend.ClientAPI.GameLibraryPageRoute.delete_library_game 'Game deletions'
+            }
+
+            page GameSearchPage {
+                title 'Game Search Page'
+                description 'The page opens from the Add game button of the Library tab. Its Sources button opens the Sources Page, where the user adds and changes the places games come from.'
+                -> Backend.ClientAPI.GameSearchPageRoute.search_games 'Game search' {
+                    description 'Game search
+Mark each search result that is already in the library'
+                }
+            }
+
+            page SourcesPage {
+                title 'Sources Page'
+                description 'Opens from the Game Search Page.'
+                -> Backend.ClientAPI.SourcesPageRoute.list_sources 'List game sources with their status'
+                -> Backend.ClientAPI.SourcesPageRoute.delete_source 'Delete a game source or catalog'
+                -> Backend.ClientAPI.SourcesPageRoute.refresh_source 'Refresh a game source'
+                -> Backend.ClientAPI.SourcesPageRoute.set_source_enabled 'Disable / enable a game source'
+            }
+
+            modal SourceAdditionModal {
+                title 'Source Addition Modal'
+                description 'The modal adds a source. The Edit button of a source on the Sources Page opens the same modal with that source\'s values, to change them.'
+                -> Backend.ClientAPI.SourcesPageRoute.create_source 'Add a game source that is a feed in a supported format, by its address' {
+                    description 'Add a game source that is a feed in a supported format, by its address
+Add a game source that is a catalog file in a supported format, by uploading the file
+Show that a feed or uploaded file is in no supported format, with the list of supported formats
+Add a game source that is a single link or a torrent, by its address, magnet link or torrent file
+Show how many entries the new source has, and how many are matched, need review or are unresolved'
+                }
+                -> Backend.ClientAPI.SourcesPageRoute.update_source 'Change the name, address or catalog file of a game source, and show the entry counts again when the address or file changed'
+            }
+
+            modal SourceEntrySearchModal {
+                title 'Source Entry Search Modal'
+                description 'Opens from the Sources Page and the Game Details Page.'
+                -> Backend.ClientAPI.SourceEntrySearchModalRoute.list_source_entries 'Search the entries of all game sources and catalogs' {
+                    description 'Search the entries of all game sources and catalogs
+Search the entries of one game source, when the modal is opened from that source
+Filter entries by match status, such as needs review or unresolved'
+                }
+                -> Backend.ClientAPI.SourceEntrySearchModalRoute.list_source_entry_game_options 'Show live game search results while the user types the game an entry belongs to'
+                -> Backend.ClientAPI.SourceEntrySearchModalRoute.set_source_entry_match 'Correct the game or content type matched to a source entry' {
+                    description 'Correct the game or content type matched to a source entry
+Confirm that a match that needs review is right, without opening the correction sheet
+Match an entry to the game the modal was opened from in one tap'
+                }
             }
 
             page GameDetailsPage {
                 title 'Game Details Page'
-                description 'One game\'s details and metadata, with an entry into the Session Builder.'
-
-                -> Backend.ClientAPI.GamesRoute 'gets game details'
-                -> Frontend.WebApp.SessionBuilder 'builds session'
+                description 'The Game Details Page of the web app.'
+                -> Backend.ClientAPI.GameDetailsPageRoute.get_game 'Game details, releases, DLC, sources, saves, and statuses' {
+                    description 'Game details, releases, DLC, sources, saves, and statuses
+Show game / platform / manufacturer assets
+Show captures for a game / save slot
+List the source entries matched to the game, with their content type'
+                }
+                -> Backend.ClientAPI.GameDetailsPageRoute.create_game_release 'Add a release of a game through ROM upload, torrent magnet, http link or a source entry' {
+                    description 'Add a release of a game through ROM upload, torrent magnet, http link or a source entry
+Add an update to a release, which creates a new release and keeps the old one
+Replace a release of a game'
+                }
+                -> Backend.ClientAPI.GameDetailsPageRoute.get_game_additions 'Release and DLC addition status'
+                -> Backend.ClientAPI.GameDetailsPageRoute.resolve_game_file 'Download a file of a release or a DLC'
+                -> Backend.ClientAPI.GameDetailsPageRoute.set_game_preferred_release 'Choose the release that Play launches, or clear the choice so the most recently added release launches'
+                -> Backend.ClientAPI.GameDetailsPageRoute.set_game_release_identification 'Correct the identification of a release'
+                -> Backend.ClientAPI.GameDetailsPageRoute.move_game_release 'Move storage location of a release'
+                -> Backend.ClientAPI.GameDetailsPageRoute.dismiss_game_release_warnings 'Dismiss identification warnings of a release'
+                -> Backend.ClientAPI.GameDetailsPageRoute.delete_game_release 'Release deletion'
+                -> Backend.ClientAPI.GameDetailsPageRoute.create_game_dlc 'DLC addition through ROM upload, torrent magnet, http link or a source entry'
+                -> Backend.ClientAPI.GameDetailsPageRoute.set_game_dlc_identification 'Correct the identification of a DLC'
+                -> Backend.ClientAPI.GameDetailsPageRoute.move_game_dlc 'Move storage location of a DLC'
+                -> Backend.ClientAPI.GameDetailsPageRoute.dismiss_game_dlc_warnings 'Dismiss identification warnings of a DLC'
+                -> Backend.ClientAPI.GameDetailsPageRoute.delete_game_dlc 'DLC deletion'
+                -> Backend.ClientAPI.GameDetailsPageRoute.create_game_asset 'Upload game / platform / manufacturer assets'
+                -> Backend.ClientAPI.GameDetailsPageRoute.delete_game_asset 'Delete game / platform / manufacturer assets'
+                -> Backend.ClientAPI.GameDetailsPageRoute.resolve_game_capture 'Download / view capture for a game / save slot'
+                -> Backend.ClientAPI.GameDetailsPageRoute.update_game_capture 'Rename a capture or change its caption'
+                -> Backend.ClientAPI.GameDetailsPageRoute.delete_game_capture 'Delete capture for a game / save slot'
             }
 
-            page SessionBuilder {
-                title 'Session Builder'
-                description 'Steps the user through everything a session needs, then launches it. Each step reads its choices from a Client API route.'
-
-                section GameSelection {
-                    title 'Game(s) Selection'
-                    description 'Picks the game, or several games, for the session from the library.'
-
-                    -> Backend.ClientAPI.LibraryRoute 'lists games'
+            modal SaveSlotModal {
+                title 'Save Slot Modal'
+                description 'Opens from the Game Details Page.'
+                -> Backend.ClientAPI.SaveSlotModalRoute.get_save_slot 'Show save slot details, with the branch the slot is pinned to, the latest version of that branch, and whether the slot is checked out, which turns off uploading, pinning, going back, ending a branch and deleting' {
+                    description 'Show save slot details, with the branch the slot is pinned to, the latest version of that branch, and whether the slot is checked out, which turns off uploading, pinning, going back, ending a branch and deleting
+List the other branches of the slot, each with the version it split off after and its latest version
+List the save versions of a branch when the user expands them'
                 }
+                -> Backend.ClientAPI.SaveSlotModalRoute.set_save_slot_name 'Rename a save slot'
+                -> Backend.ClientAPI.SaveSlotModalRoute.delete_save_slot 'Delete a save slot'
+                -> Backend.ClientAPI.SaveSlotModalRoute.set_save_slot_branch 'Pin the slot to another branch'
+                -> Backend.ClientAPI.SaveSlotModalRoute.restore_save_slot_version 'Restore an older version, which makes a copy of it as the first version of a new branch and pins the slot to that branch, so the branch it came from keeps every version'
+                -> Backend.ClientAPI.SaveSlotModalRoute.delete_save_slot_branch 'End a branch, which hides it'
+                -> Backend.ClientAPI.SaveSlotModalRoute.set_save_slot_version_keep 'Keep a save version, so automatic pruning skips it, or stop keeping it'
+                -> Backend.ClientAPI.SaveSlotModalRoute.export_save_slot_version 'Download a save version in a chosen format'
+                -> Backend.ClientAPI.SaveSlotModalRoute.copy_save_slot_branch 'Create a save slot'
+                -> Backend.ClientAPI.SaveSlotModalRoute.create_save_slot_save 'Upload a save to the slot, which becomes the next version of the branch the slot is pinned to'
+            }
 
-                section SaveSelection {
-                    title 'Save Selection'
-                    description 'Picks the save slot to play, or creates a new one.'
-
-                    -> Backend.ClientAPI.SavesRoute 'lists save slots'
+            modal SaveSlotCreationModal {
+                title 'Save Slot Creation Modal'
+                description 'Opens from the Game Details Page.'
+                -> Backend.ClientAPI.GameDetailsPageRoute.create_game_save_slot 'Create an empty save slot' {
+                    description 'Create an empty save slot
+Create a save slot from uploaded save version, which becomes the first version of the branch the slot is pinned to'
                 }
+            }
 
-                section EmulatorSelection {
-                    title 'Emulator Selection'
-                    description 'Picks the emulator and version that runs the selected games.'
-
-                    -> Backend.ClientAPI.ArcadeRoute 'lists emulators'
+            page ConfigurationsPage {
+                title 'Configurations Page'
+                description 'The page holds the configurations the user reuses across sessions, in three tabs: Controller mappings, Hotkeys and Shaders. It is the Configurations tab. Emulator configurations stay on the Emulator Details Page, because their settings belong to one emulator.'
+                -> Backend.ClientAPI.ConfigurationsPageRoute.list_hotkey_profiles 'List hotkey profiles, each with its device, its number of bindings and whether it is the default'
+                -> Backend.ClientAPI.ConfigurationsPageRoute.create_hotkey_profile 'Create a hotkey profile for a controller or a keyboard, which starts with Gamer\'s default bindings'
+                -> Backend.ClientAPI.ConfigurationsPageRoute.set_hotkey_profile_default 'Make a hotkey profile the default for new sessions'
+                -> Backend.ClientAPI.ConfigurationsPageRoute.list_shaders 'List the shaders Gamer ships, each with a short description' {
+                    description 'List the shaders Gamer ships, each with a short description
+List the user\'s shader presets, each with the shader it is based on'
                 }
+                -> Backend.ClientAPI.ConfigurationsPageRoute.delete_shader_preset 'Delete a shader preset'
+                -> Backend.ClientAPI.ConfigurationsPageRoute.list_controller_mappings 'List the controller mappings of every emulator, each with its emulator and platform'
+                -> Backend.ClientAPI.ConfigurationsPageRoute.delete_controller_mapping 'Delete a controller mapping'
+            }
 
-                section ArcadeSelection {
-                    title 'Arcade Selection'
-                    description 'Picks which of the user\'s arcades plays the session.'
+            modal ControllerMappingModal {
+                title 'Controller Mapping Modal'
+                description 'Opens from the Configurations Page.'
+                -> Backend.ClientAPI.ConfigurationsPageRoute.get_controller_mapping 'Show controller mapping details'
+                -> Backend.ClientAPI.ConfigurationsPageRoute.list_controller_mapping_emulators 'List the emulators and their platforms a mapping can be made for'
+                -> Backend.ClientAPI.ConfigurationsPageRoute.list_controller_mapping_emulator_controls 'List the controls of the chosen emulator and platform'
+                -> Backend.ClientAPI.ConfigurationsPageRoute.create_controller_mapping 'Create a controller mapping for one emulator and platform'
+                -> Backend.ClientAPI.ConfigurationsPageRoute.update_controller_mapping 'Modify controller mapping'
+            }
 
-                    -> Backend.ClientAPI.ArcadeRoute 'lists arcades'
+            modal HotkeyProfileModal {
+                title 'Hotkey Profile Modal'
+                description 'A profile binds a combination of controller buttons or keys to an action. Its bindings are in three groups: Gamer\'s own actions, the common emulator actions that are bound by name for every emulator, and the actions of one emulator or one tool. A session uses the bindings whose action its emulator or tools offer, and the rest do nothing in that session.'
+                -> Backend.ClientAPI.ConfigurationsPageRoute.get_hotkey_profile 'Show a hotkey profile with its bindings in three groups: Gamer actions, common emulator actions, and actions of one emulator or tool' {
+                    description 'Show a hotkey profile with its bindings in three groups: Gamer actions, common emulator actions, and actions of one emulator or tool
+Show how many emulators support each bound common action'
                 }
+                -> Backend.ClientAPI.ConfigurationsPageRoute.update_hotkey_profile 'Rename a hotkey profile'
+                -> Backend.ClientAPI.ConfigurationsPageRoute.delete_hotkey_profile 'Delete a hotkey profile'
+                -> Backend.ClientAPI.ConfigurationsPageRoute.delete_hotkey_profile_binding 'Remove a binding'
+            }
 
-                section ToolsSelection {
-                    title 'Tools Selection'
-                    description 'Picks the tools that run alongside the emulator.'
-
-                    -> Backend.ClientAPI.ArcadeRoute 'lists tools'
+            modal HotkeyBindingModal {
+                title 'Hotkey Binding Modal'
+                description 'Opens from the Hotkey Profile Modal.'
+                -> Backend.ClientAPI.ConfigurationsPageRoute.list_hotkey_actions 'List the actions a binding can use: Gamer\'s, the common emulator actions, and the specific actions of each emulator and tool' {
+                    description 'List the actions a binding can use: Gamer\'s, the common emulator actions, and the specific actions of each emulator and tool
+Show which emulators support a common emulator action'
                 }
-
-                section ControllerMapping {
-                    title 'Controller Mapping'
-                    description 'Maps the user\'s controller to the emulator\'s inputs.'
-
-                    -> Backend.ClientAPI.ArcadeRoute 'reads and saves mappings'
+                -> Backend.ClientAPI.ConfigurationsPageRoute.create_hotkey_profile_binding 'Bind a combination of controller buttons, or of a key with modifiers, to an action' {
+                    description 'Bind a combination of controller buttons, or of a key with modifiers, to an action
+Reject a combination that another binding of the profile uses, and name that binding'
                 }
+                -> Backend.ClientAPI.ConfigurationsPageRoute.update_hotkey_profile_binding 'Change the combination or the action of a binding'
+            }
 
-                section SessionConfigurations {
-                    title 'Session Configurations'
-                    description 'Emulator and session settings, such as resolution and per-game config overrides.'
+            modal ShaderPresetModal {
+                title 'Shader Preset Modal'
+                description 'Opens from the Configurations Page.'
+                -> Backend.ClientAPI.ConfigurationsPageRoute.get_shader 'Show the parameters of a shipped shader, each with its range, step and default'
+                -> Backend.ClientAPI.ConfigurationsPageRoute.create_shader_preset 'Create a shader preset from a shipped shader, with a name and the parameter values the user changed'
+                -> Backend.ClientAPI.ConfigurationsPageRoute.get_shader_preset 'Show a shader preset with its parameter values'
+                -> Backend.ClientAPI.ConfigurationsPageRoute.update_shader_preset 'Rename a shader preset or change its parameter values'
+            }
 
-                    -> Backend.ClientAPI.ArcadeRoute 'reads and saves configurations'
+            page PlayPage {
+                title 'Play Page'
+                description 'The Play tab, with a Sessions tab first and an Arcades tab second. Both have a button that opens the Session Builder Page: from the Sessions tab with no arcade chosen, and from an arcade with that arcade chosen.'
+                -> Backend.ClientAPI.PlayPageRoute.list_sessions 'List the active sessions, each with its game, arcade and status' {
+                    description 'List the active sessions, each with its game, arcade and status
+List past sessions when the user expands them'
                 }
-
-                section SessionLaunch {
-                    title 'Session Launch'
-                    description 'Starts the session with the choices above and shows its progress until the stream is ready.'
-
-                    -> Backend.ClientAPI.ArcadeRoute 'starts session, follows progress'
+                -> Backend.ClientAPI.PlayPageRoute.list_arcades 'Show list of arcades with online status' {
+                    description 'Show list of arcades with online status
+Show the active sessions of each arcade when the user expands it'
                 }
+                -> Backend.ClientAPI.PlayPageRoute.create_arcade_enrollment_code 'Request arcade enrollment code'
+                -> Backend.ClientAPI.PlayPageRoute.delete_arcade 'Delete an arcade'
+            }
+
+            page SessionBuilderPage {
+                title 'Session Builder Page'
+                description 'The page opens from the Sessions tab of the Play Page with nothing chosen, from an arcade on the Arcades tab with that arcade chosen, and from the Play button of the Game Details Page with that game chosen.'
+                -> Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder 'Show list of available arcades'
+                -> Backend.ClientAPI.SessionBuilderPageRoute.list_session_builder_games 'Search the library as the user types, to add a game to the session'
+                -> Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder_choices 'List the save slots of each added game, to choose one or none per game' {
+                    description 'List the save slots of each added game, to choose one or none per game
+Emulators, arcades, tools, and configurations
+List the shipped shaders and the user\'s shader presets, to choose one or no shader
+Show missing firmware for the selected emulator
+Show the options of each selected tool, with their defaults
+Show how many bindings of the chosen hotkey profile work with the chosen emulator and tools
+Warn about each setting of the chosen emulator configuration that the chosen emulator release does not have'
+                }
+                -> Backend.ClientAPI.SessionBuilderPageRoute.start_session 'Session start' {
+                    description 'Session start
+Mark one added game as the launch game, which is the game the emulator starts
+Require a save slot, existing or new, for the launch game only'
+                }
+            }
+
+            page SessionManagementPage {
+                title 'Session Management Page'
+                description 'The page of one session, with two tabs. The Overview tab has a status card and four summary boxes: the games, the saves, the emulator and tools, and the configurations. Each box has its own button to add to or change that part of the running session: the three add buttons open the Session Addition Modal, and Change opens the Session Configuration Modal. The emulator or runner of a session cannot be changed, because another emulator is another session. The Actions tab lays the session\'s actions out as tiles, grouped by Gamer, the emulator and each tool.'
+                -> Backend.ClientAPI.SessionManagementPageRoute.get_session 'Show session status' {
+                    description 'Show session status
+Show the games of the session, with the launch game marked
+Show the save slot of each game in the session and its latest version
+Show the emulator, its release and the tools of the session, with the option values of each tool
+Show the emulator configuration, controller mapping, hotkey profile and shader of the session
+Show status of configuration change
+Show status of additions to session
+List the actions the session\'s emulator and tools offer, with the parameters of each
+Show status of actions
+List the bindings of the session\'s hotkey profile that work in this session
+Show the error and the end of the log when a command such as launch fails
+Show Punktfunk connection details
+Show save slot result, which is the new version and its branch'
+                }
+                -> Backend.ClientAPI.SessionManagementPageRoute.create_session_action 'Initiate action'
+                -> Backend.ClientAPI.SessionManagementPageRoute.end_session 'End session'
+            }
+
+            modal SessionAdditionModal {
+                title 'Session Addition Modal'
+                description 'One sheet with three forms, opened by + Add game, + Add save or + Add tool of a running session. A game added during a session is never the launch game: its files are placed for the emulator that is already running.'
+                -> Backend.ClientAPI.SessionManagementPageRoute.list_session_games 'Search the library as the user types, for a game to add to the running session'
+                -> Backend.ClientAPI.SessionManagementPageRoute.get_session_choices 'List the save slots of a game of the session, to choose one, a new one or none' {
+                    description 'List the save slots of a game of the session, to choose one, a new one or none
+List the tools that work with the session\'s emulator, with the options of each'
+                }
+                -> Backend.ClientAPI.SessionManagementPageRoute.update_session 'Add a game to the running session, with a save slot or none' {
+                    description 'Add a game to the running session, with a save slot or none
+Give a save slot to a game of the session that has none
+Add a tool to the running session, with its option values'
+                }
+            }
+
+            modal SessionConfigurationModal {
+                title 'Session Configuration Modal'
+                description 'The sheet behind the Change button of a running session.'
+                -> Backend.ClientAPI.SessionManagementPageRoute.get_session_choices 'List the controller mappings, hotkey profiles and shaders the session can switch to' {
+                    description 'List the controller mappings, hotkey profiles and shaders the session can switch to
+Show how many bindings of each hotkey profile work in this session'
+                }
+                -> Backend.ClientAPI.SessionManagementPageRoute.update_session 'Change controls, hotkeys, or shaders during session'
+            }
+
+            page WorkshopPage {
+                title 'Workshop Page'
+                description 'The Workshop tab, with an Emulators tab and a Tools tab.'
+                -> Backend.ClientAPI.EmulatorPagesRoute.list_emulators 'List the emulators Gamer ships a definition for, with whether each has a release' {
+                    description 'List the emulators Gamer ships a definition for, with whether each has a release
+List the runners that start PC games, such as Proton and Steam, which are emulators of the kind runner'
+                }
+                -> Backend.ClientAPI.ToolsPagesRoute.list_tools 'List available tools' {
+                    description 'List available tools
+Mark which tools Gamer ships and which the user created'
+                }
+                -> Backend.ClientAPI.ToolsPagesRoute.create_tool 'Create new tool'
+            }
+
+            page EmulatorDetailsPage {
+                title 'Emulator Details Page'
+                description 'Opens from the Workshop Page.'
+                -> Backend.ClientAPI.EmulatorPagesRoute.get_emulator 'Show emulator details and releases' {
+                    description 'Show emulator details and releases
+Show the platforms the emulator runs, with the core and whether the emulator is the default for each
+List the actions the emulator offers during play, such as save state, with the platforms each is limited to
+Mark which actions Gamer ships and which the user added
+Mark which shipped actions are common actions, which a hotkey profile binds once for every emulator
+List required and added firmware files
+List emulator configurations'
+                }
+                -> Backend.ClientAPI.EmulatorPagesRoute.delete_emulator_action 'Delete an action the user added to an emulator'
+                -> Backend.ClientAPI.EmulatorPagesRoute.update_emulator 'Set the default release of the emulator'
+                -> Backend.ClientAPI.EmulatorPagesRoute.set_emulator_platform_default 'Make the emulator the default for a platform'
+                -> Backend.ClientAPI.EmulatorPagesRoute.delete_emulator_release 'Delete emulator release'
+                -> Backend.ClientAPI.EmulatorPagesRoute.create_emulator_firmware 'Add firmware file'
+                -> Backend.ClientAPI.EmulatorPagesRoute.delete_emulator_firmware 'Delete firmware file'
+                -> Backend.ClientAPI.EmulatorPagesRoute.delete_emulator_configuration 'Delete emulator configuration'
+            }
+
+            modal EmulatorReleaseModal {
+                title 'Emulator Release Modal'
+                description 'Opens from the Emulator Details Page.'
+                -> Backend.ClientAPI.EmulatorPagesRoute.get_emulator_release 'Show a release with its packages for each operating system and CPU' {
+                    description 'Show a release with its packages for each operating system and CPU
+Show the launch command Gamer runs for a release, read-only'
+                }
+                -> Backend.ClientAPI.EmulatorPagesRoute.create_emulator_release 'Add a release, which takes its launch command and action triggers from Gamer\'s definition'
+                -> Backend.ClientAPI.EmulatorPagesRoute.create_emulator_package 'Add a package for one operating system and CPU, with its executable path and whether it is unpacked'
+                -> Backend.ClientAPI.EmulatorPagesRoute.delete_emulator_package 'Remove a package'
+            }
+
+            modal EmulatorConfigurationModal {
+                title 'Emulator Configuration Modal'
+                description 'Opens from the Emulator Details Page.'
+                -> Backend.ClientAPI.EmulatorPagesRoute.get_emulator_configuration 'Show emulator configuration details'
+                -> Backend.ClientAPI.EmulatorPagesRoute.list_emulator_configuration_settings 'List the fixed set of settings the emulator\'s definition offers, with the allowed values and default of each'
+                -> Backend.ClientAPI.EmulatorPagesRoute.create_emulator_configuration 'Create emulator configuration'
+                -> Backend.ClientAPI.EmulatorPagesRoute.update_emulator_configuration 'Modify emulator configuration'
+            }
+
+            page ToolDetailsPage {
+                title 'Tool Details Page'
+                description 'Opens from the Workshop Page.'
+                -> Backend.ClientAPI.ToolsPagesRoute.get_tool 'Show tool details and releases' {
+                    description 'Show tool details and releases
+Show a tool Gamer ships as read-only, because only a tool the user created can be changed
+List the options of the tool, which are the values the user chooses for the tool in the Session Builder
+Warn about an option that no release\'s launch command uses
+List the actions of the tool, each as a key press or a command'
+                }
+                -> Backend.ClientAPI.ToolsPagesRoute.delete_tool_release 'Delete tool release'
+                -> Backend.ClientAPI.ToolsPagesRoute.update_tool 'Modify tool settings' {
+                    description 'Modify tool settings
+Set when the tool runs: before launch, around the emulator, alongside it, or loaded by the emulator
+Set the operating systems, platforms, emulators and runners the tool works with
+Set the default release of the tool'
+                }
+                -> Backend.ClientAPI.ToolsPagesRoute.delete_tool_option 'Delete an option of a tool the user created'
+                -> Backend.ClientAPI.ToolsPagesRoute.delete_tool_action 'Delete an action of a tool the user created'
+                -> Backend.ClientAPI.ToolsPagesRoute.delete_tool 'Delete tool'
+            }
+
+            modal ToolReleaseModal {
+                title 'Tool Release Modal'
+                description 'Opens from the Tool Details Page.'
+                -> Backend.ClientAPI.ToolsPagesRoute.get_tool_release 'Show a release with its packages for each operating system and CPU' {
+                    description 'Show a release with its packages for each operating system and CPU
+Show the launch command of a release and the placeholders it can use
+List the tool\'s options as placeholders for the launch command'
+                }
+                -> Backend.ClientAPI.ToolsPagesRoute.create_tool_release 'Add a release, which for a shipped tool takes its launch command and file placements from Gamer\'s definition'
+                -> Backend.ClientAPI.ToolsPagesRoute.create_tool_package 'Add a package for one operating system and CPU, with its executable path and whether it is unpacked'
+                -> Backend.ClientAPI.ToolsPagesRoute.delete_tool_package 'Remove a package'
+                -> Backend.ClientAPI.ToolsPagesRoute.update_tool_release 'Set the launch arguments and environment variables of a release of a tool the user created, for every package or for one' {
+                    description 'Set the launch arguments and environment variables of a release of a tool the user created, for every package or for one
+Set the files a release of a tool the user created places inside the emulator\'s folders, for a tool the emulator loads'
+                }
+            }
+
+            modal OptionModal {
+                title 'Option Modal'
+                description 'Opens from the Tool Details Page.'
+                -> Backend.ClientAPI.ToolsPagesRoute.create_tool_option 'Add an option to a tool the user created: a name, a type of on/off, number, text or choice, the choices and a default'
+                -> Backend.ClientAPI.ToolsPagesRoute.update_tool_option 'Modify an option of a tool the user created'
+            }
+
+            modal ActionModal {
+                title 'Action Modal'
+                description 'Opens from the Emulator Details Page and the Tool Details Page.'
+                -> Backend.ClientAPI.EmulatorPagesRoute.create_emulator_action 'Add an action to an emulator, next to the actions Gamer ships, as a key press with modifiers or a command' {
+                    description 'Add an action to an emulator, next to the actions Gamer ships, as a key press with modifiers or a command
+Reject an action whose name one of Gamer\'s actions uses, or whose key one of Gamer\'s action triggers uses'
+                }
+                -> Backend.ClientAPI.EmulatorPagesRoute.update_emulator_action 'Modify an action the user added to an emulator'
+                -> Backend.ClientAPI.ToolsPagesRoute.create_tool_action 'Add an action to a tool the user created, as a key press with modifiers or a command with parameters' {
+                    description 'Add an action to a tool the user created, as a key press with modifiers or a command with parameters
+Choose the window a tool\'s key press goes to, the emulator\'s or the tool\'s own
+Reject an action whose name the tool already uses'
+                }
+                -> Backend.ClientAPI.ToolsPagesRoute.update_tool_action 'Modify an action of a tool the user created'
+            }
+
+            page SettingsPage {
+                title 'Settings Page'
+                description 'The Settings tab.'
+                -> Backend.ClientAPI.SettingsPageRoute.get_settings 'List settings for user' {
+                    description 'List settings for user
+Show list of connected / not connected providers'
+                }
+                -> Backend.ClientAPI.SettingsPageRoute.update_settings 'Set settings (including defaults for providers)'
+                -> Backend.ClientAPI.SettingsPageRoute.start_settings_provider_login 'Login to providers'
+                -> Backend.ClientAPI.SettingsPageRoute.get_settings_provider_login 'Show login status while a provider waits for approval'
+                -> Backend.ClientAPI.SettingsPageRoute.complete_settings_provider_login 'Finish a login after the provider sends the user back to the web app'
+                -> Backend.ClientAPI.SettingsPageRoute.logout_settings_provider 'Logout'
+                -> Backend.ClientAPI.LoginPageRoute.get_auth_session 'Show the email of the signed-in account'
+                -> Backend.ClientAPI.LoginPageRoute.logout 'Sign out of Gamer in this browser, and show the Login Page'
             }
         }
     }
 
-    user -> Frontend.WebApp.LibraryPage 'browses library'
-    user -> Frontend.WebApp.SessionBuilder 'builds and launches a session'
+    // How the user gets from one page or modal to the next.
+    user -> Frontend.WebApp.LoginPage 'signs in'
+    user -> Frontend.WebApp.GameLibraryPage 'opens the tab'
+    Frontend.WebApp.GameLibraryPage -> Frontend.WebApp.GameSearchPage 'opens'
+    Frontend.WebApp.GameSearchPage -> Frontend.WebApp.SourcesPage 'opens'
+    Frontend.WebApp.SourcesPage -> Frontend.WebApp.SourceAdditionModal 'opens'
+    Frontend.WebApp.SourcesPage -> Frontend.WebApp.SourceEntrySearchModal 'opens'
+    Frontend.WebApp.GameDetailsPage -> Frontend.WebApp.SourceEntrySearchModal 'opens'
+    Frontend.WebApp.GameDetailsPage -> Frontend.WebApp.SaveSlotModal 'opens'
+    Frontend.WebApp.GameDetailsPage -> Frontend.WebApp.SaveSlotCreationModal 'opens'
+    user -> Frontend.WebApp.ConfigurationsPage 'opens the tab'
+    Frontend.WebApp.ConfigurationsPage -> Frontend.WebApp.ControllerMappingModal 'opens'
+    Frontend.WebApp.ConfigurationsPage -> Frontend.WebApp.HotkeyProfileModal 'opens'
+    Frontend.WebApp.HotkeyProfileModal -> Frontend.WebApp.HotkeyBindingModal 'opens'
+    Frontend.WebApp.ConfigurationsPage -> Frontend.WebApp.ShaderPresetModal 'opens'
+    user -> Frontend.WebApp.PlayPage 'opens the tab'
+    Frontend.WebApp.PlayPage -> Frontend.WebApp.SessionBuilderPage 'opens'
+    Frontend.WebApp.GameDetailsPage -> Frontend.WebApp.SessionBuilderPage 'opens'
+    Frontend.WebApp.PlayPage -> Frontend.WebApp.SessionManagementPage 'opens'
+    Frontend.WebApp.SessionManagementPage -> Frontend.WebApp.SessionAdditionModal 'opens'
+    Frontend.WebApp.SessionManagementPage -> Frontend.WebApp.SessionConfigurationModal 'opens'
+    user -> Frontend.WebApp.WorkshopPage 'opens the tab'
+    Frontend.WebApp.WorkshopPage -> Frontend.WebApp.EmulatorDetailsPage 'opens'
+    Frontend.WebApp.EmulatorDetailsPage -> Frontend.WebApp.EmulatorReleaseModal 'opens'
+    Frontend.WebApp.EmulatorDetailsPage -> Frontend.WebApp.EmulatorConfigurationModal 'opens'
+    Frontend.WebApp.WorkshopPage -> Frontend.WebApp.ToolDetailsPage 'opens'
+    Frontend.WebApp.ToolDetailsPage -> Frontend.WebApp.ToolReleaseModal 'opens'
+    Frontend.WebApp.ToolDetailsPage -> Frontend.WebApp.OptionModal 'opens'
+    Frontend.WebApp.EmulatorDetailsPage -> Frontend.WebApp.ActionModal 'opens'
+    Frontend.WebApp.ToolDetailsPage -> Frontend.WebApp.ActionModal 'opens'
+    user -> Frontend.WebApp.SettingsPage 'opens the tab'
+    Frontend.WebApp.GameLibraryPage -> Frontend.WebApp.GameDetailsPage 'opens'
 }

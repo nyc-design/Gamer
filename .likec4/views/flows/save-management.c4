@@ -1,0 +1,23 @@
+// Follows docs/user-flows/save-management.md, step for step, at API level.
+views {
+
+    dynamic view flowSaveManagement {
+        title 'Flow: Save Management'
+        description 'The sequence diagram of docs/user-flows/save-management.md. A label in square brackets names the branch or loop the step belongs to.'
+
+        Frontend.WebApp -> Backend.ClientAPI 'Open saves for a game'
+        Backend.ClientAPI -> Backend.SavesAPI 'List slots, current versions and checkout state'
+        Frontend.WebApp -> Backend.ClientAPI 'Create a slot or select an existing one'
+        Backend.ClientAPI -> Backend.SavesAPI '[New slot] Create empty slot or import save files'
+        Backend.SavesAPI -> Backend.StorageAPI '[Imported save] Store normalized save'
+        Backend.ClientAPI -> Backend.SavesAPI '[Restore progress] Request version history and branches'
+        Backend.ClientAPI <- Backend.SavesAPI '[Restore progress] Versions, parents and pins'
+        Frontend.WebApp -> Backend.ClientAPI '[Restore progress] Choose a version'
+        Backend.ClientAPI -> Backend.SavesAPI '[Restore progress] Set current version for future checkouts'
+        Backend.ClientAPI -> Backend.SavesAPI '[Export] Request version and format'
+        Backend.SavesAPI -> Backend.StorageAPI '[Export] Resolve stored save'
+        Backend.ClientAPI <- Backend.SavesAPI '[Export] Converted download'
+        Frontend.WebApp <- Backend.ClientAPI 'Show result'
+    }
+
+}

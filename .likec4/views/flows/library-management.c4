@@ -1,0 +1,23 @@
+// Follows docs/user-flows/library-management.md, step for step, at API level.
+views {
+
+    dynamic view flowLibraryManagement {
+        title 'Flow: Library Management'
+        description 'The sequence diagram of docs/user-flows/library-management.md. A label in square brackets names the branch or loop the step belongs to.'
+
+        Backend.ClientAPI -> Backend.GamesAPI 'Add or replace a release'
+        Backend.GamesAPI -> Backend.StorageAPI 'Register HTTP or torrent source, or upload ROM'
+        Backend.GamesAPI <- Backend.StorageAPI 'File ID and status'
+        Backend.ClientAPI <- Backend.GamesAPI 'Library entry and readiness'
+        Backend.GamesAPI -> Backend.StorageAPI '[Cloud copy from a remote source] Once readable, copy selected file to cloud'
+        Backend.GamesAPI <- Backend.StorageAPI '[Cloud copy from a remote source] Destination file ID'
+        Backend.GamesAPI -> Backend.StorageAPI '[While caching or uploading] Check pending file status'
+        Backend.GamesAPI <- Backend.StorageAPI '[While caching or uploading] Progress, availability or failure'
+        Backend.ClientAPI -> Backend.GamesAPI 'Refresh library'
+        Backend.ClientAPI <- Backend.GamesAPI 'Playable when all required files are ready'
+        Backend.ArcadeAPI -> Backend.GamesAPI 'Request game file on cache miss'
+        Backend.GamesAPI -> Backend.StorageAPI 'Resolve current file link'
+        Backend.ArcadeAPI <- Backend.GamesAPI 'Temporary file location'
+    }
+
+}

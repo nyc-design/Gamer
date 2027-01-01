@@ -1,0 +1,148 @@
+model {
+    extend Backend.ClientAPI {
+        route EmulatorPagesRoute {
+            title 'Emulator Pages Route'
+            description 'Serves the Workshop Page, the Emulator Details Page, the Emulator Release Modal, the Emulator Configuration Modal and the Action Modal. Each page or modal has one endpoint that loads what it shows, and the others are its actions.'
+
+            endpoint list_emulators {
+                title 'Client: GET /emulators'
+                description 'Workshop Page: List the emulators Gamer ships a definition for, with whether each has a release
+Workshop Page: List the runners that start PC games, such as Proton and Steam, which are emulators of the kind runner'
+                -> Backend.ArcadeAPI 'List the emulators Gamer ships a definition for, with whether each has a release' {
+                    description 'List the emulators Gamer ships a definition for, with whether each has a release
+List the runners that start PC games, such as Proton and Steam, which are emulators of the kind runner'
+                }
+            }
+
+            endpoint get_emulator {
+                title 'Client: GET /emulators/{emulator_id}'
+                description 'Emulator Details Page: Show emulator details and releases
+Emulator Details Page: Show the platforms the emulator runs, with the core and whether the emulator is the default for each
+Emulator Details Page: List the actions the emulator offers during play, such as save state, with the platforms each is limited to
+Emulator Details Page: Mark which actions Gamer ships and which the user added
+Emulator Details Page: Mark which shipped actions are common actions, which a hotkey profile binds once for every emulator
+Emulator Details Page: List required and added firmware files
+Emulator Details Page: List emulator configurations'
+                -> Backend.ArcadeAPI 'Show emulator details and releases' {
+                    description 'Show emulator details and releases
+Show the platforms the emulator runs, with the core and whether the emulator is the default for each
+List the actions the emulator offers during play, such as save state, with the platforms each is limited to
+Mark which actions Gamer ships and which the user added
+Mark which shipped actions are common actions, which a hotkey profile binds once for every emulator
+List required and added firmware files
+List emulator configurations'
+                }
+            }
+
+            endpoint update_emulator {
+                title 'Client: PATCH /emulators/{emulator_id}'
+                description 'Emulator Details Page: Set the default release of the emulator'
+                -> Backend.ArcadeAPI 'Set the default release of the emulator'
+            }
+
+            endpoint set_emulator_platform_default {
+                title 'Client: PUT /emulators/platforms/{platform}/default'
+                description 'Emulator Details Page: Make the emulator the default for a platform'
+                -> Backend.ArcadeAPI 'Make the emulator the default for a platform'
+            }
+
+            endpoint create_emulator_release {
+                title 'Client: POST /emulators/releases'
+                description 'Emulator Release Modal: Add a release, which takes its launch command and action triggers from Gamer\'s definition'
+                -> Backend.ArcadeAPI 'Add a release, which takes its launch command and action triggers from Gamer\'s definition'
+            }
+
+            endpoint get_emulator_release {
+                title 'Client: GET /emulators/releases/{release_id}'
+                description 'Emulator Release Modal: Show a release with its packages for each operating system and CPU
+Emulator Release Modal: Show the launch command Gamer runs for a release, read-only'
+                -> Backend.ArcadeAPI 'Show a release with its packages for each operating system and CPU' {
+                    description 'Show a release with its packages for each operating system and CPU
+Show the launch command Gamer runs for a release, read-only'
+                }
+            }
+
+            endpoint delete_emulator_release {
+                title 'Client: DELETE /emulators/releases/{release_id}'
+                description 'Emulator Details Page: Delete emulator release'
+                -> Backend.ArcadeAPI 'Delete emulator release'
+            }
+
+            endpoint create_emulator_package {
+                title 'Client: POST /emulators/packages'
+                description 'Emulator Release Modal: Add a package for one operating system and CPU, with its executable path and whether it is unpacked'
+                -> Backend.ArcadeAPI 'Add a package for one operating system and CPU, with its executable path and whether it is unpacked'
+            }
+
+            endpoint delete_emulator_package {
+                title 'Client: DELETE /emulators/packages/{package_id}'
+                description 'Emulator Release Modal: Remove a package'
+                -> Backend.ArcadeAPI 'Remove a package'
+            }
+
+            endpoint create_emulator_action {
+                title 'Client: POST /emulators/actions'
+                description 'Action Modal: Add an action to an emulator, next to the actions Gamer ships, as a key press with modifiers or a command
+Action Modal: Reject an action whose name one of Gamer\'s actions uses, or whose key one of Gamer\'s action triggers uses'
+                -> Backend.ArcadeAPI 'Add an action to an emulator, next to the actions Gamer ships, as a key press with modifiers or a command' {
+                    description 'Add an action to an emulator, next to the actions Gamer ships, as a key press with modifiers or a command
+Reject an action whose name one of Gamer\'s actions uses, or whose key one of Gamer\'s action triggers uses'
+                }
+            }
+
+            endpoint update_emulator_action {
+                title 'Client: PATCH /emulators/actions/{action_id}'
+                description 'Action Modal: Modify an action the user added to an emulator'
+                -> Backend.ArcadeAPI 'Modify an action the user added to an emulator'
+            }
+
+            endpoint delete_emulator_action {
+                title 'Client: DELETE /emulators/actions/{action_id}'
+                description 'Emulator Details Page: Delete an action the user added to an emulator'
+                -> Backend.ArcadeAPI 'Delete an action the user added to an emulator'
+            }
+
+            endpoint create_emulator_firmware {
+                title 'Client: POST /emulators/firmware'
+                description 'Emulator Details Page: Add firmware file'
+                -> Backend.ArcadeAPI 'Add firmware file'
+            }
+
+            endpoint delete_emulator_firmware {
+                title 'Client: DELETE /emulators/firmware/{firmware_id}'
+                description 'Emulator Details Page: Delete firmware file'
+                -> Backend.ArcadeAPI 'Delete firmware file'
+            }
+
+            endpoint list_emulator_configuration_settings {
+                title 'Client: GET /emulators/{emulator_id}/configuration-settings'
+                description 'Emulator Configuration Modal: List the fixed set of settings the emulator\'s definition offers, with the allowed values and default of each'
+                -> Backend.ArcadeAPI 'List the fixed set of settings the emulator\'s definition offers, with the allowed values and default of each'
+            }
+
+            endpoint create_emulator_configuration {
+                title 'Client: POST /emulators/configurations'
+                description 'Emulator Configuration Modal: Create emulator configuration'
+                -> Backend.ArcadeAPI 'Create emulator configuration'
+            }
+
+            endpoint get_emulator_configuration {
+                title 'Client: GET /emulators/configurations/{configuration_id}'
+                description 'Emulator Configuration Modal: Show emulator configuration details'
+                -> Backend.ArcadeAPI 'Show emulator configuration details'
+            }
+
+            endpoint update_emulator_configuration {
+                title 'Client: PATCH /emulators/configurations/{configuration_id}'
+                description 'Emulator Configuration Modal: Modify emulator configuration'
+                -> Backend.ArcadeAPI 'Modify emulator configuration'
+            }
+
+            endpoint delete_emulator_configuration {
+                title 'Client: DELETE /emulators/configurations/{configuration_id}'
+                description 'Emulator Details Page: Delete emulator configuration'
+                -> Backend.ArcadeAPI 'Delete emulator configuration'
+            }
+        }
+    }
+}

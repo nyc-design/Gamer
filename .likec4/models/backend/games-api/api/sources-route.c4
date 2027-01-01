@@ -1,0 +1,103 @@
+model {
+    extend Backend.GamesAPI {
+        route SourcesRoute {
+            title 'Sources Route'
+            description 'The places games come from. A source is a feed, a catalog file, a link or a torrent, and its entries are the things it offers, each matched to a game.'
+
+            endpoint create_source {
+                title 'Games: POST /sources'
+                description 'Client API: Add game source from a feed or an uploaded catalog file in a supported format, a link or a torrent
+Client API: Recognise the format of a feed or uploaded file from its content, and reject one in no supported format with the list of supported formats
+Client API: Report how many entries a new source has, and how many are matched, need review or are unresolved'
+                -> Database.GamesDatabase.Sources 'reads and writes'
+                -> Database.GamesDatabase.SourceEntries 'reads and writes'
+                -> InternetArchive 'List the files of an item, with sizes and hashes, when the user adds the item\'s address as a source'
+            }
+
+            endpoint list_sources {
+                title 'Games: GET /sources'
+                description 'Client API: List game sources with their status'
+                -> Database.GamesDatabase.Sources 'reads'
+            }
+
+            endpoint list_source_entries {
+                title 'Games: GET /sources/entries'
+                description 'Client API: Search the entries of all game sources
+Client API: Search the entries of one game source
+Client API: Filter source entries by match status
+Client API: List available sources for a game
+Client API: List available sources for an update or a DLC of a game'
+                -> Database.GamesDatabase.SourceEntries 'reads'
+            }
+
+            endpoint update_source_entry {
+                title 'Games: PATCH /sources/entries/{entry_id}'
+                description 'Client API: Correct the game or content type matched to a source entry
+Client API: Confirm that a match that needs review is right, so a refresh does not change it'
+                -> Database.GamesDatabase.SourceEntries 'reads and writes'
+                -> IGDB 'Search the game the user picks when correcting a match'
+            }
+
+            endpoint update_source {
+                title 'Games: PATCH /sources/{source_id}'
+                description 'Client API: Disable / enable a game source
+Client API: Change the name, address or catalog file of a game source, and read its entries again when the address or file changed'
+                -> Database.GamesDatabase.Sources 'reads and writes'
+                -> Database.GamesDatabase.SourceEntries 'reads and writes'
+            }
+
+            endpoint refresh_source {
+                title 'Games: POST /sources/{source_id}/refresh'
+                description 'Client API: Refresh a game source
+Client API: Mark an entry as needing review when its game came from a weak title comparison or its content type was guessed from its name
+Client API: Index an entry that the format gives no file list for as an unlisted pack, with its links and without files'
+                -> Database.GamesDatabase.Sources 'reads and writes'
+                -> Database.GamesDatabase.SourceEntries 'reads and writes'
+                -> IGDB 'Match each entry to a game by searching titles and alternative titles on the entry\'s platform, after tags such as USA or Rev 1 are stripped from the name'
+                -> Playmatch 'Look up an entry\'s file name and size to get an IGDB ID, before or instead of the title search'
+                -> LaunchBoxGamesDatabase 'Match an entry\'s file name through Files.xml and its alternate names when the IGDB title search finds nothing' {
+                    description 'Match an entry\'s file name through Files.xml and its alternate names when the IGDB title search finds nothing
+Turn a MAME set name such as sf2 into the full title through Mame.xml before the title search'
+                }
+                -> SwitchTitleDatabase 'Match an entry whose name carries a title ID in brackets, and set its content type to game, update or DLC from the ID'
+                -> SonySerialIndexes 'Match an entry that is named by its serial to a title before the title search'
+                -> InternetArchive 'Read the file list of the item again'
+            }
+
+            endpoint delete_source {
+                title 'Games: DELETE /sources/{source_id}'
+                description 'Client API: Delete game source catalogs'
+                -> Database.GamesDatabase.Sources 'reads and writes'
+            }
+        }
+    }
+
+    // Callers, as the capability note lists them per consumer.
+    Backend.ClientAPI -> Backend.GamesAPI.SourcesRoute.create_source 'Add game source from a feed or an uploaded catalog file in a supported format, a link or a torrent' {
+        description 'Add game source from a feed or an uploaded catalog file in a supported format, a link or a torrent
+Recognise the format of a feed or uploaded file from its content, and reject one in no supported format with the list of supported formats
+Report how many entries a new source has, and how many are matched, need review or are unresolved'
+    }
+    Backend.ClientAPI -> Backend.GamesAPI.SourcesRoute.list_sources 'List game sources with their status'
+    Backend.ClientAPI -> Backend.GamesAPI.SourcesRoute.list_source_entries 'Search the entries of all game sources' {
+        description 'Search the entries of all game sources
+Search the entries of one game source
+Filter source entries by match status
+List available sources for a game
+List available sources for an update or a DLC of a game'
+    }
+    Backend.ClientAPI -> Backend.GamesAPI.SourcesRoute.update_source_entry 'Correct the game or content type matched to a source entry' {
+        description 'Correct the game or content type matched to a source entry
+Confirm that a match that needs review is right, so a refresh does not change it'
+    }
+    Backend.ClientAPI -> Backend.GamesAPI.SourcesRoute.update_source 'Disable / enable a game source' {
+        description 'Disable / enable a game source
+Change the name, address or catalog file of a game source, and read its entries again when the address or file changed'
+    }
+    Backend.ClientAPI -> Backend.GamesAPI.SourcesRoute.refresh_source 'Refresh a game source' {
+        description 'Refresh a game source
+Mark an entry as needing review when its game came from a weak title comparison or its content type was guessed from its name
+Index an entry that the format gives no file list for as an unlisted pack, with its links and without files'
+    }
+    Backend.ClientAPI -> Backend.GamesAPI.SourcesRoute.delete_source 'Delete game source catalogs'
+}

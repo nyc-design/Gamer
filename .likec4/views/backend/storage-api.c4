@@ -1,11 +1,22 @@
 views {
 
-    view storageApi of Backend.StorageAPI {
+    view storageAPI of Backend.StorageAPI {
         title 'API: Storage API'
-        description 'Files across providers and presigned URLs.'
+        description 'The routes of the Storage API, who calls them and what they reach.'
 
-        include Backend.StorageAPI, Backend.StorageAPI.*
+        include Backend.StorageAPI.*
         include * -> Backend.StorageAPI.*, Backend.StorageAPI.* -> *
+        include Database.StorageDatabase.*
+    }
+
+    view storageAPIFilesRoute of Backend.StorageAPI.FilesRoute {
+        title 'API: Storage API, Files Route endpoints'
+        include *
+    }
+
+    view storageAPITorrentsRoute of Backend.StorageAPI.TorrentsRoute {
+        title 'API: Storage API, Torrents Route endpoints'
+        include *
     }
 
 }

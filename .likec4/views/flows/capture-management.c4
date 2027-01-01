@@ -1,0 +1,22 @@
+// Follows docs/user-flows/capture-management.md, step for step, at API level.
+views {
+
+    dynamic view flowCaptureManagement {
+        title 'Flow: Capture Management'
+        description 'The sequence diagram of docs/user-flows/capture-management.md. A label in square brackets names the branch or loop the step belongs to.'
+
+        Backend.ClientAPI -> Backend.ArcadeAPI '[Web app] Request screenshot or replay'
+        Host.ArcadeAgent -> Backend.ArcadeAPI '[Web app] Claim signed capture action' {
+            notes 'Arcade Agent, on its own: [Hotkey] Capture locally'
+        }
+        Host.ArcadeAgent -> Backend.ArcadeAPI 'Sync completed file through session WebDAV'
+        Backend.ArcadeAPI -> Backend.SavesAPI 'Save capture for the session\'s slot'
+        Backend.SavesAPI -> Backend.StorageAPI 'Store screenshot or clip'
+        Backend.SavesAPI <- Backend.StorageAPI 'File reference'
+        Backend.ClientAPI -> Backend.SavesAPI 'List captures for the slot'
+        Backend.ClientAPI <- Backend.SavesAPI 'Gallery entries'
+        Backend.ClientAPI -> Backend.SavesAPI 'View, download, edit or delete a capture'
+        Backend.SavesAPI -> Backend.StorageAPI 'Resolve or remove the file when needed'
+    }
+
+}

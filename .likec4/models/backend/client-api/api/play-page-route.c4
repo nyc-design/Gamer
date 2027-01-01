@@ -1,0 +1,40 @@
+model {
+    extend Backend.ClientAPI {
+        route PlayPageRoute {
+            title 'Play Page Route'
+            description 'Serves the Play Page: the first endpoint loads what it shows, and the others are its actions.'
+
+            endpoint list_sessions {
+                title 'Client: GET /sessions'
+                description 'Play Page: List the active sessions, each with its game, arcade and status
+Play Page: List past sessions when the user expands them'
+                -> Backend.ArcadeAPI 'List the active sessions, each with its game, arcade and status' {
+                    description 'List the active sessions, each with its game, arcade and status
+List past sessions when the user expands them'
+                }
+            }
+
+            endpoint list_arcades {
+                title 'Client: GET /arcades'
+                description 'Play Page: Show list of arcades with online status
+Play Page: Show the active sessions of each arcade when the user expands it'
+                -> Backend.ArcadeAPI 'Show list of arcades with online status' {
+                    description 'Show list of arcades with online status
+Show the active sessions of each arcade when the user expands it'
+                }
+            }
+
+            endpoint create_arcade_enrollment_code {
+                title 'Client: POST /arcades/enrollment-codes'
+                description 'Play Page: Request arcade enrollment code'
+                -> Backend.ArcadeAPI 'Request arcade enrollment code'
+            }
+
+            endpoint delete_arcade {
+                title 'Client: DELETE /arcades/{arcade_id}'
+                description 'Play Page: Delete an arcade'
+                -> Backend.ArcadeAPI 'Delete an arcade'
+            }
+        }
+    }
+}

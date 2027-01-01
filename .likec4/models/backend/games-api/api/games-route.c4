@@ -1,0 +1,30 @@
+model {
+    extend Backend.GamesAPI {
+        route GamesRoute {
+            title 'Games Route'
+            description 'The game catalog: search by title and the details of one game, both filled from the metadata providers.'
+
+            endpoint list_games {
+                title 'Games: GET /games'
+                description 'Client API: Game search
+Client API: Game search as the user types, for picking the game a source entry belongs to'
+                -> Database.GamesDatabase.Games 'reads'
+                -> IGDB 'Search games by title and cache each result as a Game document'
+            }
+
+            endpoint get_game {
+                title 'Games: GET /games/{game_id}'
+                description 'Client API: Game metadata'
+                -> Database.GamesDatabase.Games 'reads'
+                -> IGDB 'Get title, year, developer, publisher, summary and platform of a game'
+            }
+        }
+    }
+
+    // Callers, as the capability note lists them per consumer.
+    Backend.ClientAPI -> Backend.GamesAPI.GamesRoute.list_games 'Game search' {
+        description 'Game search
+Game search as the user types, for picking the game a source entry belongs to'
+    }
+    Backend.ClientAPI -> Backend.GamesAPI.GamesRoute.get_game 'Game metadata'
+}

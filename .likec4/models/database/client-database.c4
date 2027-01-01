@@ -1,0 +1,18 @@
+model {
+    extend Database {
+        database ClientDatabase {
+            title 'Client Database'
+            description 'Owned by the Client API. One collection per database model that its capability note names.'
+
+            collection Users {
+                title 'users'
+                description 'A Gamer user, created at the first sign-in of a ZITADEL account.'
+            }
+
+            collection UserSettings {
+                title 'user_settings'
+                description 'The settings of one user, such as the default hotkey profile for new sessions.'
+            }
+        }
+    }
+}

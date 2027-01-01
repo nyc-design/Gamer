@@ -1,0 +1,162 @@
+model {
+    extend Backend.ClientAPI {
+        route ConfigurationsPageRoute {
+            title 'Configurations Page Route'
+            description 'Serves the Configurations Page, the Controller Mapping Modal, the Hotkey Profile Modal, the Hotkey Binding Modal and the Shader Preset Modal. Each page or modal has one endpoint that loads what it shows, and the others are its actions.'
+
+            endpoint list_hotkey_profiles {
+                title 'Client: GET /hotkey-profiles'
+                description 'Configurations Page: List hotkey profiles, each with its device, its number of bindings and whether it is the default'
+                -> Backend.ArcadeAPI 'List hotkey profiles, each with its device, its number of bindings and whether it is the default'
+            }
+
+            endpoint list_hotkey_actions {
+                title 'Client: GET /hotkey-actions'
+                description 'Hotkey Binding Modal: List the actions a binding can use: Gamer\'s, the common emulator actions, and the specific actions of each emulator and tool
+Hotkey Binding Modal: Show which emulators support a common emulator action'
+                -> Backend.ArcadeAPI 'List the actions a binding can use: Gamer\'s, the common emulator actions, and the specific actions of each emulator and tool' {
+                    description 'List the actions a binding can use: Gamer\'s, the common emulator actions, and the specific actions of each emulator and tool
+Show which emulators support a common emulator action'
+                }
+            }
+
+            endpoint create_hotkey_profile {
+                title 'Client: POST /hotkey-profiles'
+                description 'Configurations Page: Create a hotkey profile for a controller or a keyboard, which starts with Gamer\'s default bindings'
+                -> Backend.ArcadeAPI 'Create a hotkey profile for a controller or a keyboard, which starts with Gamer\'s default bindings'
+            }
+
+            endpoint get_hotkey_profile {
+                title 'Client: GET /hotkey-profiles/{profile_id}'
+                description 'Hotkey Profile Modal: Show a hotkey profile with its bindings in three groups: Gamer actions, common emulator actions, and actions of one emulator or tool
+Hotkey Profile Modal: Show how many emulators support each bound common action'
+                -> Backend.ArcadeAPI 'Show a hotkey profile with its bindings in three groups: Gamer actions, common emulator actions, and actions of one emulator or tool' {
+                    description 'Show a hotkey profile with its bindings in three groups: Gamer actions, common emulator actions, and actions of one emulator or tool
+Show how many emulators support each bound common action'
+                }
+            }
+
+            endpoint update_hotkey_profile {
+                title 'Client: PATCH /hotkey-profiles/{profile_id}'
+                description 'Hotkey Profile Modal: Rename a hotkey profile'
+                -> Backend.ArcadeAPI 'Rename a hotkey profile'
+            }
+
+            endpoint delete_hotkey_profile {
+                title 'Client: DELETE /hotkey-profiles/{profile_id}'
+                description 'Hotkey Profile Modal: Delete a hotkey profile'
+                -> Backend.ArcadeAPI 'Delete a hotkey profile'
+            }
+
+            endpoint create_hotkey_profile_binding {
+                title 'Client: POST /hotkey-profiles/bindings'
+                description 'Hotkey Binding Modal: Bind a combination of controller buttons, or of a key with modifiers, to an action
+Hotkey Binding Modal: Reject a combination that another binding of the profile uses, and name that binding'
+                -> Backend.ArcadeAPI 'Bind a combination of controller buttons, or of a key with modifiers, to an action' {
+                    description 'Bind a combination of controller buttons, or of a key with modifiers, to an action
+Reject a combination that another binding of the profile uses, and name that binding'
+                }
+            }
+
+            endpoint update_hotkey_profile_binding {
+                title 'Client: PATCH /hotkey-profiles/bindings/{binding_id}'
+                description 'Hotkey Binding Modal: Change the combination or the action of a binding'
+                -> Backend.ArcadeAPI 'Change the combination or the action of a binding'
+            }
+
+            endpoint delete_hotkey_profile_binding {
+                title 'Client: DELETE /hotkey-profiles/bindings/{binding_id}'
+                description 'Hotkey Profile Modal: Remove a binding'
+                -> Backend.ArcadeAPI 'Remove a binding'
+            }
+
+            endpoint set_hotkey_profile_default {
+                title 'Client: PUT /hotkey-profiles/{profile_id}/default'
+                description 'Configurations Page: Make a hotkey profile the default for new sessions'
+                -> Database.ClientDatabase.UserSettings 'reads and writes'
+            }
+
+            endpoint list_shaders {
+                title 'Client: GET /shaders'
+                description 'Configurations Page: List the shaders Gamer ships, each with a short description
+Configurations Page: List the user\'s shader presets, each with the shader it is based on'
+                -> Backend.ArcadeAPI 'List the shaders Gamer ships, each with a short description' {
+                    description 'List the shaders Gamer ships, each with a short description
+List the user\'s shader presets, each with the shader it is based on'
+                }
+            }
+
+            endpoint create_shader_preset {
+                title 'Client: POST /shaders/presets'
+                description 'Shader Preset Modal: Create a shader preset from a shipped shader, with a name and the parameter values the user changed'
+                -> Backend.ArcadeAPI 'Create a shader preset from a shipped shader, with a name and the parameter values the user changed'
+            }
+
+            endpoint get_shader_preset {
+                title 'Client: GET /shaders/presets/{preset_id}'
+                description 'Shader Preset Modal: Show a shader preset with its parameter values'
+                -> Backend.ArcadeAPI 'Show a shader preset with its parameter values'
+            }
+
+            endpoint update_shader_preset {
+                title 'Client: PATCH /shaders/presets/{preset_id}'
+                description 'Shader Preset Modal: Rename a shader preset or change its parameter values'
+                -> Backend.ArcadeAPI 'Rename a shader preset or change its parameter values'
+            }
+
+            endpoint delete_shader_preset {
+                title 'Client: DELETE /shaders/presets/{preset_id}'
+                description 'Configurations Page: Delete a shader preset'
+                -> Backend.ArcadeAPI 'Delete a shader preset'
+            }
+
+            endpoint get_shader {
+                title 'Client: GET /shaders/{shader_id}'
+                description 'Shader Preset Modal: Show the parameters of a shipped shader, each with its range, step and default'
+                -> Backend.ArcadeAPI 'Show the parameters of a shipped shader, each with its range, step and default'
+            }
+
+            endpoint list_controller_mappings {
+                title 'Client: GET /controller-mappings'
+                description 'Configurations Page: List the controller mappings of every emulator, each with its emulator and platform'
+                -> Backend.ArcadeAPI 'List the controller mappings of every emulator, each with its emulator and platform'
+            }
+
+            endpoint create_controller_mapping {
+                title 'Client: POST /controller-mappings'
+                description 'Controller Mapping Modal: Create a controller mapping for one emulator and platform'
+                -> Backend.ArcadeAPI 'Create a controller mapping for one emulator and platform'
+            }
+
+            endpoint list_controller_mapping_emulators {
+                title 'Client: GET /controller-mappings/emulators'
+                description 'Controller Mapping Modal: List the emulators and their platforms a mapping can be made for'
+                -> Backend.ArcadeAPI 'List the emulators and their platforms a mapping can be made for'
+            }
+
+            endpoint list_controller_mapping_emulator_controls {
+                title 'Client: GET /controller-mappings/emulators/{emulator_id}/controls'
+                description 'Controller Mapping Modal: List the controls of the chosen emulator and platform'
+                -> Backend.ArcadeAPI 'List the controls of the chosen emulator and platform'
+            }
+
+            endpoint get_controller_mapping {
+                title 'Client: GET /controller-mappings/{mapping_id}'
+                description 'Controller Mapping Modal: Show controller mapping details'
+                -> Backend.ArcadeAPI 'Show controller mapping details'
+            }
+
+            endpoint update_controller_mapping {
+                title 'Client: PATCH /controller-mappings/{mapping_id}'
+                description 'Controller Mapping Modal: Modify controller mapping'
+                -> Backend.ArcadeAPI 'Modify controller mapping'
+            }
+
+            endpoint delete_controller_mapping {
+                title 'Client: DELETE /controller-mappings/{mapping_id}'
+                description 'Configurations Page: Delete a controller mapping'
+                -> Backend.ArcadeAPI 'Delete a controller mapping'
+            }
+        }
+    }
+}

@@ -1,0 +1,21 @@
+// Follows docs/user-flows/arcade-registration.md, step for step, at API level.
+views {
+
+    dynamic view flowArcadeRegistration {
+        title 'Flow: Arcade Registration'
+        description 'The sequence diagram of docs/user-flows/arcade-registration.md. A label in square brackets names the branch or loop the step belongs to.'
+
+        Frontend.WebApp -> Backend.ClientAPI 'Add an Arcade'
+        Backend.ClientAPI -> Backend.ArcadeAPI 'Request a single-use enrollment code'
+        Backend.ClientAPI <- Backend.ArcadeAPI 'Code for the player'
+        user -> Host.ArcadeAgent 'Enter code on the host'
+        Host.ArcadeAgent -> Backend.ArcadeAPI 'Enroll with code and machine details'
+        Host.ArcadeAgent <- Backend.ArcadeAPI 'Arcade ID and credential'
+        Host.ArcadeAgent -> RedisPubSub 'Subscribe to command notifications'
+        Backend.ClientAPI -> Backend.ArcadeAPI 'List my Arcades'
+        Backend.ArcadeAPI -> RedisPubSub 'Check active subscribers'
+        Backend.ClientAPI <- Backend.ArcadeAPI 'Online status and session availability'
+        Backend.ClientAPI -> Backend.ArcadeAPI '[Remove Arcade] Revoke the Arcade credential'
+    }
+
+}

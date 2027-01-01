@@ -1,0 +1,23 @@
+// Follows docs/user-flows/pc-game-installation.md, step for step, at API level.
+views {
+
+    dynamic view flowPcGameInstallation {
+        title 'Flow: PC Game Installation'
+        description 'The sequence diagram of docs/user-flows/pc-game-installation.md. A label in square brackets names the branch or loop the step belongs to.'
+
+        Backend.ClientAPI -> Backend.ArcadeAPI 'Launch PC game on selected Arcade'
+        Backend.ArcadeAPI -> Backend.GamesAPI 'Get release type and available store IDs'
+        Backend.ArcadeAPI <- Backend.GamesAPI 'Release and launch metadata, with the executable path' {
+            notes 'Arcade API, on its own: Check runner and host compatibility'
+        }
+        Host.ArcadeAgent -> Backend.ArcadeAPI 'Claim preparation command' {
+            notes 'Arcade Agent, on its own: [Portable release] Reuse or extract game files
+Arcade Agent, on its own: [Installer] Run installer in guest
+Arcade Agent, on its own: [Steam] Install or update by App ID'
+        }
+        Host.ArcadeAgent -> Backend.ArcadeAPI 'Report result'
+        Host.ArcadeAgent -> Backend.ArcadeAPI 'Claim launch command with save bindings'
+        Host.ArcadeAgent -> Backend.ArcadeAPI 'Report game process started'
+    }
+
+}

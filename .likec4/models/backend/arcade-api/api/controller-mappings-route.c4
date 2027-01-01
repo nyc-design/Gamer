@@ -1,0 +1,52 @@
+model {
+    extend Backend.ArcadeAPI {
+        route ControllerMappingsRoute {
+            title 'Controller Mappings Route'
+            description 'Controller mappings, each for one emulator and platform, and the controls a mapping can bind.'
+
+            endpoint list_controller_mappings {
+                title 'Arcade: GET /controller-mappings'
+                description 'Client API: List controller mappings'
+                -> Database.ArcadeDatabase.ControllerMappings 'reads'
+            }
+
+            endpoint create_controller_mapping {
+                title 'Arcade: POST /controller-mappings'
+                description 'Client API: Create new controller mapping'
+                -> Database.ArcadeDatabase.ControllerMappings 'reads and writes'
+            }
+
+            endpoint list_controller_mapping_controls {
+                title 'Arcade: GET /controller-mappings/controls'
+                description 'Client API: List available controls for controller mappings, for the emulator and platform given in the query'
+                -> Database.ArcadeDatabase.ControllerMappings 'reads'
+            }
+
+            endpoint get_controller_mapping {
+                title 'Arcade: GET /controller-mappings/{mapping_id}'
+                description 'Client API: Show controller mapping details'
+                -> Database.ArcadeDatabase.ControllerMappings 'reads'
+            }
+
+            endpoint update_controller_mapping {
+                title 'Arcade: PATCH /controller-mappings/{mapping_id}'
+                description 'Client API: Modify controller mapping'
+                -> Database.ArcadeDatabase.ControllerMappings 'reads and writes'
+            }
+
+            endpoint delete_controller_mapping {
+                title 'Arcade: DELETE /controller-mappings/{mapping_id}'
+                description 'Client API: Delete controller mapping'
+                -> Database.ArcadeDatabase.ControllerMappings 'reads and writes'
+            }
+        }
+    }
+
+    // Callers, as the capability note lists them per consumer.
+    Backend.ClientAPI -> Backend.ArcadeAPI.ControllerMappingsRoute.list_controller_mappings 'List controller mappings'
+    Backend.ClientAPI -> Backend.ArcadeAPI.ControllerMappingsRoute.create_controller_mapping 'Create new controller mapping'
+    Backend.ClientAPI -> Backend.ArcadeAPI.ControllerMappingsRoute.list_controller_mapping_controls 'List available controls for controller mappings, for the emulator and platform given in the query'
+    Backend.ClientAPI -> Backend.ArcadeAPI.ControllerMappingsRoute.get_controller_mapping 'Show controller mapping details'
+    Backend.ClientAPI -> Backend.ArcadeAPI.ControllerMappingsRoute.update_controller_mapping 'Modify controller mapping'
+    Backend.ClientAPI -> Backend.ArcadeAPI.ControllerMappingsRoute.delete_controller_mapping 'Delete controller mapping'
+}

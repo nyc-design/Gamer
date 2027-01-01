@@ -1,0 +1,128 @@
+model {
+    extend Backend.ArcadeAPI {
+        route SessionsRoute {
+            title 'Sessions Route'
+            description 'Starts, lists, changes and stops sessions, and runs the actions of a session\'s emulator and tools. Each of them queues commands for the arcade.'
+
+            endpoint create_session {
+                title 'Arcade: POST /sessions'
+                description 'Client API: Start session
+Client API: Start a session with one launch game and any number of other games, each with the save slot chosen for it or none
+Client API: Pick the runner of a PC launch game from the game sources each runner handles, without a choice by the user
+Client API: Refuse to start a session when the user does not have one of its games or the games are not all on one platform, by getting each game
+Client API: Give the arcade only the bindings of the hotkey profile whose action the session\'s emulator or tools offer, each with the trigger of that action
+Client API: Take the option values of each selected tool when a session starts
+Client API: Launch a PC game with the executable path stored on its release, and fail the launch with an error when the release has none or the file is not there after installation'
+                -> Database.ArcadeDatabase.Sessions 'reads and writes'
+                -> Database.ArcadeDatabase.Commands 'reads and writes'
+                -> Database.ArcadeDatabase.Emulators 'reads and writes'
+                -> Database.ArcadeDatabase.HotkeyProfiles 'reads and writes'
+                -> Database.ArcadeDatabase.Tools 'reads and writes'
+                -[nudge]-> RedisPubSub 'Publish a nudge to the arcade when the session\'s first commands are released'
+                -> RetroBIOS 'Name the firmware files the session\'s emulator needs, so they are put in the session WebDAV or the start is refused'
+                -> Jsonschema 'Check the options chosen for each tool of the session against the tool\'s schema'
+            }
+
+            endpoint list_sessions {
+                title 'Arcade: GET /sessions'
+                description 'Client API: List the user\'s sessions
+Client API: Filter the user\'s sessions by active or past, and by arcade'
+                -> Database.ArcadeDatabase.Sessions 'reads'
+            }
+
+            endpoint get_session {
+                title 'Arcade: GET /sessions/{session_id}'
+                description 'Client API: Check session status, including recovering or removing a stale or failed session
+Client API: Show save version result upon session end
+Client API: Show Punktfunk connection details
+Client API: Show what the session runs: its games with the launch game marked, their save slots, the emulator and its release, the tools with their option values, and the configurations
+Client API: Show status of configuration change during session
+Client API: Show status of additions to session
+Client API: List the actions the session\'s emulator and tools offer, with the parameters of each
+Client API: List the bindings of the session\'s hotkey profile that work in the session, which are those whose action the session\'s emulator or tools offer
+Client API: Show the error and the end of the log when a command such as launch fails'
+                -> Database.ArcadeDatabase.Sessions 'reads'
+                -> Database.ArcadeDatabase.Emulators 'reads'
+                -> Database.ArcadeDatabase.Tools 'reads'
+                -> Database.ArcadeDatabase.EmulatorConfigurations 'reads'
+                -> Database.ArcadeDatabase.ControllerMappings 'reads'
+                -> Database.ArcadeDatabase.HotkeyProfiles 'reads'
+                -> Database.ArcadeDatabase.ShaderPresets 'reads'
+                -> Database.ArcadeDatabase.Commands 'reads'
+            }
+
+            endpoint stop_session {
+                title 'Arcade: POST /sessions/{session_id}/stop'
+                description 'Client API: End session'
+                -> Database.ArcadeDatabase.Sessions 'reads and writes'
+                -> Database.ArcadeDatabase.Commands 'reads and writes'
+                -[nudge]-> RedisPubSub 'Publish a nudge when the end commands are released'
+            }
+
+            endpoint update_session {
+                title 'Arcade: PATCH /sessions/{session_id}'
+                description 'Client API: Switch the controller mapping, hotkey profile or shader of a running session, through optional fields of the same request that adds games, save slots and tools
+Client API: Add a game, a save slot for a game that has none, or a tool to a running session, through add-only fields, so nothing is removed from a session
+Client API: Return the commands a change queued, so that the status of each can be shown'
+                -> Database.ArcadeDatabase.Sessions 'reads and writes'
+                -> Database.ArcadeDatabase.ControllerMappings 'reads and writes'
+                -> Database.ArcadeDatabase.HotkeyProfiles 'reads and writes'
+                -> Database.ArcadeDatabase.ShaderPresets 'reads and writes'
+                -> Database.ArcadeDatabase.Commands 'reads and writes'
+                -[nudge]-> RedisPubSub 'Publish a nudge for the command that applies a changed configuration' {
+                    description 'Publish a nudge for the command that applies a changed configuration
+Publish a nudge for the commands that add a game, save slot or tool'
+                }
+            }
+
+            endpoint create_session_action {
+                title 'Arcade: POST /sessions/{session_id}/actions'
+                description 'Client API: Initiate action'
+                -> Database.ArcadeDatabase.Sessions 'reads and writes'
+                -> Database.ArcadeDatabase.Commands 'reads and writes'
+                -[nudge]-> RedisPubSub 'Publish a nudge for an action command'
+            }
+
+            endpoint list_session_actions {
+                title 'Arcade: GET /sessions/{session_id}/actions'
+                description 'Client API: Show status of actions'
+                -> Database.ArcadeDatabase.Sessions 'reads'
+                -> Database.ArcadeDatabase.Commands 'reads'
+            }
+        }
+    }
+
+    // Callers, as the capability note lists them per consumer.
+    Backend.ClientAPI -> Backend.ArcadeAPI.SessionsRoute.create_session 'Start session' {
+        description 'Start session
+Start a session with one launch game and any number of other games, each with the save slot chosen for it or none
+Pick the runner of a PC launch game from the game sources each runner handles, without a choice by the user
+Refuse to start a session when the user does not have one of its games or the games are not all on one platform, by getting each game from the Games API and comparing the platforms in the Arcade API
+Give the arcade only the bindings of the hotkey profile whose action the session\'s emulator or tools offer, each with the trigger of that action
+Take the option values of each selected tool when a session starts
+Launch a PC game with the executable path stored on its release, and fail the launch with an error when the release has none or the file is not there after installation'
+    }
+    Backend.ClientAPI -> Backend.ArcadeAPI.SessionsRoute.list_sessions 'List the user\'s sessions' {
+        description 'List the user\'s sessions
+Filter the user\'s sessions by active or past, and by arcade'
+    }
+    Backend.ClientAPI -> Backend.ArcadeAPI.SessionsRoute.get_session 'Check session status, including recovering or removing a stale or failed session' {
+        description 'Check session status, including recovering or removing a stale or failed session
+Show save version result upon session end
+Show Punktfunk connection details
+Show what the session runs: its games with the launch game marked, their save slots, the emulator and its release, the tools with their option values, and the configurations
+Show status of configuration change during session
+Show status of additions to session
+List the actions the session\'s emulator and tools offer, with the parameters of each
+List the bindings of the session\'s hotkey profile that work in the session, which are those whose action the session\'s emulator or tools offer
+Show the error and the end of the log when a command such as launch fails'
+    }
+    Backend.ClientAPI -> Backend.ArcadeAPI.SessionsRoute.stop_session 'End session'
+    Backend.ClientAPI -> Backend.ArcadeAPI.SessionsRoute.update_session 'Switch the controller mapping, hotkey profile or shader of a running session, through optional fields of the same request that adds games, save slots and tools' {
+        description 'Switch the controller mapping, hotkey profile or shader of a running session, through optional fields of the same request that adds games, save slots and tools
+Add a game, a save slot for a game that has none, or a tool to a running session, through add-only fields, so nothing is removed from a session
+Return the commands a change queued, so that the status of each can be shown'
+    }
+    Backend.ClientAPI -> Backend.ArcadeAPI.SessionsRoute.create_session_action 'Initiate action'
+    Backend.ClientAPI -> Backend.ArcadeAPI.SessionsRoute.list_session_actions 'Show status of actions'
+}

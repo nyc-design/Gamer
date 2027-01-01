@@ -3,7 +3,7 @@ model {
         api SavesAPI {
             title 'Saves API'
             technology 'Python, FastAPI'
-            description 'The Saves Route manages the save slots of a game, the lease a client holds on a slot, and save versions. The Captures Route manages screenshots and clips, whether or not the session added a save version. A save travels as a Sigil binary, so arcades never process saves themselves.'
+            description 'Owns save slots, their versions and branches, the lease a session holds on a checked-out slot, and the captures made during play. A save travels as a Sigil binary, so an arcade never processes saves itself. It resolves the download link of its own files through the Storage API.'
         }
     }
 }

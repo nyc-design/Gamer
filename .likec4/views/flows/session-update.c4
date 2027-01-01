@@ -1,0 +1,23 @@
+// Follows docs/user-flows/session-update.md, step for step, at API level.
+views {
+
+    dynamic view flowSessionUpdate {
+        title 'Flow: Session Update'
+        description 'The sequence diagram of docs/user-flows/session-update.md. A label in square brackets names the branch or loop the step belongs to.'
+
+        Backend.ClientAPI -> Backend.ArcadeAPI 'Request a live change' {
+            notes 'Arcade API, on its own: Check ownership, compatibility and live support'
+        }
+        Backend.ArcadeAPI -> Backend.GamesAPI '[Add game] Check release availability'
+        Backend.ArcadeAPI -> Backend.SavesAPI '[Add game] Check out optional save slot if selected'
+        Host.ArcadeAgent -> Backend.ArcadeAPI 'Claim signed settings, game or tool command'
+        Host.ArcadeAgent -> Backend.ArcadeAPI 'Request changed files over WebDAV'
+        Host.ArcadeAgent -> Backend.ArcadeAPI 'Report result' {
+            notes 'Arcade API, on its own: [Applied] Activate changes
+Arcade API, on its own: [Failed] Roll back pending additions and release unused leases'
+        }
+        Backend.ClientAPI -> Backend.ArcadeAPI 'Refresh session'
+        Backend.ClientAPI <- Backend.ArcadeAPI 'Current settings, additions and status'
+    }
+
+}

@@ -1,0 +1,20 @@
+model {
+    extend Backend.ClientAPI {
+        route GameLibraryPageRoute {
+            title 'Game Library Page Route'
+            description 'Serves the Game Library Page: the first endpoint loads what it shows, and the others are its actions.'
+
+            endpoint get_library {
+                title 'Client: GET /library'
+                description 'Game Library Page: Games lists + search'
+                -> Backend.GamesAPI 'Games lists + search'
+            }
+
+            endpoint delete_library_game {
+                title 'Client: DELETE /library/{game_id}'
+                description 'Game Library Page: Game deletions'
+                -> Backend.GamesAPI 'Game deletions'
+            }
+        }
+    }
+}

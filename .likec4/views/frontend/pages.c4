@@ -1,0 +1,200 @@
+// One view per page and modal: the Client API endpoints it calls and the pages it opens.
+views {
+
+    view loginPage {
+        title 'Client: Login Page'
+        include Frontend.WebApp.LoginPage
+        include Frontend.WebApp.LoginPage -> Backend.ClientAPI.**
+        include Frontend.WebApp.LoginPage -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.LoginPage
+    }
+
+    view gameLibraryPage {
+        title 'Client: Game Library Page'
+        include Frontend.WebApp.GameLibraryPage
+        include Frontend.WebApp.GameLibraryPage -> Backend.ClientAPI.**
+        include Frontend.WebApp.GameLibraryPage -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.GameLibraryPage
+    }
+
+    view gameSearchPage {
+        title 'Client: Game Search Page'
+        include Frontend.WebApp.GameSearchPage
+        include Frontend.WebApp.GameSearchPage -> Backend.ClientAPI.**
+        include Frontend.WebApp.GameSearchPage -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.GameSearchPage
+    }
+
+    view sourcesPage {
+        title 'Client: Sources Page'
+        include Frontend.WebApp.SourcesPage
+        include Frontend.WebApp.SourcesPage -> Backend.ClientAPI.**
+        include Frontend.WebApp.SourcesPage -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.SourcesPage
+    }
+
+    view sourceAdditionModal {
+        title 'Client: Source Addition Modal'
+        include Frontend.WebApp.SourceAdditionModal
+        include Frontend.WebApp.SourceAdditionModal -> Backend.ClientAPI.**
+        include Frontend.WebApp.SourceAdditionModal -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.SourceAdditionModal
+    }
+
+    view sourceEntrySearchModal {
+        title 'Client: Source Entry Search Modal'
+        include Frontend.WebApp.SourceEntrySearchModal
+        include Frontend.WebApp.SourceEntrySearchModal -> Backend.ClientAPI.**
+        include Frontend.WebApp.SourceEntrySearchModal -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.SourceEntrySearchModal
+    }
+
+    view gameDetailsPage {
+        title 'Client: Game Details Page'
+        include Frontend.WebApp.GameDetailsPage
+        include Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.**
+        include Frontend.WebApp.GameDetailsPage -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.GameDetailsPage
+    }
+
+    view saveSlotModal {
+        title 'Client: Save Slot Modal'
+        include Frontend.WebApp.SaveSlotModal
+        include Frontend.WebApp.SaveSlotModal -> Backend.ClientAPI.**
+        include Frontend.WebApp.SaveSlotModal -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.SaveSlotModal
+    }
+
+    view saveSlotCreationModal {
+        title 'Client: Save Slot Creation Modal'
+        include Frontend.WebApp.SaveSlotCreationModal
+        include Frontend.WebApp.SaveSlotCreationModal -> Backend.ClientAPI.**
+        include Frontend.WebApp.SaveSlotCreationModal -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.SaveSlotCreationModal
+    }
+
+    view configurationsPage {
+        title 'Client: Configurations Page'
+        include Frontend.WebApp.ConfigurationsPage
+        include Frontend.WebApp.ConfigurationsPage -> Backend.ClientAPI.**
+        include Frontend.WebApp.ConfigurationsPage -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.ConfigurationsPage
+    }
+
+    view controllerMappingModal {
+        title 'Client: Controller Mapping Modal'
+        include Frontend.WebApp.ControllerMappingModal
+        include Frontend.WebApp.ControllerMappingModal -> Backend.ClientAPI.**
+        include Frontend.WebApp.ControllerMappingModal -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.ControllerMappingModal
+    }
+
+    view hotkeyProfileModal {
+        title 'Client: Hotkey Profile Modal'
+        include Frontend.WebApp.HotkeyProfileModal
+        include Frontend.WebApp.HotkeyProfileModal -> Backend.ClientAPI.**
+        include Frontend.WebApp.HotkeyProfileModal -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.HotkeyProfileModal
+    }
+
+    view hotkeyBindingModal {
+        title 'Client: Hotkey Binding Modal'
+        include Frontend.WebApp.HotkeyBindingModal
+        include Frontend.WebApp.HotkeyBindingModal -> Backend.ClientAPI.**
+        include Frontend.WebApp.HotkeyBindingModal -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.HotkeyBindingModal
+    }
+
+    view shaderPresetModal {
+        title 'Client: Shader Preset Modal'
+        include Frontend.WebApp.ShaderPresetModal
+        include Frontend.WebApp.ShaderPresetModal -> Backend.ClientAPI.**
+        include Frontend.WebApp.ShaderPresetModal -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.ShaderPresetModal
+    }
+
+    view playPage {
+        title 'Client: Play Page'
+        include Frontend.WebApp.PlayPage
+        include Frontend.WebApp.PlayPage -> Backend.ClientAPI.**
+        include Frontend.WebApp.PlayPage -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.PlayPage
+    }
+
+    view sessionBuilderPage {
+        title 'Client: Session Builder Page'
+        include Frontend.WebApp.SessionBuilderPage
+        include Frontend.WebApp.SessionBuilderPage -> Backend.ClientAPI.**
+        include Frontend.WebApp.SessionBuilderPage -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.SessionBuilderPage
+    }
+
+    view sessionManagementPage {
+        title 'Client: Session Management Page'
+        include Frontend.WebApp.SessionManagementPage
+        include Frontend.WebApp.SessionManagementPage -> Backend.ClientAPI.**
+        include Frontend.WebApp.SessionManagementPage -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.SessionManagementPage
+    }
+
+    view sessionAdditionModal {
+        title 'Client: Session Addition Modal'
+        include Frontend.WebApp.SessionAdditionModal
+        include Frontend.WebApp.SessionAdditionModal -> Backend.ClientAPI.**
+        include Frontend.WebApp.SessionAdditionModal -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.SessionAdditionModal
+    }
+
+    view sessionConfigurationModal {
+        title 'Client: Session Configuration Modal'
+        include Frontend.WebApp.SessionConfigurationModal
+        include Frontend.WebApp.SessionConfigurationModal -> Backend.ClientAPI.**
+        include Frontend.WebApp.SessionConfigurationModal -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.SessionConfigurationModal
+    }
+
+    view workshopPage {
+        title 'Client: Workshop Page'
+        include Frontend.WebApp.WorkshopPage
+        include Frontend.WebApp.WorkshopPage -> Backend.ClientAPI.**
+        include Frontend.WebApp.WorkshopPage -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.WorkshopPage
+    }
+
+    view emulatorDetailsPage {
+        title 'Client: Emulator Details Page'
+        include Frontend.WebApp.EmulatorDetailsPage
+        include Frontend.WebApp.EmulatorDetailsPage -> Backend.ClientAPI.**
+        include Frontend.WebApp.EmulatorDetailsPage -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.EmulatorDetailsPage
+    }
+
+    view emulatorReleaseModal {
+        title 'Client: Emulator Release Modal'
+        include Frontend.WebApp.EmulatorReleaseModal
+        include Frontend.WebApp.EmulatorReleaseModal -> Backend.ClientAPI.**
+        include Frontend.WebApp.EmulatorReleaseModal -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.EmulatorReleaseModal
+    }
+
+    view emulatorConfigurationModal {
+        title 'Client: Emulator Configuration Modal'
+        include Frontend.WebApp.EmulatorConfigurationModal
+        include Frontend.WebApp.EmulatorConfigurationModal -> Backend.ClientAPI.**
+        include Frontend.WebApp.EmulatorConfigurationModal -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.EmulatorConfigurationModal
+    }
+
+    view toolDetailsPage {
+        title 'Client: Tool Details Page'
+        include Frontend.WebApp.ToolDetailsPage
+        include Frontend.WebApp.ToolDetailsPage -> Backend.ClientAPI.**
+        include Frontend.WebApp.ToolDetailsPage -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.ToolDetailsPage
+    }
+
+    view toolReleaseModal {
+        title 'Client: Tool Release Modal'
+        include Frontend.WebApp.ToolReleaseModal
+        include Frontend.WebApp.ToolReleaseModal -> Backend.ClientAPI.**
+        include Frontend.WebApp.ToolReleaseModal -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.ToolReleaseModal
+    }
+
+    view optionModal {
+        title 'Client: Option Modal'
+        include Frontend.WebApp.OptionModal
+        include Frontend.WebApp.OptionModal -> Backend.ClientAPI.**
+        include Frontend.WebApp.OptionModal -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.OptionModal
+    }
+
+    view actionModal {
+        title 'Client: Action Modal'
+        include Frontend.WebApp.ActionModal
+        include Frontend.WebApp.ActionModal -> Backend.ClientAPI.**
+        include Frontend.WebApp.ActionModal -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.ActionModal
+    }
+
+    view settingsPage {
+        title 'Client: Settings Page'
+        include Frontend.WebApp.SettingsPage
+        include Frontend.WebApp.SettingsPage -> Backend.ClientAPI.**
+        include Frontend.WebApp.SettingsPage -> Frontend.WebApp.*, Frontend.WebApp.* -> Frontend.WebApp.SettingsPage
+    }
+
+}
