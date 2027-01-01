@@ -2,7 +2,7 @@
 
 Gamer plays emulated and PC games on the user's own machines or on cloud GPU VMs, and streams them to the user. The user builds a session in the web app. The backend then tells an Arcade Agent on the chosen host to mount the session's files, launch the emulator and stream it with Punktfunk.
 
-The project is in the design phase: user flows, then the LikeC4 model, then database models, endpoints and contracts. On `main`, every backend service is a scaffold that only answers `GET /healthz`, and the frontend is a scaffold too. The routes of the Arcade API and the Saves API are developed on the branches `arcade-api` and `saves-api`, whose pull requests replace the scaffolds of those two services. `docs/gamer-tree.md` has the status of each service.
+The project is in the design phase and follows the fullstack-workflow skill. The user flows, the capability notes with their endpoint lists, and the mobile wireframes are reviewed and complete (2027-01-01). The next step is rebuilding the LikeC4 model from the capability notes, then scaffolding database models, contracts and route stubs. On `main`, every backend service is a scaffold that only answers `GET /healthz`, and the frontend is a scaffold too. The routes of the Arcade API and the Saves API are developed on the branches `arcade-api` and `saves-api`, whose pull requests replace the scaffolds of those two services. `docs/gamer-tree.md` has the status of each service.
 
 ## Where things are
 
