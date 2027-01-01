@@ -28,14 +28,15 @@ hint: services/backend/saves_api
 
 ### Captures Route
 - CAP(Client API, #Captures: GET /captures, #Capture): List captures for a game / save slot
-- CAP(Client API, #Captures: GET /captures/{capture_id}/download, #Capture): View / download a capture
+- CAP(Client API, #Captures: GET /captures/{capture_id}/resolve, #Capture): View / download a capture
 - CAP(Client API, #Captures: PATCH /captures/{capture_id}, #Capture): Edit a capture
 - CAP(Client API, #Captures: DELETE /captures/{capture_id}, #Capture): Delete a capture
 
 ## Arcade API
 
 ### Saves Route
-- CAP(Arcade API, #Saves: POST /slots/{slot_id}/checkout, #SaveSlot, #SaveLease, #SaveVersion): Check out save slot (save files, lease and base version)
+- CAP(Arcade API, #Saves: POST /slots/{slot_id}/checkout, #SaveSlot, #SaveLease, #SaveVersion): Check out save slot (the list of save files with their identifiers, relative paths and sizes, the lease and the base version)
+- CAP(Arcade API, #Saves: GET /versions/files/{file_id}/resolve, #SaveVersion): Resolve the download link of one save file of a checked out version, at the moment the session WebDAV reads the file
 - CAP(Arcade API, #Saves: POST /slots/{slot_id}/versions, #SaveSlot, #SaveVersion, #SaveLease): Update save slot with the session's save files (new version or branch, lease released, safe to retry)
 - CAP(Arcade API, #Saves: DELETE /checkouts/{lease_id}, #SaveLease): Release a checked out save slot that was not used
 - CAP(Arcade API, #Saves: GET /checkouts/{lease_id}, #SaveLease): Check whether an earlier save slot update was recorded
@@ -57,6 +58,7 @@ hint: services/backend/saves_api
 - [ ] DELETE /checkouts/{lease_id}
 - [ ] POST /slots/{slot_id}/versions
 - [ ] GET /versions
+- [ ] GET /versions/files/{file_id}/resolve
 - [ ] GET /versions/{version_id}
 - [ ] PUT /versions/{version_id}/ended
 - [ ] PUT /versions/{version_id}/keep
@@ -65,6 +67,6 @@ hint: services/backend/saves_api
 ## Captures Route
 - [ ] GET /captures
 - [ ] POST /captures
-- [ ] GET /captures/{capture_id}/download
+- [ ] GET /captures/{capture_id}/resolve
 - [ ] PATCH /captures/{capture_id}
 - [ ] DELETE /captures/{capture_id}

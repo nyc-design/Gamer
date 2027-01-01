@@ -48,6 +48,7 @@ hint: services/backend/games_api
 - CAP(Client API, #Library: PATCH /library/dlc/{dlc_id}, #GameDlc, #GameFile): Move the storage location of a DLC
 - CAP(Client API, #Library: PATCH /library/dlc/{dlc_id}, #GameDlc): Dismiss identification warnings of a DLC
 - CAP(Client API, #Library: DELETE /library/dlc/{dlc_id}, #GameDlc, #GameFile): Delete a DLC of a game
+- CAP(Client API, #Library: GET /library/files/{file_id}/resolve, #GameFile): Resolve the download link of a file of a release or a DLC, so that a user can download the file
 
 ### Assets Route
 - CAP(Client API, #Assets: GET /assets, #Asset): Get Platform assets
@@ -63,7 +64,7 @@ hint: services/backend/games_api
 - CAP(Arcade API, #Library: GET /library/{item_id}, #GameRelease): Get release type and store IDs of a PC game
 - CAP(Arcade API, #Library: GET /library/{item_id}, #GameRelease): Check release availability for a game added during a session
 - CAP(Arcade API, #Library: GET /library/{item_id}/files, #LibraryItem, #GameRelease, #GameDlc, #GameFile): List the files a session launches with their sizes, relative paths and roles for the session WebDAV, which are the files of the preferred or most recently added release, the compatible DLC and a generated playlist for a multi-disc game
-- CAP(Arcade API, #Library: GET /library/files/{file_id}/resolve, #GameFile): resolve game file urls
+- CAP(Arcade API, #Library: GET /library/files/{file_id}/resolve, #GameFile): Resolve the download link of a game file, at the moment the session WebDAV reads the file
 
 ## Future capabilities
 

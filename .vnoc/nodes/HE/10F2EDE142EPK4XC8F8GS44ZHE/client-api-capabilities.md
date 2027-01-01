@@ -93,6 +93,7 @@ Wireframe: [game-details-page.excalidraw](../../../../.excalidraw/mobile/game-de
 - CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/releases, #GameRelease, #GameFile): Add an update to a release, which creates a new release and keeps the old one, through games api
 - CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/releases, #GameRelease, #GameFile): Replace a release of a game through games api
 - CAP(Game Details Page, #Game Details Page: GET /games/{game_id}/additions, #GameRelease, #GameDlc, #GameFile): release and DLC addition status through games api
+- CAP(Game Details Page, #Game Details Page: GET /games/files/{file_id}/resolve, #GameFile): Download a file of a release or a DLC through games api
 - CAP(Game Details Page, #Game Details Page: PUT /games/{game_id}/preferred-release, #LibraryItem): Choose the release that Play launches, or clear the choice so the most recently added release launches, through games api
 - CAP(Game Details Page, #Game Details Page: PUT /games/releases/{release_id}/identification, #GameRelease): Correct the identification of a release through games api
 - CAP(Game Details Page, #Game Details Page: POST /games/releases/{release_id}/move, #GameRelease, #GameFile): Move storage location of a release through games api
@@ -106,7 +107,7 @@ Wireframe: [game-details-page.excalidraw](../../../../.excalidraw/mobile/game-de
 - CAP(Game Details Page, #Game Details Page: GET /games/{game_id}/sources, #SourceEntry): List the source entries matched to the game, with their content type, through games API
 - CAP(Game Details Page, #Game Details Page: POST /games/{game_id}/assets, #Asset): Upload game / platform / manufacturer assets through games api
 - CAP(Game Details Page, #Game Details Page: DELETE /games/assets/{asset_id}, #Asset): Delete game / platform / manufacturer assets through games api
-- CAP(Game Details Page, #Game Details Page: GET /games/captures/{capture_id}/download, #Capture): Download / view capture for a game / save slot through saves api
+- CAP(Game Details Page, #Game Details Page: GET /games/captures/{capture_id}/resolve, #Capture): Download / view capture for a game / save slot through saves api
 - CAP(Game Details Page, #Game Details Page: PATCH /games/captures/{capture_id}, #Capture): Edit capture for a game / save slot through saves api
 - CAP(Game Details Page, #Game Details Page: DELETE /games/captures/{capture_id}, #Capture): Delete capture for a game / save slot through saves api
 
@@ -124,7 +125,7 @@ Wireframe: [save-slot-modal.excalidraw](../../../../.excalidraw/mobile/save-slot
 - CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/{slot_id}/branch, #SaveSlot, #SaveVersion): Go back to an older version of the pinned branch, which leaves the newer versions as another branch, through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: DELETE /save-slots/versions/{version_id}/branch, #SaveVersion): End a branch, which hides it, through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/versions/{version_id}/keep, #SaveVersion): Keep a save version, so automatic pruning skips it, or stop keeping it, through saves api
-- CAP(Save Slot Modal, #Save Slot Modal: GET /save-slots/versions/{version_id}/download, #SaveVersion): Download a save version in a chosen format through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: GET /save-slots/versions/{version_id}/export, #SaveVersion): Download a save version in a chosen format through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/versions/{version_id}/copy, #SaveSlot, #SaveVersion): Create a save slot from the latest version of a branch through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/{slot_id}/versions, #SaveVersion): Upload a save onto an existing branch, as a new version after the latest version of that branch, through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/{slot_id}/versions, #SaveVersion): Upload a save as a new branch that has no earlier versions through saves api
@@ -462,7 +463,8 @@ A path holds one identifier, which is the thing the call acts on. A child is add
 - [ ] DELETE /games/dlc/{dlc_id}
 - [ ] POST /games/{game_id}/assets
 - [ ] DELETE /games/assets/{asset_id}
-- [ ] GET /games/captures/{capture_id}/download
+- [ ] GET /games/files/{file_id}/resolve
+- [ ] GET /games/captures/{capture_id}/resolve
 - [ ] PATCH /games/captures/{capture_id}
 - [ ] DELETE /games/captures/{capture_id}
 - [ ] POST /games/{game_id}/save-slots
@@ -474,7 +476,7 @@ A path holds one identifier, which is the thing the call acts on. A child is add
 - [ ] DELETE /save-slots/versions/{version_id}/branch
 - [ ] POST /save-slots/{slot_id}/versions
 - [ ] PUT /save-slots/versions/{version_id}/keep
-- [ ] GET /save-slots/versions/{version_id}/download
+- [ ] GET /save-slots/versions/{version_id}/export
 - [ ] POST /save-slots/versions/{version_id}/copy
 - [ ] DELETE /save-slots/{slot_id}
 
