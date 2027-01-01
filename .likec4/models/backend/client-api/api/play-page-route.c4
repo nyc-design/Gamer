@@ -8,33 +8,27 @@ model {
                 title 'Client: GET /sessions'
                 description 'Play Page: List the active sessions, each with its game, arcade and status
 Play Page: List past sessions when the user expands them'
-                -> Backend.ArcadeAPI.SessionsRoute.list_sessions 'List the user\'s sessions' {
-                    description 'List the user\'s sessions
-Filter the user\'s sessions by active or past, and by arcade'
-                }
+                -> Backend.ArcadeAPI.SessionsRoute.list_sessions 'calls GET /sessions'
             }
 
             endpoint list_arcades {
                 title 'Client: GET /arcades'
                 description 'Play Page: Show list of arcades with online status
 Play Page: Show the active sessions of each arcade when the user expands it'
-                -> Backend.ArcadeAPI.ArcadesRoute.list_arcades 'Show list of available arcades'
-                -> Backend.ArcadeAPI.SessionsRoute.list_sessions 'List the user\'s sessions' {
-                    description 'List the user\'s sessions
-Filter the user\'s sessions by active or past, and by arcade'
-                }
+                -> Backend.ArcadeAPI.ArcadesRoute.list_arcades 'calls GET /arcades'
+                -> Backend.ArcadeAPI.SessionsRoute.list_sessions 'calls GET /sessions'
             }
 
             endpoint create_arcade_enrollment_code {
                 title 'Client: POST /arcades/enrollment-codes'
                 description 'Play Page: Request arcade enrollment code'
-                -> Backend.ArcadeAPI.ArcadesRoute.create_arcade_enrollment_code 'Create a one-time enrollment code for a signed-in user, which the user gives to the Arcade Agent on a new machine'
+                -> Backend.ArcadeAPI.ArcadesRoute.create_arcade_enrollment_code 'calls POST /arcades/enrollment-codes'
             }
 
             endpoint delete_arcade {
                 title 'Client: DELETE /arcades/{arcade_id}'
                 description 'Play Page: Delete an arcade'
-                -> Backend.ArcadeAPI.ArcadesRoute.delete_arcade 'Delete an arcade'
+                -> Backend.ArcadeAPI.ArcadesRoute.delete_arcade 'calls DELETE /arcades/{arcade_id}'
             }
         }
     }

@@ -9,7 +9,7 @@ model {
                 description 'Settings Page: List settings for user
 Settings Page: Show list of connected / not connected providers'
                 -> Database.ClientDatabase.UserSettings 'reads'
-                -> Backend.CredentialsAPI.ConnectionsRoute.list_providers 'Show list of connected / not connected providers'
+                -> Backend.CredentialsAPI.ConnectionsRoute.list_providers 'calls GET /providers'
             }
 
             endpoint update_settings {
@@ -21,30 +21,25 @@ Settings Page: Show list of connected / not connected providers'
             endpoint start_settings_provider_login {
                 title 'Client: POST /settings/providers/{provider_id}/login'
                 description 'Settings Page: Login to providers'
-                -> Backend.CredentialsAPI.ConnectionsRoute.create_connection 'Login to a cloud storage provider' {
-                    description 'Login to a cloud storage provider
-Login to a debrid service
-Login to Steam
-Add a Tailscale credential'
-                }
+                -> Backend.CredentialsAPI.ConnectionsRoute.create_connection 'calls POST /connections'
             }
 
             endpoint get_settings_provider_login {
                 title 'Client: GET /settings/providers/{provider_id}/login'
                 description 'Settings Page: Show login status while a provider waits for approval'
-                -> Backend.CredentialsAPI.ConnectionsRoute.get_connection 'Show login status while a provider waits for approval (such as the Steam QR code)'
+                -> Backend.CredentialsAPI.ConnectionsRoute.get_connection 'calls GET /connections/{connection_id}'
             }
 
             endpoint complete_settings_provider_login {
                 title 'Client: POST /settings/providers/{provider_id}/login/complete'
                 description 'Settings Page: Finish a login after the provider sends the user back to the web app'
-                -> Backend.CredentialsAPI.ConnectionsRoute.complete_connection 'Finish a login after the provider sends the user back to the web app'
+                -> Backend.CredentialsAPI.ConnectionsRoute.complete_connection 'calls POST /connections/{connection_id}/complete'
             }
 
             endpoint logout_settings_provider {
                 title 'Client: POST /settings/providers/{provider_id}/logout'
                 description 'Settings Page: Logout'
-                -> Backend.CredentialsAPI.ConnectionsRoute.delete_connection 'Logout from a provider'
+                -> Backend.CredentialsAPI.ConnectionsRoute.delete_connection 'calls DELETE /connections/{connection_id}'
             }
         }
     }

@@ -19,22 +19,9 @@ Session Management Page: List the bindings of the session\'s hotkey profile that
 Session Management Page: Show the error and the end of the log when a command such as launch fails
 Session Management Page: Show Punktfunk connection details
 Session Management Page: Show save slot result, which is the new version and its branch'
-                -> Backend.ArcadeAPI.SessionsRoute.get_session 'Check session status, including recovering or removing a stale or failed session' {
-                    description 'Check session status, including recovering or removing a stale or failed session
-Show save version result upon session end
-Show Punktfunk connection details
-Show what the session runs: its games with the launch game marked, their save slots, the emulator and its release, the tools with their option values, and the configurations
-Show status of configuration change during session
-Show status of additions to session
-List the actions the session\'s emulator and tools offer, with the parameters of each
-List the bindings of the session\'s hotkey profile that work in the session, which are those whose action the session\'s emulator or tools offer
-Show the error and the end of the log when a command such as launch fails'
-                }
-                -> Backend.ArcadeAPI.SessionsRoute.list_session_actions 'Show status of actions'
-                -> Backend.SavesAPI.SavesRoute.get_slot 'Show save slot details' {
-                    description 'Show save slot details
-List the branches of a save slot with its details, each with its identifier, its latest version, the version it split off after, whether it is ended and whether the slot is pinned to it. A branch is not stored: it is the versions that carry its identifier plus the versions they grew out of'
-                }
+                -> Backend.ArcadeAPI.SessionsRoute.get_session 'calls GET /sessions/{session_id}'
+                -> Backend.ArcadeAPI.SessionsRoute.list_session_actions 'calls GET /sessions/{session_id}/actions'
+                -> Backend.SavesAPI.SavesRoute.get_slot 'calls GET /slots/{slot_id}'
             }
 
             endpoint get_session_choices {
@@ -43,21 +30,18 @@ List the branches of a save slot with its details, each with its identifier, its
 Session Addition Modal: List the tools that work with the session\'s emulator, with the options of each
 Session Configuration Modal: List the controller mappings, hotkey profiles and shaders the session can switch to
 Session Configuration Modal: Show how many bindings of each hotkey profile work in this session'
-                -> Backend.SavesAPI.SavesRoute.list_slots 'List save slots for a game, with current version and checkout status'
-                -> Backend.ArcadeAPI.ToolsRoute.list_tools 'List tools' {
-                    description 'List tools
-Mark which tools are shipped and which the user created'
-                }
-                -> Backend.ArcadeAPI.ControllerMappingsRoute.list_controller_mappings 'List controller mappings'
-                -> Backend.ArcadeAPI.HotkeyProfilesRoute.list_hotkey_profiles 'List hotkey profiles'
-                -> Backend.ArcadeAPI.ShadersRoute.list_shaders 'List the shaders Gamer ships, which are tested on the Gamer image, each with a short description'
-                -> Backend.ArcadeAPI.ShadersRoute.list_shader_presets 'List the user\'s shader presets'
+                -> Backend.SavesAPI.SavesRoute.list_slots 'calls GET /slots'
+                -> Backend.ArcadeAPI.ToolsRoute.list_tools 'calls GET /tools'
+                -> Backend.ArcadeAPI.ControllerMappingsRoute.list_controller_mappings 'calls GET /controller-mappings'
+                -> Backend.ArcadeAPI.HotkeyProfilesRoute.list_hotkey_profiles 'calls GET /hotkey-profiles'
+                -> Backend.ArcadeAPI.ShadersRoute.list_shaders 'calls GET /shaders'
+                -> Backend.ArcadeAPI.ShadersRoute.list_shader_presets 'calls GET /shaders/presets'
             }
 
             endpoint list_session_games {
                 title 'Client: GET /sessions/{session_id}/games'
                 description 'Session Addition Modal: Search the library as the user types, for a game to add to the running session'
-                -> Backend.GamesAPI.LibraryRoute.list_library_items 'List and search games'
+                -> Backend.GamesAPI.LibraryRoute.list_library_items 'calls GET /library'
             }
 
             endpoint update_session {
@@ -66,23 +50,19 @@ Mark which tools are shipped and which the user created'
 Session Addition Modal: Give a save slot to a game of the session that has none
 Session Addition Modal: Add a tool to the running session, with its option values
 Session Configuration Modal: Change controls, hotkeys, or shaders during session'
-                -> Backend.ArcadeAPI.SessionsRoute.update_session 'Switch the controller mapping, hotkey profile or shader of a running session, through optional fields of the same request that adds games, save slots and tools' {
-                    description 'Switch the controller mapping, hotkey profile or shader of a running session, through optional fields of the same request that adds games, save slots and tools
-Add a game, a save slot for a game that has none, or a tool to a running session, through add-only fields, so nothing is removed from a session
-Return the commands a change queued, so that the status of each can be shown'
-                }
+                -> Backend.ArcadeAPI.SessionsRoute.update_session 'calls PATCH /sessions/{session_id}'
             }
 
             endpoint create_session_action {
                 title 'Client: POST /sessions/{session_id}/actions'
                 description 'Session Management Page: Initiate action'
-                -> Backend.ArcadeAPI.SessionsRoute.create_session_action 'Initiate action'
+                -> Backend.ArcadeAPI.SessionsRoute.create_session_action 'calls POST /sessions/{session_id}/actions'
             }
 
             endpoint stop_session {
                 title 'Client: POST /sessions/{session_id}/stop'
                 description 'Session Management Page: End session'
-                -> Backend.ArcadeAPI.SessionsRoute.stop_session 'End session'
+                -> Backend.ArcadeAPI.SessionsRoute.stop_session 'calls POST /sessions/{session_id}/stop'
             }
         }
     }

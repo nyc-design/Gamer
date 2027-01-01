@@ -7,13 +7,13 @@ model {
             endpoint get_session_builder {
                 title 'Client: GET /session-builder'
                 description 'Session Builder Page: Show list of available arcades'
-                -> Backend.ArcadeAPI.ArcadesRoute.list_arcades 'Show list of available arcades'
+                -> Backend.ArcadeAPI.ArcadesRoute.list_arcades 'calls GET /arcades'
             }
 
             endpoint list_session_builder_games {
                 title 'Client: GET /session-builder/games'
                 description 'Session Builder Page: Search the library as the user types, to add a game to the session'
-                -> Backend.GamesAPI.LibraryRoute.list_library_items 'List and search games'
+                -> Backend.GamesAPI.LibraryRoute.list_library_items 'calls GET /library'
             }
 
             endpoint get_session_builder_choices {
@@ -25,35 +25,19 @@ Session Builder Page: Show missing firmware for the selected emulator
 Session Builder Page: Show the options of each selected tool, with their defaults
 Session Builder Page: Show how many bindings of the chosen hotkey profile work with the chosen emulator and tools
 Session Builder Page: Warn about each setting of the chosen emulator configuration that the chosen emulator release does not have'
-                -> Backend.SavesAPI.SavesRoute.list_slots 'List save slots for a game, with current version and checkout status'
-                -> Backend.ArcadeAPI.ArcadesRoute.list_arcades 'Show list of available arcades'
-                -> Backend.ArcadeAPI.EmulatorsRoute.list_emulators 'List emulators' {
-                    description 'List emulators
-List the runners that start PC games, such as Proton and Steam, with their releases. A runner is an emulator whose kind is runner, and the list can be filtered by kind'
-                }
-                -> Backend.ArcadeAPI.EmulatorsRoute.get_emulator 'Get emulator details and releases' {
-                    description 'Get emulator details and releases
-Show the platforms an emulator runs, with the core and whether the emulator is the default for each
-List the actions an emulator offers during play, with the platforms each is limited to, whether it is shipped or added by the user, and whether it is a common action
-List the fixed set of settings an emulator\'s definition offers, with the allowed values, the default and the releases of each'
-                }
-                -> Backend.ArcadeAPI.FirmwareRoute.list_firmware 'List required and added firmware files'
-                -> Backend.ArcadeAPI.EmulatorsRoute.list_emulator_configurations 'List emulator configurations for the emulator given in the query'
-                -> Backend.ArcadeAPI.ToolsRoute.list_tools 'List tools' {
-                    description 'List tools
-Mark which tools are shipped and which the user created'
-                }
-                -> Backend.ArcadeAPI.ToolsRoute.get_tool 'Show tool details and releases' {
-                    description 'Show tool details and releases
-Show whether a tool is shipped, and so cannot be changed
-List the options of a tool, and which of them no release\'s launch command uses
-List the actions of a tool, each as a key press or a command'
-                }
-                -> Backend.ArcadeAPI.ControllerMappingsRoute.list_controller_mappings 'List controller mappings'
-                -> Backend.ArcadeAPI.HotkeyProfilesRoute.list_hotkey_profiles 'List hotkey profiles'
-                -> Backend.ArcadeAPI.HotkeyProfilesRoute.get_hotkey_profile 'Show hotkey profile details'
-                -> Backend.ArcadeAPI.ShadersRoute.list_shaders 'List the shaders Gamer ships, which are tested on the Gamer image, each with a short description'
-                -> Backend.ArcadeAPI.ShadersRoute.list_shader_presets 'List the user\'s shader presets'
+                -> Backend.SavesAPI.SavesRoute.list_slots 'calls GET /slots'
+                -> Backend.ArcadeAPI.ArcadesRoute.list_arcades 'calls GET /arcades'
+                -> Backend.ArcadeAPI.EmulatorsRoute.list_emulators 'calls GET /emulators'
+                -> Backend.ArcadeAPI.EmulatorsRoute.get_emulator 'calls GET /emulators/{emulator_id}'
+                -> Backend.ArcadeAPI.FirmwareRoute.list_firmware 'calls GET /firmware'
+                -> Backend.ArcadeAPI.EmulatorsRoute.list_emulator_configurations 'calls GET /emulators/configurations'
+                -> Backend.ArcadeAPI.ToolsRoute.list_tools 'calls GET /tools'
+                -> Backend.ArcadeAPI.ToolsRoute.get_tool 'calls GET /tools/{tool_id}'
+                -> Backend.ArcadeAPI.ControllerMappingsRoute.list_controller_mappings 'calls GET /controller-mappings'
+                -> Backend.ArcadeAPI.HotkeyProfilesRoute.list_hotkey_profiles 'calls GET /hotkey-profiles'
+                -> Backend.ArcadeAPI.HotkeyProfilesRoute.get_hotkey_profile 'calls GET /hotkey-profiles/{profile_id}'
+                -> Backend.ArcadeAPI.ShadersRoute.list_shaders 'calls GET /shaders'
+                -> Backend.ArcadeAPI.ShadersRoute.list_shader_presets 'calls GET /shaders/presets'
             }
 
             endpoint start_session {
@@ -61,15 +45,7 @@ List the actions of a tool, each as a key press or a command'
                 description 'Session Builder Page: Session start
 Session Builder Page: Mark one added game as the launch game, which is the game the emulator starts
 Session Builder Page: Require a save slot, existing or new, for the launch game only'
-                -> Backend.ArcadeAPI.SessionsRoute.create_session 'Start session' {
-                    description 'Start session
-Start a session with one launch game and any number of other games, each with the save slot chosen for it or none
-Pick the runner of a PC launch game from the game sources each runner handles, without a choice by the user
-Refuse to start a session when the user does not have one of its games or the games are not all on one platform, by getting each game from the Games API and comparing the platforms in the Arcade API
-Give the arcade only the bindings of the hotkey profile whose action the session\'s emulator or tools offer, each with the trigger of that action
-Take the option values of each selected tool when a session starts
-Launch a PC game with the executable path stored on its release, and fail the launch with an error when the release has none or the file is not there after installation'
-                }
+                -> Backend.ArcadeAPI.SessionsRoute.create_session 'calls POST /sessions'
             }
         }
     }
