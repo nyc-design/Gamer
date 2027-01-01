@@ -2,9 +2,9 @@
 
 File management across storage providers, and presigned URLs.
 
-This service is a scaffold. `app/main.py` serves only the public health check `GET /healthz`. `app/api/files_route.py` each declare a router without endpoints. No contract or database model is declared yet.
+Every endpoint of this service is a stub: a typed route function that answers 501, marked `# STUB: function_name`. The 7 endpoints are in 2 route files under `app/api/`, and `tests/test_routes.py` lists each one. The contracts are empty classes in `gamer_shared/contracts/storage_contracts/`. The database models are empty classes in `app/models/database_models.py`. No endpoint has an auth dependency yet.
 
-Planned routes: Files Route (`docs/user-flows.md`, Session Start Flow).
+The endpoints and what each consumer uses them for are in the capability note `.vnoc/nodes/K0/248VSHHYBDFQ0SB9156335HEK0/storage-api-capabilities.md`. The LikeC4 model in `.likec4/models/backend/storage-api/` has one element per endpoint, named after the route function.
 
 ## Layout
 

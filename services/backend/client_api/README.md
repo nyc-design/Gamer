@@ -2,9 +2,9 @@
 
 Backend-for-frontend. The Client API is the only API the web app calls. Each route forwards to the internal API that owns the data, and passes the signed-in user on as the `X-User-Id` header.
 
-This service is a scaffold. `app/main.py` serves only the public health check `GET /healthz`. No route, contract or database model is declared yet.
+Every endpoint of this service is a stub: a typed route function that answers 501, marked `# STUB: function_name`. The 126 endpoints are in 14 route files under `app/api/`, and `tests/test_routes.py` lists each one. The contracts are empty classes in `app/models/contracts/`, because only the web app calls this API. The database models are empty classes in `app/models/database_models.py`. No endpoint has an auth dependency yet.
 
-Planned routes: Session, Configurations, Library, Search, Games and Saves routes (`docs/gamer-tree.md`).
+The endpoints and what each consumer uses them for are in the capability note `.vnoc/nodes/HE/10F2EDE142EPK4XC8F8GS44ZHE/client-api-capabilities.md`. The LikeC4 model in `.likec4/models/backend/client-api/` has one element per endpoint, named after the route function.
 
 ## Layout
 

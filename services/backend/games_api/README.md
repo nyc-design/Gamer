@@ -2,9 +2,9 @@
 
 Game records and metadata, and the games in each user's library with the files registered for each game. The Games API replaces the former Library API, which was folded into it on 2026-12-23.
 
-This service is a scaffold. `app/main.py` serves only the public health check `GET /healthz`. No route, contract or database model is declared yet.
+Every endpoint of this service is a stub: a typed route function that answers 501, marked `# STUB: function_name`. The 25 endpoints are in 4 route files under `app/api/`, and `tests/test_routes.py` lists each one. The contracts are empty classes in `gamer_shared/contracts/games_contracts/`. The database models are empty classes in `app/models/database_models.py`. No endpoint has an auth dependency yet.
 
-Planned routes: Library Route (`docs/user-flows/session-start.md`). `docs/user-flows/game-addition.md` also shows game search, game details, game sources and adding a game, for which no route is named yet.
+The endpoints and what each consumer uses them for are in the capability note `.vnoc/nodes/0E/6D7NX8CSA97XNV0CEN478MSA0E/games-api-capabilities.md`. The LikeC4 model in `.likec4/models/backend/games-api/` has one element per endpoint, named after the route function.
 
 ## Layout
 

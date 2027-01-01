@@ -1,0 +1,24 @@
+"""Request and response models of the Arcade API's Arcades Route, one pair per endpoint.
+
+Every class is a stub without fields. The Arcade API's contracts task fills them in from the capability lines of each endpoint.
+They are shared because another Gamer API calls this route. Only the Arcade API's own agent or task edits this module.
+"""
+
+from pydantic import BaseModel
+
+# GET /arcades
+
+
+class ListArcadesResponse(BaseModel):
+    """What `list_arcades` returns."""
+
+
+# POST /arcades/enrollment-codes
+
+
+class CreateArcadeEnrollmentCodeRequest(BaseModel):
+    """What `create_arcade_enrollment_code` takes as its body."""
+
+
+class CreateArcadeEnrollmentCodeResponse(BaseModel):
+    """What `create_arcade_enrollment_code` returns."""
