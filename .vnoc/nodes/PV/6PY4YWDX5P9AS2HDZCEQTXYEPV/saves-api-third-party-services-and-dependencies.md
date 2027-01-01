@@ -16,7 +16,7 @@ The library `rommapp/argosy-sigil`. It turns the save files an emulator writes i
 
 ### Saves Route
 - DEP(Sigil, #Saves: POST /slots, #SaveSlot, #SaveVersion, #library): Read an imported save file, recognise its format and turn it into the first version of a new slot
-- DEP(Sigil, #Saves: POST /slots/{slot_id}/versions, #SaveVersion, #library): Turn the session's save files into one save unit, and compute the content digest and the identity hash that show whether the session made progress
+- DEP(Sigil, #Saves: POST /versions, #SaveVersion, #library): Turn the session's save files into one save unit, and compute the content digest and the identity hash that show whether the session made progress
 - DEP(Sigil, #Saves: POST /slots/{slot_id}/checkout, #SaveVersion, #SaveLease, #library): Turn the current version into the native files of the session's emulator, with the paths where that emulator expects them
 - DEP(Sigil, #Saves: GET /versions/{version_id}/export, #SaveVersion, #library): Convert a save version into the format the user chose for the download
 
@@ -26,7 +26,7 @@ The data file `mtkennerly/ludusavi-manifest`, built from PCGamingWiki. It lists 
 
 ### Saves Route
 - DEP(Ludusavi Manifest, #Saves: POST /slots/{slot_id}/checkout, #SaveVersion, #SaveLease, #dataset): Give the save folders of a PC game, so the session knows where to place the checked out save
-- DEP(Ludusavi Manifest, #Saves: POST /slots/{slot_id}/versions, #SaveVersion, #dataset): Say which of the session's files belong to the save of a PC game
+- DEP(Ludusavi Manifest, #Saves: POST /versions, #SaveVersion, #dataset): Say which of the session's files belong to the save of a PC game
 - DEP(Ludusavi Manifest, #Saves: POST /slots, #SaveSlot, #SaveVersion, #dataset): Recognise an imported PC save by the folders it holds
 
 ## Not third parties of the Saves API

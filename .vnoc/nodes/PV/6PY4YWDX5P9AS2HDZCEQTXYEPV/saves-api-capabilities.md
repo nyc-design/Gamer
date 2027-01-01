@@ -20,9 +20,9 @@ hint: services/backend/saves_api
 - CAP(Client API, #Saves: PATCH /slots/{slot_id}, #SaveSlot, #SaveVersion): Pin a save slot to an older version of its branch, which leaves the newer versions as another branch
 - CAP(Client API, #Saves: PUT /versions/{version_id}/ended, #SaveVersion): End a branch, by marking its latest version as ended
 - CAP(Client API, #Saves: PUT /versions/{version_id}/keep, #SaveVersion): Keep a save version, so automatic pruning skips it, or stop keeping it
-- CAP(Client API, #Saves: POST /slots/{slot_id}/versions, #SaveVersion): Upload a save onto an existing branch, as a new version after the latest version of that branch
-- CAP(Client API, #Saves: POST /slots/{slot_id}/versions, #SaveVersion): Upload a save as a new branch that has no earlier versions
-- CAP(Client API, #Saves: POST /slots/{slot_id}/versions, #SaveSlot, #SaveVersion): Pin the save slot to the branch of an uploaded save as part of the upload
+- CAP(Client API, #Saves: POST /versions, #SaveVersion): Upload a save onto an existing branch, as a new version after the latest version of that branch
+- CAP(Client API, #Saves: POST /versions, #SaveVersion): Upload a save as a new branch that has no earlier versions
+- CAP(Client API, #Saves: POST /versions, #SaveSlot, #SaveVersion): Pin the save slot to the branch of an uploaded save as part of the upload
 - CAP(Client API, #Saves: GET /versions/{version_id}/export, #SaveVersion): Download a save version in a chosen format
 - CAP(Client API, #Saves: GET /versions/{version_id}, #SaveVersion): Show save slot result after a session (new version or branch)
 
@@ -37,7 +37,7 @@ hint: services/backend/saves_api
 ### Saves Route
 - CAP(Arcade API, #Saves: POST /slots/{slot_id}/checkout, #SaveSlot, #SaveLease, #SaveVersion): Check out save slot (the list of save files with their identifiers, relative paths and sizes, the lease and the base version)
 - CAP(Arcade API, #Saves: GET /versions/files/{file_id}/resolve, #SaveVersion): Resolve the download link of one save file of a checked out version, at the moment the session WebDAV reads the file
-- CAP(Arcade API, #Saves: POST /slots/{slot_id}/versions, #SaveSlot, #SaveVersion, #SaveLease): Update save slot with the session's save files (new version or branch, lease released, safe to retry)
+- CAP(Arcade API, #Saves: POST /versions, #SaveSlot, #SaveVersion, #SaveLease): Update save slot with the session's save files (new version or branch, lease released, safe to retry)
 - CAP(Arcade API, #Saves: DELETE /checkouts/{lease_id}, #SaveLease): Release a checked out save slot that was not used
 - CAP(Arcade API, #Saves: GET /checkouts/{lease_id}, #SaveLease): Check whether an earlier save slot update was recorded
 
@@ -56,7 +56,7 @@ hint: services/backend/saves_api
 - [ ] POST /slots/{slot_id}/checkout
 - [ ] GET /checkouts/{lease_id}
 - [ ] DELETE /checkouts/{lease_id}
-- [ ] POST /slots/{slot_id}/versions
+- [ ] POST /versions
 - [ ] GET /versions
 - [ ] GET /versions/files/{file_id}/resolve
 - [ ] GET /versions/{version_id}

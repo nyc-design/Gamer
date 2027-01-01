@@ -50,8 +50,8 @@ A hash lookup service. One request with a file's CRC32, MD5 and SHA-1 returns th
 
 ### Library Route
 - DEP(Hasheous, #Library: POST /library, #GameRelease, #GameFile, #public-api): Look up the hashes of the first release's files to fill its identity, which is the database, entry name, regions, languages and version
-- DEP(Hasheous, #Library: POST /library/{item_id}/releases, #GameRelease, #GameFile, #public-api): Look up the hashes of an added or replacing release's files to fill its identity, and warn when nothing matches
-- DEP(Hasheous, #Library: POST /library/{item_id}/releases, #GameRelease, #SourceEntry, #public-api): Compare the IGDB ID returned for a hash with the game the source entry was matched to, and warn when they differ
+- DEP(Hasheous, #Library: POST /library/releases, #GameRelease, #GameFile, #public-api): Look up the hashes of an added or replacing release's files to fill its identity, and warn when nothing matches
+- DEP(Hasheous, #Library: POST /library/releases, #GameRelease, #SourceEntry, #public-api): Compare the IGDB ID returned for a hash with the game the source entry was matched to, and warn when they differ
 
 ## Playmatch
 
@@ -66,8 +66,8 @@ The library `rommapp/argosy-sigil`, which the Saves API already plans to use for
 
 ### Library Route
 - DEP(Sigil, #Library: POST /library, #GameRelease, #GameFile, #library): Read the title ID and version from a file, which become the family key and version of the first release
-- DEP(Sigil, #Library: POST /library/{item_id}/releases, #GameRelease, #GameFile, #library): Read the title ID and version of an added release or update, and make the release inactive when an update's title ID does not belong to the base
-- DEP(Sigil, #Library: POST /library/{item_id}/dlc, #GameDlc, #GameFile, #library): Read the title ID and content type of a DLC, so it is offered only with releases of the same family key
+- DEP(Sigil, #Library: POST /library/releases, #GameRelease, #GameFile, #library): Read the title ID and version of an added release or update, and make the release inactive when an update's title ID does not belong to the base
+- DEP(Sigil, #Library: POST /library/dlc, #GameDlc, #GameFile, #library): Read the title ID and content type of a DLC, so it is offered only with releases of the same family key
 
 ## Steam
 
@@ -75,7 +75,7 @@ The user's Steam login is held by the Credentials API and used on the arcade, no
 
 ### Library Route
 - DEP(Steam, #Library: POST /library, #GameRelease, #public-api): Confirm the app ID of a Steam game, which is the release's identity and family key, with no file stored
-- DEP(Steam, #Library: POST /library/{item_id}/dlc, #GameDlc, #public-api): List the DLC app IDs of a Steam game, each of which is a DLC with no files
+- DEP(Steam, #Library: POST /library/dlc, #GameDlc, #public-api): List the DLC app IDs of a Steam game, each of which is a DLC with no files
 
 ## GOG
 
@@ -88,7 +88,7 @@ The list of ROM sets that a MAME version publishes. It changes with each MAME ve
 
 ### Library Route
 - DEP(MAME set list, #Library: POST /library, #GameRelease, #GameFile, #dataset): Identify a zip by its set name and the hashes of the ROMs inside it, and name the parent set and BIOS set it needs
-- DEP(MAME set list, #Library: POST /library/{item_id}/releases, #GameRelease, #GameFile, #dataset): Identify the zip of an added or replacing arcade release in the same way
+- DEP(MAME set list, #Library: POST /library/releases, #GameRelease, #GameFile, #dataset): Identify the zip of an added or replacing arcade release in the same way
 
 ## SteamGridDB
 
@@ -107,7 +107,7 @@ A database of retro games with the widest set of images, and the only one here w
 - DEP(ScreenScraper, #Assets: GET /assets, #Asset, #public-api): Get the logo of a manufacturer, which is the company of a platform, developer or publisher
 
 ### Library Route
-- DEP(ScreenScraper, #Library: POST /library/{item_id}/releases, #GameRelease, #GameFile, #public-api): Look up a file's hashes when Hasheous has no match, and read region and revision from the matching dump
+- DEP(ScreenScraper, #Library: POST /library/releases, #GameRelease, #GameFile, #public-api): Look up a file's hashes when Hasheous has no match, and read region and revision from the matching dump
 
 ## LaunchBox Games Database
 
@@ -127,8 +127,8 @@ The dataset `blawar/titledb`, which lists every Switch title ID with its name, a
 
 ### Library Route
 - DEP(Switch title database, #Library: POST /library, #GameRelease, #Game, #dataset): Turn the title ID read from a Switch file into the game and its region
-- DEP(Switch title database, #Library: POST /library/{item_id}/releases, #GameRelease, #dataset): Confirm that an update's title ID and version belong to the base game
-- DEP(Switch title database, #Library: POST /library/{item_id}/dlc, #GameDlc, #dataset): Name a DLC from its title ID and confirm the base game it belongs to
+- DEP(Switch title database, #Library: POST /library/releases, #GameRelease, #dataset): Confirm that an update's title ID and version belong to the base game
+- DEP(Switch title database, #Library: POST /library/dlc, #GameDlc, #dataset): Name a DLC from its title ID and confirm the base game it belongs to
 
 ### Sources Route
 - DEP(Switch title database, #Sources: POST /sources/{source_id}/refresh, #SourceEntry, #dataset): Match an entry whose name carries a title ID in brackets, and set its content type to game, update or DLC from the ID
@@ -141,7 +141,7 @@ Lists that map a PlayStation disc serial such as `SLUS-01234` to a title, for PS
 - DEP(Sony serial indexes, #Sources: POST /sources/{source_id}/refresh, #SourceEntry, #dataset): Match an entry that is named by its serial to a title before the title search
 
 ### Library Route
-- DEP(Sony serial indexes, #Library: POST /library/{item_id}/releases, #GameRelease, #dataset): Name the region and title of a disc from the serial read from the file, when no hash matches, such as for a CHD
+- DEP(Sony serial indexes, #Library: POST /library/releases, #GameRelease, #dataset): Name the region and title of a disc from the serial read from the file, when no hash matches, such as for a CHD
 
 ## Internet Archive
 
@@ -170,8 +170,8 @@ Libraries that read zip and 7z files, such as Python's `zipfile` and `py7zr`. Ro
 
 ### Library Route
 - DEP(Archive readers, #Library: POST /library, #GameFile, #library): Unpack an archive from a source or an upload, so files are stored in the form the hash lookup reads, except MAME zips
-- DEP(Archive readers, #Library: POST /library/{item_id}/releases, #GameFile, #library): Unpack the archive of an added release or update
-- DEP(Archive readers, #Library: POST /library/{item_id}/dlc, #GameFile, #library): Unpack the archive of a DLC
+- DEP(Archive readers, #Library: POST /library/releases, #GameFile, #library): Unpack the archive of an added release or update
+- DEP(Archive readers, #Library: POST /library/dlc, #GameFile, #library): Unpack the archive of a DLC
 
 ## Identification by platform
 

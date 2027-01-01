@@ -58,10 +58,10 @@ The package that validates a tool's options against the schema the tool declares
 A candidate. Most emulators publish their builds as GitHub releases, so an emulator release could be added by naming a release tag and letting the Arcade API fetch the package for each operating system and CPU, instead of the user uploading files.
 
 ### Emulators Route
-- DEP(GitHub Releases, #Emulators: POST /emulators/{emulator_id}/releases, #Emulator, #public-api): List the assets of a release tag and fetch the package for each operating system and CPU, with its hash
+- DEP(GitHub Releases, #Emulators: POST /emulators/releases, #Emulator, #public-api): List the assets of a release tag and fetch the package for each operating system and CPU, with its hash
 
 ### Tools Route
-- DEP(GitHub Releases, #Tools: POST /tools/{tool_id}/releases, #Tool, #public-api): Fetch the package of a tool release in the same way
+- DEP(GitHub Releases, #Tools: POST /tools/releases, #Tool, #public-api): Fetch the package of a tool release in the same way
 
 ## libretro slang shaders
 
