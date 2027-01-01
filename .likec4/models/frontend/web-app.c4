@@ -217,8 +217,9 @@ Show the active sessions of each arcade when the user expands it'
                 description 'The page opens from the Sessions tab of the Play Page with nothing chosen, from an arcade on the Arcades tab with that arcade chosen, and from the Play button of the Game Details Page with that game chosen.'
                 -> Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder 'Show list of available arcades'
                 -> Backend.ClientAPI.SessionBuilderPageRoute.list_session_builder_games 'Search the library as the user types, to add a game to the session'
-                -> Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder_choices 'List the save slots of each added game, to choose one or none per game' {
-                    description 'List the save slots of each added game, to choose one or none per game
+                -> Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder_choices 'List the releases of each added game that are ready, to choose one per game, with the preferred release chosen first, or the most recently added release when the game has no preferred one' {
+                    description 'List the releases of each added game that are ready, to choose one per game, with the preferred release chosen first, or the most recently added release when the game has no preferred one
+List the save slots of each added game, to choose one or none per game
 Emulators, arcades, tools, and configurations
 List the shipped shaders and the user\'s shader presets, to choose one or no shader
 Show missing firmware for the selected emulator
@@ -229,6 +230,7 @@ Warn about each setting of the chosen emulator configuration that the chosen emu
                 -> Backend.ClientAPI.SessionBuilderPageRoute.start_session 'Session start' {
                     description 'Session start
 Mark one added game as the launch game, which is the game the emulator starts
+Start each game with the release chosen for it
 Require a save slot, existing or new, for the launch game only'
                 }
             }

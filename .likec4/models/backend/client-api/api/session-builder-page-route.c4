@@ -18,13 +18,15 @@ model {
 
             endpoint get_session_builder_choices {
                 title 'Client: GET /session-builder/choices'
-                description 'Session Builder Page: List the save slots of each added game, to choose one or none per game
+                description 'Session Builder Page: List the releases of each added game that are ready, to choose one per game, with the preferred release chosen first, or the most recently added release when the game has no preferred one
+Session Builder Page: List the save slots of each added game, to choose one or none per game
 Session Builder Page: Emulators, arcades, tools, and configurations
 Session Builder Page: List the shipped shaders and the user\'s shader presets, to choose one or no shader
 Session Builder Page: Show missing firmware for the selected emulator
 Session Builder Page: Show the options of each selected tool, with their defaults
 Session Builder Page: Show how many bindings of the chosen hotkey profile work with the chosen emulator and tools
 Session Builder Page: Warn about each setting of the chosen emulator configuration that the chosen emulator release does not have'
+                -> Backend.GamesAPI.LibraryRoute.get_library_item 'calls GET /library/{item_id}'
                 -> Backend.SavesAPI.SavesRoute.list_slots 'calls GET /slots'
                 -> Backend.ArcadeAPI.ArcadesRoute.list_arcades 'calls GET /arcades'
                 -> Backend.ArcadeAPI.EmulatorsRoute.list_emulators 'calls GET /emulators'
@@ -44,6 +46,7 @@ Session Builder Page: Warn about each setting of the chosen emulator configurati
                 title 'Client: POST /session-builder/start'
                 description 'Session Builder Page: Session start
 Session Builder Page: Mark one added game as the launch game, which is the game the emulator starts
+Session Builder Page: Start each game with the release chosen for it
 Session Builder Page: Require a save slot, existing or new, for the launch game only'
                 -> Backend.ArcadeAPI.SessionsRoute.create_session 'calls POST /sessions'
             }

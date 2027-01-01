@@ -8,6 +8,7 @@ model {
                 title 'Arcade: POST /sessions'
                 description 'Client API: Start session
 Client API: Start a session with one launch game and any number of other games, each with the save slot chosen for it or none
+Client API: Take the release chosen for each game of the session, and use the preferred or most recently added release of a game when the request names none
 Client API: Pick the runner of a PC launch game from the game sources each runner handles, without a choice by the user
 Client API: Refuse to start a session when the user does not have one of its games or the games are not all on one platform, by getting each game
 Client API: Give the arcade only the bindings of the hotkey profile whose action the session\'s emulator or tools offer, each with the trigger of that action

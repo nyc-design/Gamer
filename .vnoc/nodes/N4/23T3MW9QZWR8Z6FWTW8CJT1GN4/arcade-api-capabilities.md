@@ -14,6 +14,7 @@ hint: services/backend/arcade_api
 ### Sessions Route
 - CAP(Client API, #Sessions: POST /sessions, #Session, #Command): Start session
 - CAP(Client API, #Sessions: POST /sessions, #Session, #Command): Start a session with one launch game and any number of other games, each with the save slot chosen for it or none
+- CAP(Client API, #Sessions: POST /sessions, #Session, #Command): Take the release chosen for each game of the session, and use the preferred or most recently added release of a game when the request names none
 - CAP(Client API, #Sessions: POST /sessions, #Session, #Emulator): Pick the runner of a PC launch game from the game sources each runner handles, without a choice by the user
 - CAP(Client API, #Sessions: POST /sessions, #Session): Refuse to start a session when the user does not have one of its games or the games are not all on one platform, by getting each game from the Games API and comparing the platforms in the Arcade API
 - CAP(Client API, #Sessions: GET /sessions, #Session): List the user's sessions

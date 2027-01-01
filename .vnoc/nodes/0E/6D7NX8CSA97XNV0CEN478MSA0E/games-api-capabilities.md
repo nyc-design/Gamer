@@ -63,7 +63,7 @@ hint: services/backend/games_api
 - CAP(Arcade API, #Library: GET /library/{item_id}, #LibraryItem): Get a game's library details, to confirm that the user has the game and to read its platform for the Arcade API's own check that a session's games are on one platform
 - CAP(Arcade API, #Library: GET /library/{item_id}, #GameRelease): Get release type and store IDs of a PC game
 - CAP(Arcade API, #Library: GET /library/{item_id}, #GameRelease): Check release availability for a game added during a session
-- CAP(Arcade API, #Library: GET /library/files, #LibraryItem, #GameRelease, #GameDlc, #GameFile): List the files a session launches for the library item given in the query, with their sizes, relative paths and roles for the session WebDAV, which are the files of the preferred or most recently added release, the compatible DLC and a generated playlist for a multi-disc game
+- CAP(Arcade API, #Library: GET /library/files, #LibraryItem, #GameRelease, #GameDlc, #GameFile): List the files a session launches for the library item given in the query, with their sizes, relative paths and roles for the session WebDAV, which are the files of the release named in the query, or of the preferred or most recently added release when the query names none, the compatible DLC and a generated playlist for a multi-disc game
 - CAP(Arcade API, #Library: GET /library/files/{file_id}/resolve, #GameFile): Resolve the download link of a game file, at the moment the session WebDAV reads the file
 
 ## Future capabilities

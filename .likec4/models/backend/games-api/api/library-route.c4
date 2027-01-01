@@ -28,7 +28,7 @@ model {
 
             endpoint list_library_files {
                 title 'Games: GET /library/files'
-                description 'Arcade API: List the files a session launches for the library item given in the query, with their sizes, relative paths and roles for the session WebDAV, which are the files of the preferred or most recently added release, the compatible DLC and a generated playlist for a multi-disc game'
+                description 'Arcade API: List the files a session launches for the library item given in the query, with their sizes, relative paths and roles for the session WebDAV, which are the files of the release named in the query, or of the preferred or most recently added release when the query names none, the compatible DLC and a generated playlist for a multi-disc game'
                 -> Database.GamesDatabase.LibraryItems 'reads'
                 -> Database.GamesDatabase.GameReleases 'reads'
                 -> Database.GamesDatabase.GameDlcs 'reads'
@@ -133,7 +133,7 @@ Arcade API: Resolve the download link of a game file, at the moment the session 
     }
 
     // Callers, as the capability note lists them per consumer.
-    Backend.ArcadeAPI -> Backend.GamesAPI.LibraryRoute.list_library_files 'List the files a session launches for the library item given in the query, with their sizes, relative paths and roles for the session WebDAV, which are the files of the preferred or most recently added release, the compatible DLC and a generated playlist for a multi-disc game'
+    Backend.ArcadeAPI -> Backend.GamesAPI.LibraryRoute.list_library_files 'List the files a session launches for the library item given in the query, with their sizes, relative paths and roles for the session WebDAV, which are the files of the release named in the query, or of the preferred or most recently added release when the query names none, the compatible DLC and a generated playlist for a multi-disc game'
     Backend.ArcadeAPI -> Backend.GamesAPI.LibraryRoute.get_library_item 'Get a game\'s library details, to confirm that the user has the game and to read its platform for the Arcade API\'s own check that a session\'s games are on one platform' {
         description 'Get a game\'s library details, to confirm that the user has the game and to read its platform for the Arcade API\'s own check that a session\'s games are on one platform
 Get release type and store IDs of a PC game

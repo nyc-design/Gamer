@@ -7,7 +7,7 @@ views {
 
         Backend.ClientAPI.SessionBuilderPageRoute.start_session -> Backend.ArcadeAPI.SessionsRoute.create_session 'Starts the session'
         Backend.ArcadeAPI.SessionsRoute.create_session -> Backend.GamesAPI.LibraryRoute.get_library_item 'Confirms the user has each game and reads its platform for the compatibility check'
-        Backend.ArcadeAPI.SessionsRoute.create_session -> Backend.GamesAPI.LibraryRoute.list_library_files 'Lists the files the session launches'
+        Backend.ArcadeAPI.SessionsRoute.create_session -> Backend.GamesAPI.LibraryRoute.list_library_files 'Lists the files of the release chosen for each game'
         Backend.ArcadeAPI.SessionsRoute.create_session -> Backend.SavesAPI.SavesRoute.create_checkout 'Checks out each chosen save slot'
         Backend.SavesAPI.SavesRoute.create_checkout -> Sigil 'Turn the current version into the native files of the session\'s emulator, with the paths where that emulator expects them'
         Backend.SavesAPI.SavesRoute.create_checkout -> LudusaviManifest 'Give the save folders of a PC game, so the session knows where to place the checked out save'

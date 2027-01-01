@@ -16,6 +16,7 @@ views {
         Frontend.WebApp.SessionBuilderPage -> Backend.ClientAPI.SessionBuilderPageRoute.list_session_builder_games 'Search the library as the user types, to add a game to the session'
         Backend.ClientAPI.SessionBuilderPageRoute.list_session_builder_games -> Backend.GamesAPI.LibraryRoute.list_library_items 'Searches the library'
         Frontend.WebApp.SessionBuilderPage -> Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder_choices 'Loads the choices again after each selection'
+        Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder_choices -> Backend.GamesAPI.LibraryRoute.get_library_item 'Releases of each added game, with the preferred or most recent one chosen'
         Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder_choices -> Backend.SavesAPI.SavesRoute.list_slots 'Save slots of each added game'
         Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder_choices -> Backend.ArcadeAPI.EmulatorsRoute.list_emulators 'Emulators for the platform, with their releases'
         Backend.ClientAPI.SessionBuilderPageRoute.get_session_builder_choices -> Backend.ArcadeAPI.FirmwareRoute.list_firmware 'Firmware the chosen emulator still misses'

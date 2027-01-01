@@ -223,6 +223,7 @@ Wireframe: [session-builder-page.excalidraw](../../../../.excalidraw/mobile/sess
 ### Session Builder Page Route
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder, #Arcade): Show list of available arcades through arcade api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/games, #LibraryItem): Search the library as the user types, to add a game to the session, through games api
+- CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #LibraryItem, #GameRelease): List the releases of each added game that are ready, to choose one per game, with the preferred release chosen first, or the most recently added release when the game has no preferred one, through games api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #SaveSlot): List the save slots of each added game, to choose one or none per game, through saves api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Emulator, #Arcade, #Tool, #EmulatorConfiguration, #ControllerMapping, #HotkeyProfile, #ShaderPreset): emulators, arcades, tools, and configurations through arcade api
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #Shader, #ShaderPreset): List the shipped shaders and the user's shader presets, to choose one or no shader, through arcade api
@@ -232,6 +233,7 @@ Wireframe: [session-builder-page.excalidraw](../../../../.excalidraw/mobile/sess
 - CAP(Session Builder Page, #Session Builder Page: GET /session-builder/choices, #EmulatorConfiguration, #Emulator): Warn about each setting of the chosen emulator configuration that the chosen emulator release does not have, through arcade api
 - CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session): session start through arcade api
 - CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session): Mark one added game as the launch game, which is the game the emulator starts, through arcade api
+- CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session, #GameRelease): Start each game with the release chosen for it through arcade api
 - CAP(Session Builder Page, #Session Builder Page: POST /session-builder/start, #Session, #SaveSlot): Require a save slot, existing or new, for the launch game only through arcade api
 
 ## Session Management Page (from Play Page)
@@ -602,6 +604,7 @@ The paths follow [docs/api-conventions.md](../../../../docs/api-conventions.md).
 - [ ] GET /session-builder/games
   - Games API: GET /library
 - [ ] GET /session-builder/choices
+  - Games API: GET /library/{item_id}
   - Saves API: GET /slots
   - Arcade API: GET /arcades
   - Arcade API: GET /emulators
