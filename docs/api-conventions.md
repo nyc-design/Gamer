@@ -40,7 +40,7 @@ These rules hold for every Gamer API: the Client API and the internal services. 
 
 15. **A save branch has an identifier but no record.** Each save version gets a branch identifier once, when it is created: the branch of its parent when it is the parent's first child, and its own identifier when it is a later child or has no parent. A branch is therefore named after its first version, and the name never changes. The Saves API lists branches with `GET /branches`, ends one with `DELETE /branches/{branch_id}`, which marks the version the branch is named after, and takes `branch_id` when a slot is pinned.
 
-16. **A caller never names a parent version to add a save.** A save is added through the thing it is added to, and the Saves API decides which version it follows: `POST /checkouts/{lease_id}/checkin` for a session's save, `POST /branches/{branch_id}/upload` for an upload onto a branch, and `POST /slots/{slot_id}/upload` for an upload that starts a new branch. There is no `POST /versions`.
+16. **A caller never names a parent version to add a save.** `POST /slots/{slot_id}/saves` is the one way to add a save, and there is no `POST /versions`. With a lease, the save follows the version that was checked out or the lease's previous save, and the lease stays active until `DELETE /checkouts/{lease_id}` releases it. Without a lease, the save follows the latest version of the branch the slot is pinned to. While a slot is checked out, uploading, a second checkout, pinning, ending a branch and deleting are refused.
 
 ## Capability notes
 

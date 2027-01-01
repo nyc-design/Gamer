@@ -20,9 +20,10 @@ hint: services/backend/saves_api
 - CAP(Client API, #Saves: PATCH /slots/{slot_id}, #SaveSlot, #SaveVersion): Pin a save slot to an older version of its branch, so that the next save starts a new branch from that version and the versions after it keep their branch
 - CAP(Client API, #Saves: DELETE /branches/{branch_id}, #SaveVersion): End a branch, which hides it, by marking the version the branch is named after as ended
 - CAP(Client API, #Saves: PUT /versions/{version_id}/keep, #SaveVersion): Keep a save version, so automatic pruning skips it, or stop keeping it
-- CAP(Client API, #Saves: POST /branches/{branch_id}/upload, #SaveVersion, #SaveSlot): Upload a save onto a branch. The Saves API adds it as a new version after the latest version of that branch, and pins the slot to that branch when the request asks for it
-- CAP(Client API, #Saves: POST /slots/{slot_id}/upload, #SaveVersion): Upload a save to a slot as a new branch that has no earlier versions
-- CAP(Client API, #Saves: POST /slots/{slot_id}/upload, #SaveSlot, #SaveVersion): Pin the save slot to the uploaded save's branch as part of the upload
+- CAP(Client API, #Saves: POST /slots/{slot_id}/saves, #SaveVersion, #SaveSlot): Upload a save to a slot, with no lease. The Saves API adds it as the next version of the branch the slot is pinned to, and the slot stays pinned to that branch
+- CAP(Client API, #Saves: POST /slots/{slot_id}/saves, #SaveSlot): Reject an upload with no lease while the slot is checked out
+- CAP(Client API, #Saves: PATCH /slots/{slot_id}, #SaveSlot): Reject a change of the pinned branch or version while the slot is checked out
+- CAP(Client API, #Saves: DELETE /branches/{branch_id}, #SaveSlot): Reject ending a branch while its slot is checked out
 - CAP(Client API, #Saves: GET /versions/{version_id}/export, #SaveVersion): Download a save version in a chosen format
 
 ### Captures Route
@@ -34,12 +35,15 @@ hint: services/backend/saves_api
 ## Arcade API
 
 ### Saves Route
-- CAP(Arcade API, #Saves: POST /slots/{slot_id}/checkout, #SaveSlot, #SaveLease, #SaveVersion): Check out save slot (the list of save files with their identifiers, relative paths and sizes, the lease and the base version)
+- CAP(Arcade API, #Saves: POST /slots/{slot_id}/checkout, #SaveSlot, #SaveLease, #SaveVersion): Check out save slot, which is refused while another lease on the slot is active (the list of save files with their identifiers, relative paths and sizes, the lease and the base version)
 - CAP(Arcade API, #Saves: GET /versions/files/{file_id}/resolve, #SaveVersion): Resolve the download link of one save file of a checked out version, at the moment the session WebDAV reads the file
-- CAP(Arcade API, #Saves: POST /checkouts/{lease_id}/checkin, #SaveSlot, #SaveVersion, #SaveLease): Check in the session's save files for a checked out slot, without naming a parent version. The Saves API adds the new version after the checked out version, releases the lease, and returns the new version with its branch, which the session shows as its save result. The call is safe to retry
-- CAP(Arcade API, #Saves: POST /checkouts/{lease_id}/checkin, #SaveVersion): Give each new version its branch identifier once, when it is created: the branch of its parent when it is the parent's first child, and its own identifier when it is a later child or has no parent. So a check-in continues the branch when nothing was added after the checked out version, and starts a new branch otherwise
-- CAP(Arcade API, #Saves: DELETE /checkouts/{lease_id}, #SaveLease): Release a checked out save slot that was not used
-- CAP(Arcade API, #Saves: GET /checkouts/{lease_id}, #SaveLease): Check whether an earlier save slot update was recorded
+- CAP(Arcade API, #Saves: POST /slots/{slot_id}/saves, #SaveSlot, #SaveVersion, #SaveLease): Save the session's files under its lease, without naming a parent version. The first save of a lease follows the version that was checked out, and each later save follows the lease's previous save. The lease stays active, so a session can save many times, and the answer has the new version with its branch, which the session shows as its save result
+- CAP(Arcade API, #Saves: POST /slots/{slot_id}/saves, #SaveVersion, #SaveLease): Make no new version when the files are identical to the lease's previous save, so a repeated call is harmless
+- CAP(Arcade API, #Saves: POST /slots/{slot_id}/saves, #SaveSlot, #SaveVersion, #SaveLease): Accept a save under a lease that has expired. When the slot's current version is no longer the save's parent, the save starts a side branch and the slot stays pinned where it is
+- CAP(Arcade API, #Saves: POST /slots/{slot_id}/saves, #SaveVersion): Give each new version its branch identifier once, when it is created: the branch of its parent when it is the parent's first child, and its own identifier when it is a later child or has no parent
+- CAP(Arcade API, #Saves: DELETE /checkouts/{lease_id}, #SaveLease): Release the lease of a checked out save slot, when the session ends or when the slot was not used. Saving never releases it
+- CAP(Arcade API, #Saves: GET /checkouts/{lease_id}, #SaveLease, #SaveVersion): Show a lease: whether it is still active, when it expires and the last version saved under it
+- CAP(Arcade API, #Saves: PUT /checkouts/{lease_id}/expiry, #SaveLease): Renew a lease before it expires, so a long session keeps its slot
 
 ### Captures Route
 - CAP(Arcade API, #Captures: POST /captures, #Capture): Add a capture for the session's save slot
@@ -54,13 +58,12 @@ hint: services/backend/saves_api
 - [ ] PATCH /slots/{slot_id}
 - [ ] DELETE /slots/{slot_id}
 - [ ] POST /slots/{slot_id}/checkout
-- [ ] POST /slots/{slot_id}/upload
-- [ ] POST /checkouts/{lease_id}/checkin
+- [ ] POST /slots/{slot_id}/saves
 - [ ] GET /checkouts/{lease_id}
+- [ ] PUT /checkouts/{lease_id}/expiry
 - [ ] DELETE /checkouts/{lease_id}
 - [ ] GET /branches
 - [ ] DELETE /branches/{branch_id}
-- [ ] POST /branches/{branch_id}/upload
 - [ ] GET /versions
 - [ ] GET /versions/files/{file_id}/resolve
 - [ ] PUT /versions/{version_id}/keep
