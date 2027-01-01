@@ -16,8 +16,9 @@ hint: services/backend/saves_api
 - CAP(Client API, #Saves: DELETE /slots/{slot_id}, #SaveSlot, #SaveVersion): Delete a save slot with its versions and branches (blocked while checked out)
 - CAP(Client API, #Saves: GET /versions, #SaveVersion): List the save versions of a save slot with the parent and the branch of each, or only the versions of the branch given in the query
 - CAP(Client API, #Saves: GET /branches, #SaveVersion, #SaveSlot): List the branches of the save slot given in the query, each with its identifier, its latest version, the version it split off after, whether it is ended and whether the slot is pinned to it. A branch is not stored: it is the versions that carry its identifier plus the versions they grew out of
-- CAP(Client API, #Saves: PATCH /slots/{slot_id}, #SaveSlot, #SaveVersion): Pin a save slot to another branch, named by its branch identifier
-- CAP(Client API, #Saves: PATCH /slots/{slot_id}, #SaveSlot, #SaveVersion): Pin a save slot to an older version of its branch, so that the next save starts a new branch from that version and the versions after it keep their branch
+- CAP(Client API, #Saves: PATCH /slots/{slot_id}, #SaveSlot): Pin a save slot to another branch, named by its branch identifier. A slot is pinned to a whole branch and never to an older version of one, so its current version is always the latest version of the pinned branch
+- CAP(Client API, #Saves: POST /versions/{version_id}/restore, #SaveVersion): Restore an older version as a new branch. The Saves API makes a copy of the version with a new identifier and the same parent, and the copy is the first version of the new branch, so the branch the version came from keeps every version
+- CAP(Client API, #Saves: POST /versions/{version_id}/restore, #SaveSlot): Reject restoring a version while its slot is checked out
 - CAP(Client API, #Saves: DELETE /branches/{branch_id}, #SaveVersion): End a branch, which hides it, by marking the version the branch is named after as ended
 - CAP(Client API, #Saves: PUT /versions/{version_id}/keep, #SaveVersion): Keep a save version, so automatic pruning skips it, or stop keeping it
 - CAP(Client API, #Saves: POST /slots/{slot_id}/saves, #SaveVersion, #SaveSlot): Upload a save to a slot, with no lease. The Saves API adds it as the next version of the branch the slot is pinned to, and the slot stays pinned to that branch
@@ -67,6 +68,7 @@ hint: services/backend/saves_api
 - [ ] GET /versions
 - [ ] GET /versions/files/{file_id}/resolve
 - [ ] PUT /versions/{version_id}/keep
+- [ ] POST /versions/{version_id}/restore
 - [ ] GET /versions/{version_id}/export
 
 ## Captures Route

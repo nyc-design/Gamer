@@ -122,7 +122,7 @@ Wireframe: [save-slot-modal.excalidraw](../../../../.excalidraw/mobile/save-slot
 - CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/{slot_id}/name, #SaveSlot): Rename a save slot through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: DELETE /save-slots/{slot_id}, #SaveSlot, #SaveVersion): Delete a save slot through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/{slot_id}/branch, #SaveSlot, #SaveVersion): Pin the slot to another branch through saves api
-- CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/{slot_id}/branch, #SaveSlot, #SaveVersion): Go back to an older version of the pinned branch, so that the next save starts a new branch from that version, through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/versions/{version_id}/restore, #SaveSlot, #SaveVersion): Restore an older version, which makes a copy of it as the first version of a new branch and pins the slot to that branch, so the branch it came from keeps every version, through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: DELETE /save-slots/branches/{branch_id}, #SaveVersion): End a branch, which hides it, through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/versions/{version_id}/keep, #SaveVersion): Keep a save version, so automatic pruning skips it, or stop keeping it, through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: GET /save-slots/versions/{version_id}/export, #SaveVersion): Download a save version in a chosen format through saves api
@@ -474,6 +474,7 @@ The paths follow [docs/api-conventions.md](../../../../docs/api-conventions.md).
 - [ ] DELETE /save-slots/branches/{branch_id}
 - [ ] POST /save-slots/{slot_id}/saves
 - [ ] PUT /save-slots/versions/{version_id}/keep
+- [ ] POST /save-slots/versions/{version_id}/restore
 - [ ] GET /save-slots/versions/{version_id}/export
 - [ ] POST /save-slots/branches/{branch_id}/copy
 - [ ] DELETE /save-slots/{slot_id}
