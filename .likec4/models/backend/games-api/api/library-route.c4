@@ -6,7 +6,8 @@ model {
 
             endpoint create_library_item {
                 title 'Games: POST /library'
-                description 'Client API: Game addition, which adds the game to the library with its first release'
+                description 'Client API: Game addition, which adds the game to the library with its first release
+Client API: Fill the executable path of the first release of a PC game when the data of its store names the executable, and leave it empty otherwise'
                 -> Database.GamesDatabase.LibraryItems 'reads and writes'
                 -> Database.GamesDatabase.GameReleases 'reads and writes'
                 -> Database.GamesDatabase.GameFiles 'reads and writes'
@@ -64,6 +65,7 @@ Arcade API: Check release availability for a game added during a session'
             endpoint create_library_release {
                 title 'Games: POST /library/releases'
                 description 'Client API: Add another release of a game from a source entry, an upload, a torrent or a link
+Client API: Fill the executable path of a new PC release when the data of its store names the executable, and leave it empty otherwise
 Client API: Add an update to a release, which creates a new release and keeps the release it was added to
 Client API: Replace a release of a game, keeping the old release until the new one is ready'
                 -> Database.GamesDatabase.GameReleases 'reads and writes'
@@ -83,6 +85,7 @@ Compare the IGDB ID returned for a hash with the game the source entry was match
             endpoint update_library_release {
                 title 'Games: PATCH /library/releases/{release_id}'
                 description 'Client API: Correct the identification of a release
+Client API: Set the executable path of a PC release to one of its files
 Client API: Move the storage location of a release
 Client API: Dismiss identification warnings of a release'
                 -> Database.GamesDatabase.GameReleases 'reads and writes'

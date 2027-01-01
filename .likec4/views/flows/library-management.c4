@@ -16,6 +16,8 @@ views {
         Backend.ClientAPI.GameDetailsPageRoute.get_game -> Backend.SavesAPI.CapturesRoute.list_captures 'Captures of the game'
         Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.set_game_preferred_release 'Choose the release that Play launches, or clear the choice so the most recently added release launches'
         Backend.ClientAPI.GameDetailsPageRoute.set_game_preferred_release -> Backend.GamesAPI.LibraryRoute.update_library_item 'Sets or clears the preferred release'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.set_game_release_executable_path 'Choose the file of a PC release that Play starts, from the files of the release, when Gamer found none or found the wrong one'
+        Backend.ClientAPI.GameDetailsPageRoute.set_game_release_executable_path -> Backend.GamesAPI.LibraryRoute.update_library_release 'Sets the file a PC release starts'
         Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.move_game_release 'Move storage location of a release'
         Backend.ClientAPI.GameDetailsPageRoute.move_game_release -> Backend.GamesAPI.LibraryRoute.update_library_release 'Moves the storage location of the release'
         Backend.GamesAPI.LibraryRoute.update_library_release -> Backend.StorageAPI.FilesRoute.update_file 'Moves each file to the other storage location'

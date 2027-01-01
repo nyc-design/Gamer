@@ -96,6 +96,7 @@ Wireframe: [game-details-page.excalidraw](../../../../.excalidraw/mobile/game-de
 - CAP(Game Details Page, #Game Details Page: GET /games/files/{file_id}/resolve, #GameFile): Download a file of a release or a DLC through games api
 - CAP(Game Details Page, #Game Details Page: PUT /games/{game_id}/preferred-release, #LibraryItem): Choose the release that Play launches, or clear the choice so the most recently added release launches, through games api
 - CAP(Game Details Page, #Game Details Page: PUT /games/releases/{release_id}/identification, #GameRelease): Correct the identification of a release through games api
+- CAP(Game Details Page, #Game Details Page: PUT /games/releases/{release_id}/executable-path, #GameRelease, #GameFile): Choose the file of a PC release that Play starts, from the files of the release, when Gamer found none or found the wrong one, through games api
 - CAP(Game Details Page, #Game Details Page: POST /games/releases/{release_id}/move, #GameRelease, #GameFile): Move storage location of a release through games api
 - CAP(Game Details Page, #Game Details Page: POST /games/releases/{release_id}/dismiss-warnings, #GameRelease): Dismiss identification warnings of a release through games api
 - CAP(Game Details Page, #Game Details Page: DELETE /games/releases/{release_id}, #GameRelease, #GameFile): release deletion through games api
@@ -482,6 +483,8 @@ The paths follow [docs/api-conventions.md](../../../../docs/api-conventions.md).
   - Games API: POST /library
   - Games API: POST /library/releases
 - [ ] PUT /games/releases/{release_id}/identification
+  - Games API: PATCH /library/releases/{release_id}
+- [ ] PUT /games/releases/{release_id}/executable-path
   - Games API: PATCH /library/releases/{release_id}
 - [ ] POST /games/releases/{release_id}/move
   - Games API: PATCH /library/releases/{release_id}

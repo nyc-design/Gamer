@@ -32,14 +32,17 @@ hint: services/backend/games_api
 
 ### Library Route
 - CAP(Client API, #Library: POST /library, #LibraryItem, #GameRelease, #GameFile): Game addition, which adds the game to the library with its first release
+- CAP(Client API, #Library: POST /library, #GameRelease, #GameFile): Fill the executable path of the first release of a PC game when the data of its store names the executable, and leave it empty otherwise
 - CAP(Client API, #Library: GET /library, #LibraryItem): List and search games
 - CAP(Client API, #Library: GET /library/{item_id}, #LibraryItem, #GameRelease, #GameDlc, #GameFile): Game library details with every release and DLC, their files, identification, warnings and addition progress
 - CAP(Client API, #Library: PATCH /library/{item_id}, #LibraryItem): Set or clear the preferred release of a game
 - CAP(Client API, #Library: DELETE /library/{item_id}, #LibraryItem, #GameRelease, #GameDlc): Delete games
 - CAP(Client API, #Library: POST /library/releases, #GameRelease, #GameFile): Add another release of a game from a source entry, an upload, a torrent or a link
+- CAP(Client API, #Library: POST /library/releases, #GameRelease, #GameFile): Fill the executable path of a new PC release when the data of its store names the executable, and leave it empty otherwise
 - CAP(Client API, #Library: POST /library/releases, #GameRelease, #GameFile): Add an update to a release, which creates a new release and keeps the release it was added to
 - CAP(Client API, #Library: POST /library/releases, #GameRelease, #GameFile): Replace a release of a game, keeping the old release until the new one is ready
 - CAP(Client API, #Library: PATCH /library/releases/{release_id}, #GameRelease): Correct the identification of a release
+- CAP(Client API, #Library: PATCH /library/releases/{release_id}, #GameRelease, #GameFile): Set the executable path of a PC release to one of its files
 - CAP(Client API, #Library: PATCH /library/releases/{release_id}, #GameRelease, #GameFile): Move the storage location of a release
 - CAP(Client API, #Library: PATCH /library/releases/{release_id}, #GameRelease): Dismiss identification warnings of a release
 - CAP(Client API, #Library: DELETE /library/releases/{release_id}, #GameRelease, #GameFile): Delete a release, and its files when no other release or DLC uses them

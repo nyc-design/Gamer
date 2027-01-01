@@ -45,6 +45,12 @@ Game Details Page: Replace a release of a game'
                 -> Backend.GamesAPI.LibraryRoute.update_library_release 'calls PATCH /library/releases/{release_id}'
             }
 
+            endpoint set_game_release_executable_path {
+                title 'Client: PUT /games/releases/{release_id}/executable-path'
+                description 'Game Details Page: Choose the file of a PC release that Play starts, from the files of the release, when Gamer found none or found the wrong one'
+                -> Backend.GamesAPI.LibraryRoute.update_library_release 'calls PATCH /library/releases/{release_id}'
+            }
+
             endpoint move_game_release {
                 title 'Client: POST /games/releases/{release_id}/move'
                 description 'Game Details Page: Move storage location of a release'
