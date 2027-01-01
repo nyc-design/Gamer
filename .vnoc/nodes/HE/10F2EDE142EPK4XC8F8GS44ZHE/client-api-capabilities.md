@@ -104,7 +104,7 @@ Wireframe: [game-details-page.excalidraw](../../../../.excalidraw/mobile/game-de
 - CAP(Game Details Page, #Game Details Page: POST /games/dlc/{dlc_id}/move, #GameDlc, #GameFile): Move storage location of a DLC through games api
 - CAP(Game Details Page, #Game Details Page: POST /games/dlc/{dlc_id}/dismiss-warnings, #GameDlc): Dismiss identification warnings of a DLC through games api
 - CAP(Game Details Page, #Game Details Page: DELETE /games/dlc/{dlc_id}, #GameDlc, #GameFile): DLC deletion through games api
-- CAP(Game Details Page, #Game Details Page: GET /games/{game_id}/sources, #SourceEntry): List the source entries matched to the game, with their content type, through games API
+- CAP(Game Details Page, #Game Details Page: GET /games/{game_id}, #SourceEntry): List the source entries matched to the game, with their content type, through games API
 - CAP(Game Details Page, #Game Details Page: POST /games/assets, #Asset): Upload game / platform / manufacturer assets through games api
 - CAP(Game Details Page, #Game Details Page: DELETE /games/assets/{asset_id}, #Asset): Delete game / platform / manufacturer assets through games api
 - CAP(Game Details Page, #Game Details Page: GET /games/captures/{capture_id}/resolve, #Capture): Download / view capture for a game / save slot through saves api
@@ -446,7 +446,6 @@ The paths follow [docs/api-conventions.md](../../../../docs/api-conventions.md).
 
 ## Game Details Page Route
 - [ ] GET /games/{game_id}
-- [ ] GET /games/{game_id}/sources
 - [ ] GET /games/{game_id}/additions
 - [ ] PUT /games/{game_id}/preferred-release
 - [ ] POST /games/releases

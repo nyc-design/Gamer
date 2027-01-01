@@ -24,7 +24,7 @@ These rules hold for every Gamer API: the Client API and the internal services. 
 
 ## Who calls what
 
-9. **The Client API follows the web app's pages.** It is a backend for the frontend, so its routes are named after pages and its endpoints after what a page shows and does. A part of one page's data keeps the page's identifier, such as `GET /games/{game_id}/sources` and `GET /sessions/{session_id}/choices`.
+9. **The Client API follows the web app's pages.** It is a backend for the frontend, so its routes are named after pages and its endpoints after what a page shows and does. A part of one page's data keeps the page's identifier, such as `GET /games/{game_id}/additions` and `GET /sessions/{session_id}/choices`.
 
 10. **The Games API and the Saves API resolve their own files.** Each has its own `/resolve` endpoints, which call the Storage API behind them. A caller of the Games API or the Saves API never needs the Storage API.
 
