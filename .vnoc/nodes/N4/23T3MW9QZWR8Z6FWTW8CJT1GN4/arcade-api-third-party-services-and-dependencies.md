@@ -17,12 +17,12 @@ The hosted Redis that carries the nudge to an Arcade Agent. The Arcade API publi
 ### Sessions Route
 - DEP(Upstash Redis, #Sessions: POST /sessions, #Command, #public-api): Publish a nudge to the arcade when the session's first commands are released
 - DEP(Upstash Redis, #Sessions: POST /sessions/{session_id}/stop, #Command, #public-api): Publish a nudge when the end commands are released
-- DEP(Upstash Redis, #Sessions: PATCH /sessions/{session_id}/configurations, #Command, #public-api): Publish a nudge for the command that applies a changed configuration
-- DEP(Upstash Redis, #Sessions: POST /sessions/{session_id}/additions, #Command, #public-api): Publish a nudge for the commands that add a game, save slot or tool
+- DEP(Upstash Redis, #Sessions: PATCH /sessions/{session_id}, #Command, #public-api): Publish a nudge for the command that applies a changed configuration
+- DEP(Upstash Redis, #Sessions: PATCH /sessions/{session_id}, #Command, #public-api): Publish a nudge for the commands that add a game, save slot or tool
 - DEP(Upstash Redis, #Sessions: POST /sessions/{session_id}/actions, #Command, #public-api): Publish a nudge for an action command
 
-### Commands Route
-- DEP(Upstash Redis, #Commands: POST /arcades/commands/{command_id}/finished, #Command, #public-api): Publish a nudge when a finished command releases the commands that waited for it
+### Agent Route
+- DEP(Upstash Redis, #Agent: POST /agent/commands/{command_id}/finished, #Command, #public-api): Publish a nudge when a finished command releases the commands that waited for it
 
 ## RetroBIOS
 
@@ -39,8 +39,8 @@ A data set that lists the firmware and BIOS files each emulator and platform nee
 
 A package for Ed25519 signatures, such as `cryptography`. Every command carries a signed envelope, and the agent runs a script only when the signature is valid. The package is a proposal; the wire format is fixed by the arcade contract in `nyc-design/Gamer-Arcade`.
 
-### Commands Route
-- DEP(Signing library, #Commands: POST /arcades/{arcade_id}/commands/claim, #Command, #library): Sign the envelope of each command the agent claims
+### Agent Route
+- DEP(Signing library, #Agent: POST /agent/commands/claim, #Command, #library): Sign the envelope of each command the agent claims
 
 ## jsonschema
 

@@ -269,9 +269,9 @@ Wireframe: [session-addition-modal.excalidraw](../../../../.excalidraw/mobile/se
 - CAP(Session Addition Modal, #Session Management Page: GET /sessions/{session_id}/games, #LibraryItem): Search the library as the user types, for a game to add to the running session, through games api
 - CAP(Session Addition Modal, #Session Management Page: GET /sessions/{session_id}/choices, #SaveSlot): List the save slots of a game of the session, to choose one, a new one or none, through saves api
 - CAP(Session Addition Modal, #Session Management Page: GET /sessions/{session_id}/choices, #Tool): List the tools that work with the session's emulator, with the options of each, through arcade api
-- CAP(Session Addition Modal, #Session Management Page: POST /sessions/{session_id}/additions, #Session, #LibraryItem, #SaveSlot): Add a game to the running session, with a save slot or none, through Arcade API
-- CAP(Session Addition Modal, #Session Management Page: POST /sessions/{session_id}/additions, #Session, #SaveSlot): Give a save slot to a game of the session that has none through Arcade API
-- CAP(Session Addition Modal, #Session Management Page: POST /sessions/{session_id}/additions, #Session, #Tool): Add a tool to the running session, with its option values, through Arcade API
+- CAP(Session Addition Modal, #Session Management Page: PATCH /sessions/{session_id}, #Session, #LibraryItem, #SaveSlot): Add a game to the running session, with a save slot or none, through Arcade API
+- CAP(Session Addition Modal, #Session Management Page: PATCH /sessions/{session_id}, #Session, #SaveSlot): Give a save slot to a game of the session that has none through Arcade API
+- CAP(Session Addition Modal, #Session Management Page: PATCH /sessions/{session_id}, #Session, #Tool): Add a tool to the running session, with its option values, through Arcade API
 
 ## Session Configuration Modal (from Session Management Page)
 
@@ -282,7 +282,7 @@ Wireframe: [session-configuration-modal.excalidraw](../../../../.excalidraw/mobi
 ### Session Management Page Route
 - CAP(Session Configuration Modal, #Session Management Page: GET /sessions/{session_id}/choices, #Configuration): List the controller mappings, hotkey profiles and shaders the session can switch to through arcade api
 - CAP(Session Configuration Modal, #Session Management Page: GET /sessions/{session_id}/choices, #Configuration, #Emulator, #Tool): Show how many bindings of each hotkey profile work in this session through arcade api
-- CAP(Session Configuration Modal, #Session Management Page: PUT /sessions/{session_id}/configurations, #Session, #Configuration): Change controls, hotkeys, or shaders during session through Arcade API
+- CAP(Session Configuration Modal, #Session Management Page: PATCH /sessions/{session_id}, #Session, #Configuration): Change controls, hotkeys, or shaders during session through Arcade API
 
 ## Workshop Page
 
@@ -521,8 +521,7 @@ A path holds one identifier, which is the thing the call acts on. A child is add
 - [ ] GET /sessions/{session_id}
 - [ ] GET /sessions/{session_id}/choices
 - [ ] GET /sessions/{session_id}/games
-- [ ] PUT /sessions/{session_id}/configurations
-- [ ] POST /sessions/{session_id}/additions
+- [ ] PATCH /sessions/{session_id}
 - [ ] POST /sessions/{session_id}/actions
 - [ ] POST /sessions/{session_id}/end
 

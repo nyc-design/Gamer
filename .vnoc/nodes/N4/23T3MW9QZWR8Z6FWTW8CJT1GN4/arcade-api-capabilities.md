@@ -9,7 +9,7 @@ hint: services/backend/arcade_api
 ### Arcades Route
 - CAP(Client API, #Arcades: GET /arcades, #Arcade): Show list of available arcades
 - CAP(Client API, #Arcades: DELETE /arcades/{arcade_id}, #Arcade): Delete an arcade
-- CAP(Client API, #Arcades: POST /arcades/enrollment-codes, #EnrollmentCode): give arcade enrollment code
+- CAP(Client API, #Arcades: POST /arcades/enrollment-codes, #EnrollmentCode): Create a one-time enrollment code for a signed-in user, which the user gives to the Arcade Agent on a new machine
 
 ### Sessions Route
 - CAP(Client API, #Sessions: POST /sessions, #Session, #Command): Start session
@@ -22,9 +22,10 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session): Show Punktfunk connection details
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #Emulator, #Tool, #Configuration): Show what the session runs: its games with the launch game marked, their save slots, the emulator and its release, the tools with their option values, and the configurations
 - CAP(Client API, #Sessions: POST /sessions/{session_id}/stop, #Session, #Command): End session
-- CAP(Client API, #Sessions: PATCH /sessions/{session_id}/configurations, #Session, #Configuration, #Command): Allow configuration change during session
+- CAP(Client API, #Sessions: PATCH /sessions/{session_id}, #Session, #Configuration, #Command): Switch the controller mapping, hotkey profile or shader of a running session, through optional fields of the same request that adds games, save slots and tools
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #Command): Show status of configuration change during session
-- CAP(Client API, #Sessions: POST /sessions/{session_id}/additions, #Session, #Command): Add game, save slot, or tool during session
+- CAP(Client API, #Sessions: PATCH /sessions/{session_id}, #Session, #Command): Add a game, a save slot for a game that has none, or a tool to a running session, through add-only fields, so nothing is removed from a session
+- CAP(Client API, #Sessions: PATCH /sessions/{session_id}, #Session, #Command): Return the commands a change queued, so that the status of each can be shown
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #Command): Show status of additions to session
 - CAP(Client API, #Sessions: POST /sessions/{session_id}/actions, #Session, #Command): Initiate action
 - CAP(Client API, #Sessions: GET /sessions/{session_id}/actions, #Session, #Command): Show status of actions
@@ -123,18 +124,18 @@ hint: services/backend/arcade_api
 
 ## Arcade Agent
 
-### Arcades Route
-- CAP(Arcade Agent, #Arcades: POST /arcades/enroll, #EnrollmentCode, #Arcade): Enrollment code validation and registration info return
+Every call of the Arcade Agent goes to the Agent Route, which no other caller uses. After enrollment the agent sends its credential on each call, and the credential names the arcade, so no path holds an arcade identifier.
 
-### Commands Route
-- CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/claim, #Command, #Arcade): Claim commands
-- CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/claim, #Command, #Session, #Emulator): Get the launch command with the release's arguments and environment filled in for the session
-- CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/claim, #Command, #Session, #Tool): Get each selected tool's part of the start: a command before launch, arguments around the emulator, or a process alongside it
-- CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/claim, #Command, #Session, #Configuration): Get the config files to place, with the release's action triggers and controller bindings written in
-- CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/claim, #Command, #Session, #Emulator, #Tool): Get an action to carry out: the release's trigger for a shipped emulator action, and otherwise the action's key press with its target window or its command
-- CAP(Arcade Agent, #Commands: POST /arcades/commands/{command_id}/markers, #Command): Report commands progress and results
-- CAP(Arcade Agent, #Commands: POST /arcades/commands/{command_id}/markers, #Command): Report tailnet address
-- CAP(Arcade Agent, #Commands: POST /arcades/commands/{command_id}/finished, #Command, #Session): Report that a command finished
+### Agent Route
+- CAP(Arcade Agent, #Agent: POST /agent/enroll, #EnrollmentCode, #Arcade): Enrollment code validation and registration info return
+- CAP(Arcade Agent, #Agent: POST /agent/commands/claim, #Command, #Arcade): Claim commands
+- CAP(Arcade Agent, #Agent: POST /agent/commands/claim, #Command, #Session, #Emulator): Get the launch command with the release's arguments and environment filled in for the session
+- CAP(Arcade Agent, #Agent: POST /agent/commands/claim, #Command, #Session, #Tool): Get each selected tool's part of the start: a command before launch, arguments around the emulator, or a process alongside it
+- CAP(Arcade Agent, #Agent: POST /agent/commands/claim, #Command, #Session, #Configuration): Get the config files to place, with the release's action triggers and controller bindings written in
+- CAP(Arcade Agent, #Agent: POST /agent/commands/claim, #Command, #Session, #Emulator, #Tool): Get an action to carry out: the release's trigger for a shipped emulator action, and otherwise the action's key press with its target window or its command
+- CAP(Arcade Agent, #Agent: POST /agent/commands/{command_id}/markers, #Command): Report commands progress and results
+- CAP(Arcade Agent, #Agent: POST /agent/commands/{command_id}/markers, #Command): Report tailnet address
+- CAP(Arcade Agent, #Agent: POST /agent/commands/{command_id}/finished, #Command, #Session): Report that a command finished
 
 ## Gamer deployment
 
@@ -159,21 +160,20 @@ hint: services/backend/arcade_api
 ## Arcades Route
 - [ ] GET /arcades
 - [ ] POST /arcades/enrollment-codes
-- [ ] POST /arcades/enroll
 - [ ] DELETE /arcades/{arcade_id}
 
-## Commands Route
-- [ ] POST /arcades/{arcade_id}/commands/claim
-- [ ] POST /arcades/commands/{command_id}/markers
-- [ ] POST /arcades/commands/{command_id}/finished
+## Agent Route
+- [ ] POST /agent/enroll
+- [ ] POST /agent/commands/claim
+- [ ] POST /agent/commands/{command_id}/markers
+- [ ] POST /agent/commands/{command_id}/finished
 
 ## Sessions Route
 - [ ] POST /sessions
 - [ ] GET /sessions
 - [ ] GET /sessions/{session_id}
 - [ ] POST /sessions/{session_id}/stop
-- [ ] PATCH /sessions/{session_id}/configurations
-- [ ] POST /sessions/{session_id}/additions
+- [ ] PATCH /sessions/{session_id}
 - [ ] POST /sessions/{session_id}/actions
 - [ ] GET /sessions/{session_id}/actions
 
