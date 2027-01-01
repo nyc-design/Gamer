@@ -14,6 +14,7 @@ hint: services/backend/arcade_api
 ### Sessions Route
 - CAP(Client API, #Sessions: POST /sessions, #Session, #Command): Start session
 - CAP(Client API, #Sessions: POST /sessions, #Session, #Command): Start a session with one launch game and any number of other games, each with the save slot chosen for it or none
+- CAP(Client API, #Sessions: POST /sessions, #Session): Refuse to start a session when the user does not have one of its games or the games are not all on one platform, by getting each game from the Games API and comparing the platforms in the Arcade API
 - CAP(Client API, #Sessions: GET /sessions, #Session): List the user's sessions
 - CAP(Client API, #Sessions: GET /sessions, #Session): Filter the user's sessions by active or past, and by arcade
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session): Check session status, including recovering or removing a stale or failed session
