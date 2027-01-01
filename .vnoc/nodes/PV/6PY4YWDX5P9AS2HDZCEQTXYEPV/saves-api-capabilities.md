@@ -29,7 +29,7 @@ hint: services/backend/saves_api
 ### Captures Route
 - CAP(Client API, #Captures: GET /captures, #Capture): List captures for a game / save slot
 - CAP(Client API, #Captures: GET /captures/{capture_id}/resolve, #Capture): View / download a capture
-- CAP(Client API, #Captures: PATCH /captures/{capture_id}, #Capture): Edit a capture
+- CAP(Client API, #Captures: PATCH /captures/{capture_id}, #Capture): Rename a capture or change its caption
 - CAP(Client API, #Captures: DELETE /captures/{capture_id}, #Capture): Delete a capture
 
 ## Arcade API

@@ -108,7 +108,7 @@ Wireframe: [game-details-page.excalidraw](../../../../.excalidraw/mobile/game-de
 - CAP(Game Details Page, #Game Details Page: POST /games/assets, #Asset): Upload game / platform / manufacturer assets through games api
 - CAP(Game Details Page, #Game Details Page: DELETE /games/assets/{asset_id}, #Asset): Delete game / platform / manufacturer assets through games api
 - CAP(Game Details Page, #Game Details Page: GET /games/captures/{capture_id}/resolve, #Capture): Download / view capture for a game / save slot through saves api
-- CAP(Game Details Page, #Game Details Page: PATCH /games/captures/{capture_id}, #Capture): Edit capture for a game / save slot through saves api
+- CAP(Game Details Page, #Game Details Page: PATCH /games/captures/{capture_id}, #Capture): Rename a capture or change its caption through saves api
 - CAP(Game Details Page, #Game Details Page: DELETE /games/captures/{capture_id}, #Capture): Delete capture for a game / save slot through saves api
 
 ## Save Slot Modal (from Game Details Page)
