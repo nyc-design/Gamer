@@ -59,7 +59,7 @@ hint: services/backend/games_api
 ## Arcade API
 
 ### Library Route
-- CAP(Arcade API, #Library: GET /library/{item_id}, #LibraryItem): Get the platform of a game a user has, or an error when the user does not have the game, so that the Arcade API can check a session's games itself
+- CAP(Arcade API, #Library: GET /library/{item_id}, #LibraryItem): Get a game's library details, to confirm that the user has the game and to read its platform for the Arcade API's own check that a session's games are on one platform
 - CAP(Arcade API, #Library: GET /library/{item_id}, #GameRelease): Get release type and store IDs of a PC game
 - CAP(Arcade API, #Library: GET /library/{item_id}, #GameRelease): Check release availability for a game added during a session
 - CAP(Arcade API, #Library: GET /library/{item_id}/files, #LibraryItem, #GameRelease, #GameDlc, #GameFile): List the files a session launches with their sizes, relative paths and roles for the session WebDAV, which are the files of the preferred or most recently added release, the compatible DLC and a generated playlist for a multi-disc game
