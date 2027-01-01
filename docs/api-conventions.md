@@ -38,7 +38,7 @@ These rules hold for every Gamer API: the Client API and the internal services. 
 
 14. **There is no shared configuration record.** Controller mappings, hotkey profiles, shader presets and emulator configurations are four record types, each with its own model, because they share no fields. The first three have their own routes in the Arcade API, and emulator configurations are in the Emulators Route as `/emulators/configurations`.
 
-15. **A save branch is read-only in the Saves API.** Branches are worked out from save versions and have no identifier, so `GET /branches` lists them and every write names a version: pinning a slot, adding a version after another, and ending a branch by marking its latest version.
+15. **A save branch has an identifier but no record.** Each save version gets a branch identifier once, when it is created: the branch of its parent when it is the parent's first child, and its own identifier when it is a later child or has no parent. A branch is therefore named after its first version, and the name never changes. The Saves API lists branches with `GET /branches`, ends one with `DELETE /branches/{branch_id}`, which marks the version the branch is named after, and takes `branch_id` when a slot is pinned or a save is uploaded.
 
 ## Capability notes
 

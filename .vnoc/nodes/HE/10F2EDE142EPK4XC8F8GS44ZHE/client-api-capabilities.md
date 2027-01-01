@@ -122,11 +122,11 @@ Wireframe: [save-slot-modal.excalidraw](../../../../.excalidraw/mobile/save-slot
 - CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/{slot_id}/name, #SaveSlot): Rename a save slot through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: DELETE /save-slots/{slot_id}, #SaveSlot, #SaveVersion): Delete a save slot through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/{slot_id}/branch, #SaveSlot, #SaveVersion): Pin the slot to another branch through saves api
-- CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/{slot_id}/branch, #SaveSlot, #SaveVersion): Go back to an older version of the pinned branch, which leaves the newer versions as another branch, through saves api
-- CAP(Save Slot Modal, #Save Slot Modal: DELETE /save-slots/versions/{version_id}/branch, #SaveVersion): End a branch, which hides it, through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/{slot_id}/branch, #SaveSlot, #SaveVersion): Go back to an older version of the pinned branch, so that the next save starts a new branch from that version, through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: DELETE /save-slots/branches/{branch_id}, #SaveVersion): End a branch, which hides it, through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: PUT /save-slots/versions/{version_id}/keep, #SaveVersion): Keep a save version, so automatic pruning skips it, or stop keeping it, through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: GET /save-slots/versions/{version_id}/export, #SaveVersion): Download a save version in a chosen format through saves api
-- CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/versions/{version_id}/copy, #SaveSlot, #SaveVersion): Create a save slot from the latest version of a branch through saves api
+- CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/branches/{branch_id}/copy, #SaveSlot, #SaveVersion): Create a save slot from the latest version of a branch through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/versions, #SaveVersion): Upload a save onto an existing branch, as a new version after the latest version of that branch, through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/versions, #SaveVersion): Upload a save as a new branch that has no earlier versions through saves api
 - CAP(Save Slot Modal, #Save Slot Modal: POST /save-slots/versions, #SaveSlot, #SaveVersion): Pin the slot to the branch of the uploaded save as part of the upload through saves api
@@ -255,7 +255,7 @@ Wireframe: [session-management-page.excalidraw](../../../../.excalidraw/mobile/s
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #HotkeyProfile): List the bindings of the session's hotkey profile that work in this session through Arcade API
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #Command): Show the error and the end of the log when a command such as launch fails through Arcade API
 - CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session): show Punktfunk connection details through Arcade API
-- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #SaveVersion): show save slot result through Arcade API + Saves API
+- CAP(Session Management Page, #Session Management Page: GET /sessions/{session_id}, #Session, #SaveVersion): show save slot result, which is the new version and its branch, through Arcade API
 - CAP(Session Management Page, #Session Management Page: POST /sessions/{session_id}/actions, #Session, #Command): Initiate action through Arcade API
 - CAP(Session Management Page, #Session Management Page: POST /sessions/{session_id}/end, #Session): end session through Arcade API
 
@@ -473,11 +473,11 @@ The paths follow [docs/api-conventions.md](../../../../docs/api-conventions.md).
 - [ ] GET /save-slots/{slot_id}
 - [ ] PUT /save-slots/{slot_id}/name
 - [ ] PUT /save-slots/{slot_id}/branch
-- [ ] DELETE /save-slots/versions/{version_id}/branch
+- [ ] DELETE /save-slots/branches/{branch_id}
 - [ ] POST /save-slots/versions
 - [ ] PUT /save-slots/versions/{version_id}/keep
 - [ ] GET /save-slots/versions/{version_id}/export
-- [ ] POST /save-slots/versions/{version_id}/copy
+- [ ] POST /save-slots/branches/{branch_id}/copy
 - [ ] DELETE /save-slots/{slot_id}
 
 ## Configurations Page Route
