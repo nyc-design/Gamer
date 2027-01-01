@@ -22,7 +22,7 @@ The hosted Redis that carries the nudge to an Arcade Agent. The Arcade API publi
 - DEP(Upstash Redis, #Sessions: POST /sessions/{session_id}/actions, #Command, #public-api): Publish a nudge for an action command
 
 ### Commands Route
-- DEP(Upstash Redis, #Commands: POST /arcades/{arcade_id}/commands/{command_id}/finished, #Command, #public-api): Publish a nudge when a finished command releases the commands that waited for it
+- DEP(Upstash Redis, #Commands: POST /arcades/commands/{command_id}/finished, #Command, #public-api): Publish a nudge when a finished command releases the commands that waited for it
 
 ## RetroBIOS
 

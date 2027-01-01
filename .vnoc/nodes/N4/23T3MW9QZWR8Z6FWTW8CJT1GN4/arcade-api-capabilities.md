@@ -131,9 +131,9 @@ hint: services/backend/arcade_api
 - CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/claim, #Command, #Session, #Tool): Get each selected tool's part of the start: a command before launch, arguments around the emulator, or a process alongside it
 - CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/claim, #Command, #Session, #Configuration): Get the config files to place, with the release's action triggers and controller bindings written in
 - CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/claim, #Command, #Session, #Emulator, #Tool): Get an action to carry out: the release's trigger for a shipped emulator action, and otherwise the action's key press with its target window or its command
-- CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/{command_id}/markers, #Command): Report commands progress and results
-- CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/{command_id}/markers, #Command): Report tailnet address
-- CAP(Arcade Agent, #Commands: POST /arcades/{arcade_id}/commands/{command_id}/finished, #Command, #Session): Report that a command finished
+- CAP(Arcade Agent, #Commands: POST /arcades/commands/{command_id}/markers, #Command): Report commands progress and results
+- CAP(Arcade Agent, #Commands: POST /arcades/commands/{command_id}/markers, #Command): Report tailnet address
+- CAP(Arcade Agent, #Commands: POST /arcades/commands/{command_id}/finished, #Command, #Session): Report that a command finished
 
 ## Gamer deployment
 
@@ -162,8 +162,8 @@ hint: services/backend/arcade_api
 
 ## Commands Route
 - [ ] POST /arcades/{arcade_id}/commands/claim
-- [ ] POST /arcades/{arcade_id}/commands/{command_id}/markers
-- [ ] POST /arcades/{arcade_id}/commands/{command_id}/finished
+- [ ] POST /arcades/commands/{command_id}/markers
+- [ ] POST /arcades/commands/{command_id}/finished
 
 ## Sessions Route
 - [ ] POST /sessions
