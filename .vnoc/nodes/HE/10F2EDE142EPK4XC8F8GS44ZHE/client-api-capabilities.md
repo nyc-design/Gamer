@@ -268,9 +268,10 @@ Wireframe: [session-addition-modal.excalidraw](../../../../.excalidraw/mobile/se
 
 ### Session Management Page Route
 - CAP(Session Addition Modal, #Session Management Page: GET /sessions/{session_id}/games, #LibraryItem): Search the library as the user types, for a game to add to the running session, through games api
+- CAP(Session Addition Modal, #Session Management Page: GET /sessions/{session_id}/choices, #LibraryItem, #GameRelease): List the releases of the chosen game that are ready, to choose one, with the preferred release chosen first, or the most recently added release when the game has no preferred one, through games api
 - CAP(Session Addition Modal, #Session Management Page: GET /sessions/{session_id}/choices, #SaveSlot): List the save slots of a game of the session, to choose one, a new one or none, through saves api
 - CAP(Session Addition Modal, #Session Management Page: GET /sessions/{session_id}/choices, #Tool): List the tools that work with the session's emulator, with the options of each, through arcade api
-- CAP(Session Addition Modal, #Session Management Page: PATCH /sessions/{session_id}, #Session, #LibraryItem, #SaveSlot): Add a game to the running session, with a save slot or none, through Arcade API
+- CAP(Session Addition Modal, #Session Management Page: PATCH /sessions/{session_id}, #Session, #LibraryItem, #GameRelease, #SaveSlot): Add a game to the running session, with the release chosen for it and a save slot or none, through Arcade API
 - CAP(Session Addition Modal, #Session Management Page: PATCH /sessions/{session_id}, #Session, #SaveSlot): Give a save slot to a game of the session that has none through Arcade API
 - CAP(Session Addition Modal, #Session Management Page: PATCH /sessions/{session_id}, #Session, #Tool): Add a tool to the running session, with its option values, through Arcade API
 
@@ -630,6 +631,7 @@ The paths follow [docs/api-conventions.md](../../../../docs/api-conventions.md).
   - Arcade API: GET /sessions/{session_id}/actions
   - Saves API: GET /slots/{slot_id}
 - [ ] GET /sessions/{session_id}/choices
+  - Games API: GET /library/{item_id}
   - Saves API: GET /slots
   - Arcade API: GET /tools
   - Arcade API: GET /controller-mappings

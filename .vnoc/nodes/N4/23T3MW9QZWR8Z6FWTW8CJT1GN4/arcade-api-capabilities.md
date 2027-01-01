@@ -27,6 +27,7 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Sessions: PATCH /sessions/{session_id}, #Session, #ControllerMapping, #HotkeyProfile, #ShaderPreset, #Command): Switch the controller mapping, hotkey profile or shader of a running session, through optional fields of the same request that adds games, save slots and tools
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #Command): Show status of configuration change during session
 - CAP(Client API, #Sessions: PATCH /sessions/{session_id}, #Session, #Command): Add a game, a save slot for a game that has none, or a tool to a running session, through add-only fields, so nothing is removed from a session
+- CAP(Client API, #Sessions: PATCH /sessions/{session_id}, #Session, #Command): Take the release chosen for an added game, and use the preferred or most recently added release when the request names none
 - CAP(Client API, #Sessions: PATCH /sessions/{session_id}, #Session, #Command): Return the commands a change queued, so that the status of each can be shown
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #Command): Show status of additions to session
 - CAP(Client API, #Sessions: POST /sessions/{session_id}/actions, #Session, #Command): Initiate action

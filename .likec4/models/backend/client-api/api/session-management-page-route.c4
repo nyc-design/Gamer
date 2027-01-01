@@ -26,10 +26,12 @@ Session Management Page: Show save slot result, which is the new version and its
 
             endpoint get_session_choices {
                 title 'Client: GET /sessions/{session_id}/choices'
-                description 'Session Addition Modal: List the save slots of a game of the session, to choose one, a new one or none
+                description 'Session Addition Modal: List the releases of the chosen game that are ready, to choose one, with the preferred release chosen first, or the most recently added release when the game has no preferred one
+Session Addition Modal: List the save slots of a game of the session, to choose one, a new one or none
 Session Addition Modal: List the tools that work with the session\'s emulator, with the options of each
 Session Configuration Modal: List the controller mappings, hotkey profiles and shaders the session can switch to
 Session Configuration Modal: Show how many bindings of each hotkey profile work in this session'
+                -> Backend.GamesAPI.LibraryRoute.get_library_item 'calls GET /library/{item_id}'
                 -> Backend.SavesAPI.SavesRoute.list_slots 'calls GET /slots'
                 -> Backend.ArcadeAPI.ToolsRoute.list_tools 'calls GET /tools'
                 -> Backend.ArcadeAPI.ControllerMappingsRoute.list_controller_mappings 'calls GET /controller-mappings'
@@ -46,7 +48,7 @@ Session Configuration Modal: Show how many bindings of each hotkey profile work 
 
             endpoint update_session {
                 title 'Client: PATCH /sessions/{session_id}'
-                description 'Session Addition Modal: Add a game to the running session, with a save slot or none
+                description 'Session Addition Modal: Add a game to the running session, with the release chosen for it and a save slot or none
 Session Addition Modal: Give a save slot to a game of the session that has none
 Session Addition Modal: Add a tool to the running session, with its option values
 Session Configuration Modal: Change controls, hotkeys, or shaders during session'

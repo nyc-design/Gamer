@@ -262,12 +262,13 @@ Show save slot result, which is the new version and its branch'
                 title 'Session Addition Modal'
                 description 'One sheet with three forms, opened by + Add game, + Add save or + Add tool of a running session. A game added during a session is never the launch game: its files are placed for the emulator that is already running.'
                 -> Backend.ClientAPI.SessionManagementPageRoute.list_session_games 'Search the library as the user types, for a game to add to the running session'
-                -> Backend.ClientAPI.SessionManagementPageRoute.get_session_choices 'List the save slots of a game of the session, to choose one, a new one or none' {
-                    description 'List the save slots of a game of the session, to choose one, a new one or none
+                -> Backend.ClientAPI.SessionManagementPageRoute.get_session_choices 'List the releases of the chosen game that are ready, to choose one, with the preferred release chosen first, or the most recently added release when the game has no preferred one' {
+                    description 'List the releases of the chosen game that are ready, to choose one, with the preferred release chosen first, or the most recently added release when the game has no preferred one
+List the save slots of a game of the session, to choose one, a new one or none
 List the tools that work with the session\'s emulator, with the options of each'
                 }
-                -> Backend.ClientAPI.SessionManagementPageRoute.update_session 'Add a game to the running session, with a save slot or none' {
-                    description 'Add a game to the running session, with a save slot or none
+                -> Backend.ClientAPI.SessionManagementPageRoute.update_session 'Add a game to the running session, with the release chosen for it and a save slot or none' {
+                    description 'Add a game to the running session, with the release chosen for it and a save slot or none
 Give a save slot to a game of the session that has none
 Add a tool to the running session, with its option values'
                 }
