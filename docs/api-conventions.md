@@ -8,7 +8,7 @@ These rules hold for every Gamer API: the Client API and the internal services. 
 
 2. **Creating and listing are flat too.** A create names its parent in the request model, and a list filters by parent in the query. Creating an emulator action is `POST /emulators/actions` with `emulator_id` in the request model, not `POST /emulators/{emulator_id}/actions`. Listing the files of a library item is `GET /library/files?item_id=...`.
 
-3. **A child collection is named after its route's collection.** The path is `/<collection>/<children>` to create or list, and `/<collection>/<children>/{child_id}` for one child. Examples are `/emulators/releases/{release_id}`, `/library/dlc/{dlc_id}` and `/versions/files/{file_id}`.
+3. **A child collection is named after its route's collection.** The path is `/<collection>/<children>` to create or list, and `/<collection>/<children>/{child_id}` for one child. Examples are `/emulators/releases/{release_id}`, `/library/dlc/{dlc_id}`, `/versions/files/{file_id}` and `/shaders/presets/{preset_id}`, because a shader preset is made from one shipped shader.
 
 4. **A property or an operation of one thing comes after that thing's identifier.** The identifier is still the thing acted on, and the last word is not a collection of records. Examples are `PUT /games/{game_id}/preferred-release`, `POST /sessions/{session_id}/stop`, `POST /sources/{source_id}/refresh`, `PUT /files/{file_id}/content` and `POST /slots/{slot_id}/checkout`. An action started on a session is a command on that session, so `POST /sessions/{session_id}/actions` belongs here.
 

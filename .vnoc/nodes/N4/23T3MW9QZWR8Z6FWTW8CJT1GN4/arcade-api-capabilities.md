@@ -121,12 +121,12 @@ hint: services/backend/arcade_api
 ### Shaders Route
 - CAP(Client API, #Shaders: GET /shaders, #Shader): List the shaders Gamer ships, which are tested on the Gamer image, each with a short description
 - CAP(Client API, #Shaders: GET /shaders/{shader_id}, #Shader): Show the parameters of a shipped shader, each with its range, step and default
-- CAP(Client API, #Shaders: GET /shader-presets, #ShaderPreset): List the user's shader presets
-- CAP(Client API, #Shaders: POST /shader-presets, #ShaderPreset): Create a shader preset from a shipped shader, with the parameter values the user changed
-- CAP(Client API, #Shaders: POST /shader-presets, #ShaderPreset, #Shader): Reject a shader preset with a parameter the shader does not have or a value outside the parameter's range
-- CAP(Client API, #Shaders: GET /shader-presets/{preset_id}, #ShaderPreset): Show shader preset details
-- CAP(Client API, #Shaders: PATCH /shader-presets/{preset_id}, #ShaderPreset): Modify shader preset
-- CAP(Client API, #Shaders: DELETE /shader-presets/{preset_id}, #ShaderPreset): Delete shader preset
+- CAP(Client API, #Shaders: GET /shaders/presets, #ShaderPreset): List the user's shader presets
+- CAP(Client API, #Shaders: POST /shaders/presets, #ShaderPreset): Create a shader preset from the shipped shader named in the request, with the parameter values the user changed
+- CAP(Client API, #Shaders: POST /shaders/presets, #ShaderPreset, #Shader): Reject a shader preset with a parameter the shader does not have or a value outside the parameter's range
+- CAP(Client API, #Shaders: GET /shaders/presets/{preset_id}, #ShaderPreset): Show shader preset details
+- CAP(Client API, #Shaders: PATCH /shaders/presets/{preset_id}, #ShaderPreset): Modify shader preset
+- CAP(Client API, #Shaders: DELETE /shaders/presets/{preset_id}, #ShaderPreset): Delete shader preset
 
 ## Arcade Agent
 
@@ -247,12 +247,12 @@ Every call of the Arcade Agent goes to the Agent Route, which no other caller us
 
 ## Shaders Route
 - [ ] GET /shaders
+- [ ] GET /shaders/presets
+- [ ] POST /shaders/presets
+- [ ] GET /shaders/presets/{preset_id}
+- [ ] PATCH /shaders/presets/{preset_id}
+- [ ] DELETE /shaders/presets/{preset_id}
 - [ ] GET /shaders/{shader_id}
-- [ ] GET /shader-presets
-- [ ] POST /shader-presets
-- [ ] GET /shader-presets/{preset_id}
-- [ ] PATCH /shader-presets/{preset_id}
-- [ ] DELETE /shader-presets/{preset_id}
 
 ## WebDAV Route
 - [ ] PROPFIND /webdav/{session_id}/{path}

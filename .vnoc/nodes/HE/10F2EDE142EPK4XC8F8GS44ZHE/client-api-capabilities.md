@@ -153,7 +153,7 @@ Wireframe: [configurations-page.excalidraw](../../../../.excalidraw/mobile/confi
 - CAP(Configurations Page, #Configurations Page: PUT /hotkey-profiles/{profile_id}/default, #UserSettings): Make a hotkey profile the default for new sessions
 - CAP(Configurations Page, #Configurations Page: GET /shaders, #Shader): List the shaders Gamer ships, each with a short description, through arcade api
 - CAP(Configurations Page, #Configurations Page: GET /shaders, #ShaderPreset): List the user's shader presets, each with the shader it is based on, through arcade api
-- CAP(Configurations Page, #Configurations Page: DELETE /shader-presets/{preset_id}, #ShaderPreset): Delete a shader preset through arcade api
+- CAP(Configurations Page, #Configurations Page: DELETE /shaders/presets/{preset_id}, #ShaderPreset): Delete a shader preset through arcade api
 - CAP(Configurations Page, #Configurations Page: GET /controller-mappings, #ControllerMapping, #Emulator): List the controller mappings of every emulator, each with its emulator and platform, through arcade api
 - CAP(Configurations Page, #Configurations Page: DELETE /controller-mappings/{mapping_id}, #ControllerMapping): Delete a controller mapping through arcade api
 
@@ -198,9 +198,9 @@ Wireframe: [shader-preset-modal.excalidraw](../../../../.excalidraw/mobile/shade
 
 ### Configurations Page Route
 - CAP(Shader Preset Modal, #Configurations Page: GET /shaders/{shader_id}, #Shader): Show the parameters of a shipped shader, each with its range, step and default, through arcade api
-- CAP(Shader Preset Modal, #Configurations Page: POST /shader-presets, #ShaderPreset): Create a shader preset from a shipped shader, with a name and the parameter values the user changed, through arcade api
-- CAP(Shader Preset Modal, #Configurations Page: GET /shader-presets/{preset_id}, #ShaderPreset): Show a shader preset with its parameter values through arcade api
-- CAP(Shader Preset Modal, #Configurations Page: PATCH /shader-presets/{preset_id}, #ShaderPreset): Rename a shader preset or change its parameter values through arcade api
+- CAP(Shader Preset Modal, #Configurations Page: POST /shaders/presets, #ShaderPreset): Create a shader preset from a shipped shader, with a name and the parameter values the user changed, through arcade api
+- CAP(Shader Preset Modal, #Configurations Page: GET /shaders/presets/{preset_id}, #ShaderPreset): Show a shader preset with its parameter values through arcade api
+- CAP(Shader Preset Modal, #Configurations Page: PATCH /shaders/presets/{preset_id}, #ShaderPreset): Rename a shader preset or change its parameter values through arcade api
 
 ## Play Page
 
@@ -492,11 +492,11 @@ The paths follow [docs/api-conventions.md](../../../../docs/api-conventions.md).
 - [ ] DELETE /hotkey-profiles/bindings/{binding_id}
 - [ ] PUT /hotkey-profiles/{profile_id}/default
 - [ ] GET /shaders
+- [ ] POST /shaders/presets
+- [ ] GET /shaders/presets/{preset_id}
+- [ ] PATCH /shaders/presets/{preset_id}
+- [ ] DELETE /shaders/presets/{preset_id}
 - [ ] GET /shaders/{shader_id}
-- [ ] POST /shader-presets
-- [ ] GET /shader-presets/{preset_id}
-- [ ] PATCH /shader-presets/{preset_id}
-- [ ] DELETE /shader-presets/{preset_id}
 - [ ] GET /controller-mappings
 - [ ] POST /controller-mappings
 - [ ] GET /controller-mappings/emulators
