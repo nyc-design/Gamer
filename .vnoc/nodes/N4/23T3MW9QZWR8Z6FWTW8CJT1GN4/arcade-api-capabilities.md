@@ -146,7 +146,8 @@ hint: services/backend/arcade_api
 
 ### WebDAV Route
 - CAP(rclone through WebDAV, #WebDAV: PROPFIND /webdav/{session_id}/{path}, #Session): WebDAV PROPFIND
-- CAP(rclone through WebDAV, #WebDAV: GET /webdav/{session_id}/{path}, #WebDAV: HEAD /webdav/{session_id}/{path}, #Session): WebDAV read files
+- CAP(rclone through WebDAV, #WebDAV: GET /webdav/{session_id}/{path}, #Session): WebDAV read files
+- CAP(rclone through WebDAV, #WebDAV: HEAD /webdav/{session_id}/{path}, #Session): WebDAV read the size and modification time of a file without its content
 - CAP(rclone through WebDAV, #WebDAV: PUT /webdav/{session_id}/{path}, #Session): WebDAV write files
 - CAP(rclone through WebDAV, #WebDAV: MOVE /webdav/{session_id}/{path}, #Session): WebDAV rename files in save folders
 - CAP(rclone through WebDAV, #WebDAV: DELETE /webdav/{session_id}/{path}, #Session): WebDAV delete files in save folders
