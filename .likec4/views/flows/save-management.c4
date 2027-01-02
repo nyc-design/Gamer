@@ -27,7 +27,7 @@ views {
         Backend.ClientAPI.SaveSlotModalRoute.set_save_slot_version_keep -> Backend.SavesAPI.SavesRoute.update_version 'Keeps the version, or stops keeping it'
         Frontend.WebApp.SaveSlotModal -> Backend.ClientAPI.SaveSlotModalRoute.export_save_slot_version 'Download a save version in a chosen format'
         Backend.ClientAPI.SaveSlotModalRoute.export_save_slot_version -> Backend.SavesAPI.SavesRoute.export_version 'Converts the version to the chosen format'
-        Backend.SavesAPI.SavesRoute.export_version -> Sigil 'Convert a save version into the files of the emulator the user chose for the download'
+        Backend.SavesAPI.SavesRoute.export_version -> Sigil 'Convert a save version into the files of the emulator named in the request, at their paths under that emulator\'s save root'
         Backend.SavesAPI.SavesRoute.export_version -> Backend.StorageAPI.FilesRoute.resolve_file 'Resolves the stored save'
         Frontend.WebApp.SaveSlotModal -> Backend.ClientAPI.SaveSlotModalRoute.delete_save_slot_branch 'End a branch, which hides it'
         Backend.ClientAPI.SaveSlotModalRoute.delete_save_slot_branch -> Backend.SavesAPI.SavesRoute.delete_branch 'Ends the branch'
