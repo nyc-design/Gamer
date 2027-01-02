@@ -4,11 +4,13 @@ title: 'Saves API: contracts'
 status: To Do
 assignee: []
 created_date: '2027-01-01T23:59:28Z'
+updated_date: '2027-01-02T02:15:26Z'
 labels:
   - saves_api
   - contracts
 dependencies:
   - TASK-47
+  - TASK-2
 references:
   - services/backend/gamer_shared/src/gamer_shared/contracts/saves_contracts/
   - ./.vnoc/nodes/PV/6PY4YWDX5P9AS2HDZCEQTXYEPV/saves-api-capabilities.md
