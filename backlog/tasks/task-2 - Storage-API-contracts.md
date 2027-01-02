@@ -4,11 +4,13 @@ title: 'Storage API: contracts'
 status: To Do
 assignee: []
 created_date: '2027-01-01T23:59:14Z'
+updated_date: '2027-01-02T02:15:24Z'
 labels:
   - storage_api
   - contracts
 dependencies:
   - TASK-1
+  - TASK-11
 references:
   - services/backend/gamer_shared/src/gamer_shared/contracts/storage_contracts/
   - ./.vnoc/nodes/K0/248VSHHYBDFQ0SB9156335HEK0/storage-api-capabilities.md
