@@ -4,7 +4,7 @@ title: 'Saves API: contracts'
 status: To Do
 assignee: []
 created_date: '2027-01-01T23:59:28Z'
-updated_date: '2027-01-02T06:47:27Z'
+updated_date: '2027-01-02T17:34:08Z'
 labels:
   - saves_api
   - contracts
@@ -39,4 +39,6 @@ The request and response classes of the Saves API's endpoints are empty stubs, n
 2027-01-02, from the Arcade API's agent through the user: the Arcade API's Session stores the lease_id, the base version and, after each save, the new version's identifier and branch_id. So CreateSlotSaveResponse needs the new version's version_id and branch_id, and CreateCheckoutResponse needs the lease_id, its expiry, the base version and the file list (file_id, relative path and size of each file).
 
 2027-01-02: Decided with the user (pull request 40, rules 21 to 24 of docs/api-conventions.md). A checkout request names emulator, core, options, profile and the ROM facts of the release; its response has the lease, its expiry, the base version, the paths the emulator saves to and a link to the save archive. A save upload is one raw file or one ZIP with paths relative to the save root. The ROM fact fields are to be agreed with the Games API (TASK-307).
+
+2027-01-02: RomFacts is a request contract now, used by create_checkout, create_slot_save and export_version. create_checkout takes whether the client can set the clock and returns the console clock to start at, and returns no archive link. create_slot_save takes client, console clock and seconds played.
 <!-- SECTION:NOTES:END -->
