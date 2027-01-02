@@ -272,7 +272,7 @@ class SaveVersion(BaseModel):
     Unique indexes: `version_id`, `files.file_id`, and (`branch_id`, `version_number`).
     Lookup index: (`slot_id`, `created_at`).
 
-    The index on (`branch_id`, `version_number`) is what makes a branch a single line. The first child of a version takes its parent's branch and the next number. A second child would take the same pair, so MongoDB refuses it, and the child starts a branch named after itself.
+    The index on (`branch_id`, `version_number`) is what makes a branch a single line. The first child of a version takes its parent's branch and the next number. A second child would take the same pair, so MongoDB refuses it, and the child starts a branch named after itself. A save under an expired lease also starts a branch named after itself when another lease holds the slot, even as a first child.
 
     Only `is_kept`, `branch_ended_at`, `pruned_at` and the converted entries of `files` change after a version is created. The record stays when its files are pruned, so the history is complete, and it is removed only with its slot.
     """

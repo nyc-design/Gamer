@@ -95,7 +95,7 @@ async def create_slot_save(
     Client API: Reject an upload with no lease while the slot is checked out
     Arcade API: Save the session's files under its lease, without naming a parent version. The first save of a lease follows the version that was checked out, and each later save follows the lease's previous save. The lease stays active and each save renews it, so a session can save many times, and the answer has the new version with its branch, which the session shows as its save result
     Arcade API: Make no new version when the files are identical to the lease's previous save, so a repeated call is harmless
-    Arcade API: Accept a save under a lease that has expired. When the slot's current version is no longer the save's parent, the save starts a side branch and the slot stays pinned where it is
+    Arcade API: Accept a save under a lease that has expired. When another lease holds the slot by then, or the slot's current version is no longer the save's parent, the save starts a side branch and the slot stays pinned where it is
     Arcade API: Pin an empty slot to the branch its first save starts. An empty slot has no versions, so that save has no parent and starts a branch
     Arcade API: Give each new version its branch identifier once, when it is created: the branch of its parent when it is the parent's first child, and its own identifier when it is a later child or has no parent
     """
