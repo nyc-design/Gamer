@@ -19,7 +19,7 @@ views {
         Host.Environment.Systemd -> Host.Environment.Rclone 'Flushes the last writes, then unmounts'
         Host.Environment.Rclone -> Backend.ArcadeAPI.WebDAVRoute.write_webdav_file 'Writes the last save files'
         Backend.ArcadeAPI.WebDAVRoute.write_webdav_file -> Backend.SavesAPI.SavesRoute.create_slot_save 'Saves the final files; identical files make no new version'
-        Backend.SavesAPI.SavesRoute.create_slot_save -> Sigil 'Turn the session\'s save files into one save unit, and compute the content digest and the identity hash that show whether the session made progress'
+        Backend.SavesAPI.SavesRoute.create_slot_save -> Sigil 'Turn the files of the uploaded archive into one save unit, and compute the content hash that shows whether anything changed since the previous save'
         Backend.SavesAPI.SavesRoute.create_slot_save -> LudusaviManifest 'Say which of the session\'s files belong to the save of a PC game'
         Backend.SavesAPI.SavesRoute.create_slot_save -> Backend.StorageAPI.FilesRoute.create_file 'Creates the storage record of the save'
         Backend.SavesAPI.SavesRoute.create_slot_save -> Backend.StorageAPI.FilesRoute.set_file_content 'Uploads the save to the user\'s cloud storage'

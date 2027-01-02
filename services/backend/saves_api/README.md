@@ -1,8 +1,8 @@
 # Saves API
 
-Save slots of a game, the lease a client holds on a slot, save versions, and captures (screenshots and clips). A save travels as a Sigil binary.
+Save slots of a game, the lease a client holds on a slot, save versions, and captures (screenshots and clips). A save version is stored as one Sigil unit, and travels as one archive whose paths are relative to the emulator's save root.
 
-Every endpoint of this service is a stub: a typed route function that answers 501, marked `# STUB: function_name`. The 20 endpoints are in 2 route files under `app/api/`, and `tests/test_routes.py` lists each one. The contracts are empty classes in `gamer_shared/contracts/saves_contracts/`. The database models in `app/models/database_models.py` have their fields, and each field names the route functions that write and read it. No endpoint has an auth dependency yet.
+Every endpoint of this service is a stub: a typed route function that answers 501, marked `# STUB: function_name`. The 19 endpoints are in 2 route files under `app/api/`, and `tests/test_routes.py` lists each one. The contracts are empty classes in `gamer_shared/contracts/saves_contracts/`. The database models are empty classes in `app/models/database_models.py`. No endpoint has an auth dependency yet.
 
 The endpoints and what each consumer uses them for are in the capability note `.vnoc/nodes/PV/6PY4YWDX5P9AS2HDZCEQTXYEPV/saves-api-capabilities.md`. The LikeC4 model in `.likec4/models/backend/saves-api/` has one element per endpoint, named after the route function.
 

@@ -20,7 +20,6 @@ ENDPOINTS = [
     ("POST", "/branches", "create_branch", True),
     ("DELETE", "/branches/{branch_id}", "delete_branch", False),
     ("GET", "/versions", "list_versions", False),
-    ("GET", "/versions/files/{file_id}/resolve", "resolve_version_file", False),
     ("PATCH", "/versions/{version_id}", "update_version", True),
     ("GET", "/versions/{version_id}/export", "export_version", False),
     ("GET", "/captures", "list_captures", False),
