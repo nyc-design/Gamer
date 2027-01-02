@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@feat/saves-api'
 created_date: '2027-01-01T23:59:27Z'
-updated_date: '2027-01-02T17:34:07Z'
+updated_date: '2027-01-02T18:13:19Z'
 labels:
   - saves_api
   - models
@@ -53,4 +53,6 @@ The classes in `services/backend/saves_api/app/models/database_models.py` are em
 2027-01-02: Models reworked on feat/saves-api: SaveVersion.unit (SaveUnit) replaces the per-emulator files, and SaveLease holds emulator, core, options, profile, RomFacts, save_paths and the checkout archive. ruff and 21 tests pass. Waiting for the user's agreement, with these questions open: current version derived from pinned_branch_id, game_id plus platform_slug, required_emulator without a slot kind, play time on the version, and the left-out fields (fake time, favourite, tags, session_id).
 
 2027-01-02: After the user's review, SaveLease keeps one version identifier (head_version_id) and stores no emulator, ROM facts, save paths or archive. SaveVersion has client (replaces source), console_clock_at and copied_from_version_id. SaveSlot has clock_mode, clock_gap_seconds and next_console_clock_at. RomFacts is no longer a database model. tests/samples.py has sample records. Pull request 43 carries the matching rules 22, 23, 25 and 26.
+
+2027-01-02: The user decided that save states are save slots. SaveSlot.kind (save or state) never changes, SaveUnit.kind gains native, and required_emulator stays stored on the slot. The slot's game stays game_id plus platform_slug. Pull request 44 carries rules 27 and 28.
 <!-- SECTION:NOTES:END -->
