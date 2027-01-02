@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@feat/saves-api'
 created_date: '2027-01-01T23:59:27Z'
-updated_date: '2027-01-02T02:58:46Z'
+updated_date: '2027-01-02T03:00:31Z'
 labels:
   - saves_api
   - models
@@ -13,6 +13,7 @@ dependencies: []
 references:
   - services/backend/saves_api/app/models/database_models.py
   - ./.vnoc/nodes/PV/6PY4YWDX5P9AS2HDZCEQTXYEPV/saves-api-capabilities.md
+  - https://github.com/nyc-design/Gamer/pull/37
 ordinal: 47000
 ---
 
@@ -39,3 +40,9 @@ The classes in `services/backend/saves_api/app/models/database_models.py` are em
 4. Run ruff, the service's tests and likec4 validate, push feat/saves-api and open the service's draft pull request.
 5. Show the user the models with the open questions and wait for agreement.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2027-01-02: Fields proposed in commit 8a2a4e2 on feat/saves-api (draft pull request 37). ruff and the service's 22 tests pass. The LikeC4 collections are unchanged, and the first docstring line of each class equals its collection's description. Waiting for the user's agreement on the models and on six open questions: files per emulator instead of a stored Sigil unit, the current version derived from pinned_branch_id, game_id plus platform_slug, required_emulator without a slot kind, cumulative play time on the version, and the fields left out because no capability reads them (fake time, slot kind, favourite, tags, session_id, identity hash).
+<!-- SECTION:NOTES:END -->
