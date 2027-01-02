@@ -6,13 +6,15 @@ model {
 
             endpoint list_slots {
                 title 'Saves: GET /slots'
-                description 'Client API: List save slots for a game, with current version, its play time and console clock, and checkout status'
+                description 'Client API: List save slots for a game, with current version, its play time and console clock, and checkout status
+Client API: List the save slots of a game with the kind of each, save or save state, so the two are shown apart, and with the emulator a slot requires when its saves load in one emulator only'
                 -> Database.SavesDatabase.SaveSlots 'reads'
             }
 
             endpoint create_slot {
                 title 'Saves: POST /slots'
                 description 'Client API: Create an empty save slot, with a clock mode and a console clock for its first session when the user chose them
+Client API: Create a save slot for save states, which names the one emulator whose states it holds. A slot keeps its kind and a state slot keeps its emulator, so neither can be changed later
 Client API: Create a save slot from an uploaded save, which becomes the first version of the branch the slot is pinned to
 Client API: Create a save slot from the latest version of a branch of another slot, as the start of a new history'
                 -> Database.SavesDatabase.SaveSlots 'reads and writes'
@@ -53,6 +55,7 @@ Client API: Reject a change of the pinned branch or version while the slot is ch
 Client API: Reject an upload with no lease while the slot is checked out
 Arcade API: Save the session\'s files under its lease as one archive with paths relative to the save root, or as one raw file when the save is a single file, without naming a parent version. The request names the emulator and the ROM facts again, because the lease does not store them, and the client the save came from. The first save of a lease follows the version that was checked out, and each later save follows the lease\'s previous save. The lease stays active and each save renews it, so a session can save many times, and the answer has the new version with its branch, which the session shows as its save result
 Arcade API: Make no new version when the files are identical to the lease\'s previous save, so a repeated call is harmless. A change of the in-game clock alone is a change, so it makes a new version
+Arcade API: Store the save of a state slot as the emulator\'s own file, without converting it. For a save slot, set the emulator the slot requires when a save arrives that cannot be converted for another emulator
 Arcade API: Record the console clock that the client reports for the moment of the save, and add the seconds played since the previous save, which the client also reports, to the play time of the version\'s history. The first save that reports a console clock clears the clock the user set for the next session
 Arcade API: Accept a save under a lease that has expired. When another lease holds the slot by then, or the slot\'s current version is no longer the save\'s parent, the save starts a side branch and the slot stays pinned where it is
 Arcade API: Pin an empty slot to the branch its first save starts. An empty slot has no versions, so that save has no parent and starts a branch
@@ -68,6 +71,7 @@ Arcade API: Give each new version its branch identifier once, when it is created
                 title 'Saves: POST /checkouts'
                 description 'Arcade API: Check out the save slot named in the request for an emulator, which is refused while another lease on the slot is active. The request names the emulator, its core and options, the profile where the emulator keeps saves per profile, the ROM facts of the release, which the caller got from the Games API, and whether the client can set the emulator\'s clock (the lease and when it expires, the version that was checked out, the paths the emulator saves to, and the console clock to start the emulator at, which is left out when the slot uses the real clock)
 Arcade API: Work out the console clock a session starts at. It is the clock the user set for the next session when there is one. Otherwise it is the clock of the checked out version plus the slot\'s gap (paused), or plus the real time since that version was saved (running)
+Arcade API: Refuse to check out a slot that requires another emulator than the one the request names, which is so for every save state slot and for a save that cannot be converted
 Arcade API: Refuse to check out a slot whose clock mode is paused or running for a client that cannot set the emulator\'s clock, because the game would see the real date'
                 -> Database.SavesDatabase.SaveSlots 'reads and writes'
                 -> Database.SavesDatabase.SaveLeases 'reads and writes'
@@ -120,7 +124,7 @@ Client API: Reject ending a branch while its slot is checked out'
             endpoint export_version {
                 title 'Saves: GET /versions/{version_id}/export'
                 description 'Client API: Download a save version as it is stored, or converted for a chosen emulator as one raw file or one archive with paths relative to the save root
-Arcade API: Download the version that was checked out as one archive converted for the session\'s emulator, in which every path is relative to the emulator\'s save root, as in RomM. The request names the emulator and the ROM facts, and the Saves API converts the version as it sends it, so it stores no converted copy. The archive of a PC game names a place with the first folder of each path, which is game for the install folder and prefix for the Proton prefix'
+Arcade API: Download the version that was checked out as one archive converted for the session\'s emulator, in which every path is relative to the emulator\'s save root, as in RomM. The request names the emulator and the ROM facts, and the Saves API converts the version as it sends it, so it stores no converted copy. A save state is sent as it is stored. The archive of a PC game names a place with the first folder of each path, which is game for the install folder and prefix for the Proton prefix'
                 -> Database.SavesDatabase.SaveVersions 'reads'
                 -> Sigil 'Convert a save version into the files of the emulator named in the request, at their paths under that emulator\'s save root'
             }
@@ -131,6 +135,7 @@ Arcade API: Download the version that was checked out as one archive converted f
     Backend.ArcadeAPI -> Backend.SavesAPI.SavesRoute.create_slot_save 'Save the session\'s files under its lease as one archive with paths relative to the save root, or as one raw file when the save is a single file, without naming a parent version. The request names the emulator and the ROM facts again, because the lease does not store them, and the client the save came from. The first save of a lease follows the version that was checked out, and each later save follows the lease\'s previous save. The lease stays active and each save renews it, so a session can save many times, and the answer has the new version with its branch, which the session shows as its save result' {
         description 'Save the session\'s files under its lease as one archive with paths relative to the save root, or as one raw file when the save is a single file, without naming a parent version. The request names the emulator and the ROM facts again, because the lease does not store them, and the client the save came from. The first save of a lease follows the version that was checked out, and each later save follows the lease\'s previous save. The lease stays active and each save renews it, so a session can save many times, and the answer has the new version with its branch, which the session shows as its save result
 Make no new version when the files are identical to the lease\'s previous save, so a repeated call is harmless. A change of the in-game clock alone is a change, so it makes a new version
+Store the save of a state slot as the emulator\'s own file, without converting it. For a save slot, set the emulator the slot requires when a save arrives that cannot be converted for another emulator
 Record the console clock that the client reports for the moment of the save, and add the seconds played since the previous save, which the client also reports, to the play time of the version\'s history. The first save that reports a console clock clears the clock the user set for the next session
 Accept a save under a lease that has expired. When another lease holds the slot by then, or the slot\'s current version is no longer the save\'s parent, the save starts a side branch and the slot stays pinned where it is
 Pin an empty slot to the branch its first save starts. An empty slot has no versions, so that save has no parent and starts a branch
@@ -139,9 +144,10 @@ Give each new version its branch identifier once, when it is created: the branch
     Backend.ArcadeAPI -> Backend.SavesAPI.SavesRoute.create_checkout 'Check out the save slot named in the request for an emulator, which is refused while another lease on the slot is active. The request names the emulator, its core and options, the profile where the emulator keeps saves per profile, the ROM facts of the release, which the caller got from the Games API, and whether the client can set the emulator\'s clock (the lease and when it expires, the version that was checked out, the paths the emulator saves to, and the console clock to start the emulator at, which is left out when the slot uses the real clock)' {
         description 'Check out the save slot named in the request for an emulator, which is refused while another lease on the slot is active. The request names the emulator, its core and options, the profile where the emulator keeps saves per profile, the ROM facts of the release, which the caller got from the Games API, and whether the client can set the emulator\'s clock (the lease and when it expires, the version that was checked out, the paths the emulator saves to, and the console clock to start the emulator at, which is left out when the slot uses the real clock)
 Work out the console clock a session starts at. It is the clock the user set for the next session when there is one. Otherwise it is the clock of the checked out version plus the slot\'s gap (paused), or plus the real time since that version was saved (running)
+Refuse to check out a slot that requires another emulator than the one the request names, which is so for every save state slot and for a save that cannot be converted
 Refuse to check out a slot whose clock mode is paused or running for a client that cannot set the emulator\'s clock, because the game would see the real date'
     }
     Backend.ArcadeAPI -> Backend.SavesAPI.SavesRoute.update_checkout 'Renew a lease before it expires, so a session that has not saved for a long time keeps its slot'
     Backend.ArcadeAPI -> Backend.SavesAPI.SavesRoute.delete_checkout 'Release the lease of a checked out save slot, when the session ends or when the slot was not used. Saving never releases it'
-    Backend.ArcadeAPI -> Backend.SavesAPI.SavesRoute.export_version 'Download the version that was checked out as one archive converted for the session\'s emulator, in which every path is relative to the emulator\'s save root, as in RomM. The request names the emulator and the ROM facts, and the Saves API converts the version as it sends it, so it stores no converted copy. The archive of a PC game names a place with the first folder of each path, which is game for the install folder and prefix for the Proton prefix'
+    Backend.ArcadeAPI -> Backend.SavesAPI.SavesRoute.export_version 'Download the version that was checked out as one archive converted for the session\'s emulator, in which every path is relative to the emulator\'s save root, as in RomM. The request names the emulator and the ROM facts, and the Saves API converts the version as it sends it, so it stores no converted copy. A save state is sent as it is stored. The archive of a PC game names a place with the first folder of each path, which is game for the install folder and prefix for the Proton prefix'
 }
