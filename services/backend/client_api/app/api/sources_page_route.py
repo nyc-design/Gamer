@@ -16,11 +16,11 @@ from app.models.contracts.sources_page_contracts import (
     UpdateSourceResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["sources-page-route"])
+router = APIRouter(prefix="/api/sources", tags=["sources-page-route"])
 
 
 # STUB: list_sources
-@router.get("/sources")
+@router.get("")
 async def list_sources() -> ListSourcesResponse:
     """Stub for `GET /sources`.
 
@@ -30,7 +30,7 @@ async def list_sources() -> ListSourcesResponse:
 
 
 # STUB: create_source
-@router.post("/sources")
+@router.post("")
 async def create_source(body: CreateSourceRequest) -> CreateSourceResponse:
     """Stub for `POST /sources`.
 
@@ -44,7 +44,7 @@ async def create_source(body: CreateSourceRequest) -> CreateSourceResponse:
 
 
 # STUB: update_source
-@router.patch("/sources/{source_id}")
+@router.patch("/{source_id}")
 async def update_source(
     source_id: str, body: UpdateSourceRequest
 ) -> UpdateSourceResponse:
@@ -56,7 +56,7 @@ async def update_source(
 
 
 # STUB: refresh_source
-@router.post("/sources/{source_id}/refresh")
+@router.post("/{source_id}/refresh")
 async def refresh_source(source_id: str) -> RefreshSourceResponse:
     """Stub for `POST /sources/{source_id}/refresh`.
 
@@ -66,7 +66,7 @@ async def refresh_source(source_id: str) -> RefreshSourceResponse:
 
 
 # STUB: set_source_enabled
-@router.put("/sources/{source_id}/enabled")
+@router.put("/{source_id}/enabled")
 async def set_source_enabled(
     source_id: str, body: SetSourceEnabledRequest
 ) -> SetSourceEnabledResponse:
@@ -78,7 +78,7 @@ async def set_source_enabled(
 
 
 # STUB: delete_source
-@router.delete("/sources/{source_id}", status_code=204)
+@router.delete("/{source_id}", status_code=204)
 async def delete_source(source_id: str) -> None:
     """Stub for `DELETE /sources/{source_id}`.
 

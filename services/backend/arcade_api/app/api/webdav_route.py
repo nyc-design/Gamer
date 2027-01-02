@@ -5,12 +5,12 @@ Every endpoint is a stub that answers 501. Its contracts are typed but have no f
 
 from fastapi import APIRouter, HTTPException, Response
 
-router = APIRouter(prefix="/api", tags=["webdav-route"])
+router = APIRouter(prefix="/api/webdav", tags=["webdav-route"])
 
 
 # STUB: list_webdav_path
 @router.api_route(
-    "/webdav/{session_id}/{path:path}", methods=["PROPFIND"], include_in_schema=False
+    "/{session_id}/{path:path}", methods=["PROPFIND"], include_in_schema=False
 )
 async def list_webdav_path(session_id: str, path: str) -> Response:
     """Stub for `PROPFIND /webdav/{session_id}/{path}`.
@@ -21,9 +21,7 @@ async def list_webdav_path(session_id: str, path: str) -> Response:
 
 
 # STUB: read_webdav_file
-@router.api_route(
-    "/webdav/{session_id}/{path:path}", methods=["GET"], include_in_schema=False
-)
+@router.api_route("/{session_id}/{path:path}", methods=["GET"], include_in_schema=False)
 async def read_webdav_file(session_id: str, path: str) -> Response:
     """Stub for `GET /webdav/{session_id}/{path}`.
 
@@ -34,7 +32,7 @@ async def read_webdav_file(session_id: str, path: str) -> Response:
 
 # STUB: stat_webdav_file
 @router.api_route(
-    "/webdav/{session_id}/{path:path}", methods=["HEAD"], include_in_schema=False
+    "/{session_id}/{path:path}", methods=["HEAD"], include_in_schema=False
 )
 async def stat_webdav_file(session_id: str, path: str) -> Response:
     """Stub for `HEAD /webdav/{session_id}/{path}`.
@@ -45,9 +43,7 @@ async def stat_webdav_file(session_id: str, path: str) -> Response:
 
 
 # STUB: write_webdav_file
-@router.api_route(
-    "/webdav/{session_id}/{path:path}", methods=["PUT"], include_in_schema=False
-)
+@router.api_route("/{session_id}/{path:path}", methods=["PUT"], include_in_schema=False)
 async def write_webdav_file(session_id: str, path: str) -> Response:
     """Stub for `PUT /webdav/{session_id}/{path}`.
 
@@ -58,7 +54,7 @@ async def write_webdav_file(session_id: str, path: str) -> Response:
 
 # STUB: move_webdav_path
 @router.api_route(
-    "/webdav/{session_id}/{path:path}", methods=["MOVE"], include_in_schema=False
+    "/{session_id}/{path:path}", methods=["MOVE"], include_in_schema=False
 )
 async def move_webdav_path(session_id: str, path: str) -> Response:
     """Stub for `MOVE /webdav/{session_id}/{path}`.
@@ -70,7 +66,7 @@ async def move_webdav_path(session_id: str, path: str) -> Response:
 
 # STUB: delete_webdav_path
 @router.api_route(
-    "/webdav/{session_id}/{path:path}", methods=["DELETE"], include_in_schema=False
+    "/{session_id}/{path:path}", methods=["DELETE"], include_in_schema=False
 )
 async def delete_webdav_path(session_id: str, path: str) -> Response:
     """Stub for `DELETE /webdav/{session_id}/{path}`.
@@ -82,7 +78,7 @@ async def delete_webdav_path(session_id: str, path: str) -> Response:
 
 # STUB: create_webdav_folder
 @router.api_route(
-    "/webdav/{session_id}/{path:path}", methods=["MKCOL"], include_in_schema=False
+    "/{session_id}/{path:path}", methods=["MKCOL"], include_in_schema=False
 )
 async def create_webdav_folder(session_id: str, path: str) -> Response:
     """Stub for `MKCOL /webdav/{session_id}/{path}`.

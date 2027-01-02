@@ -36,11 +36,11 @@ from app.models.contracts.game_details_page_contracts import (
     UpdateGameCaptureResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["game-details-page-route"])
+router = APIRouter(prefix="/api/games", tags=["game-details-page-route"])
 
 
 # STUB: get_game
-@router.get("/games/{game_id}")
+@router.get("/{game_id}")
 async def get_game(game_id: str) -> GetGameResponse:
     """Stub for `GET /games/{game_id}`.
 
@@ -53,7 +53,7 @@ async def get_game(game_id: str) -> GetGameResponse:
 
 
 # STUB: get_game_additions
-@router.get("/games/{game_id}/additions")
+@router.get("/{game_id}/additions")
 async def get_game_additions(game_id: str) -> GetGameAdditionsResponse:
     """Stub for `GET /games/{game_id}/additions`.
 
@@ -63,7 +63,7 @@ async def get_game_additions(game_id: str) -> GetGameAdditionsResponse:
 
 
 # STUB: set_game_preferred_release
-@router.put("/games/{game_id}/preferred-release")
+@router.put("/{game_id}/preferred-release")
 async def set_game_preferred_release(
     game_id: str, body: SetGamePreferredReleaseRequest
 ) -> SetGamePreferredReleaseResponse:
@@ -75,7 +75,7 @@ async def set_game_preferred_release(
 
 
 # STUB: create_game_release
-@router.post("/games/releases")
+@router.post("/releases")
 async def create_game_release(
     body: CreateGameReleaseRequest,
 ) -> CreateGameReleaseResponse:
@@ -89,7 +89,7 @@ async def create_game_release(
 
 
 # STUB: set_game_release_identification
-@router.put("/games/releases/{release_id}/identification")
+@router.put("/releases/{release_id}/identification")
 async def set_game_release_identification(
     release_id: str, body: SetGameReleaseIdentificationRequest
 ) -> SetGameReleaseIdentificationResponse:
@@ -101,7 +101,7 @@ async def set_game_release_identification(
 
 
 # STUB: set_game_release_executable_path
-@router.put("/games/releases/{release_id}/executable-path")
+@router.put("/releases/{release_id}/executable-path")
 async def set_game_release_executable_path(
     release_id: str, body: SetGameReleaseExecutablePathRequest
 ) -> SetGameReleaseExecutablePathResponse:
@@ -113,7 +113,7 @@ async def set_game_release_executable_path(
 
 
 # STUB: move_game_release
-@router.post("/games/releases/{release_id}/move")
+@router.post("/releases/{release_id}/move")
 async def move_game_release(
     release_id: str, body: MoveGameReleaseRequest
 ) -> MoveGameReleaseResponse:
@@ -125,7 +125,7 @@ async def move_game_release(
 
 
 # STUB: dismiss_game_release_warnings
-@router.post("/games/releases/{release_id}/dismiss-warnings")
+@router.post("/releases/{release_id}/dismiss-warnings")
 async def dismiss_game_release_warnings(
     release_id: str,
 ) -> DismissGameReleaseWarningsResponse:
@@ -137,7 +137,7 @@ async def dismiss_game_release_warnings(
 
 
 # STUB: delete_game_release
-@router.delete("/games/releases/{release_id}", status_code=204)
+@router.delete("/releases/{release_id}", status_code=204)
 async def delete_game_release(release_id: str) -> None:
     """Stub for `DELETE /games/releases/{release_id}`.
 
@@ -147,7 +147,7 @@ async def delete_game_release(release_id: str) -> None:
 
 
 # STUB: create_game_dlc
-@router.post("/games/dlc")
+@router.post("/dlc")
 async def create_game_dlc(body: CreateGameDlcRequest) -> CreateGameDlcResponse:
     """Stub for `POST /games/dlc`.
 
@@ -157,7 +157,7 @@ async def create_game_dlc(body: CreateGameDlcRequest) -> CreateGameDlcResponse:
 
 
 # STUB: set_game_dlc_identification
-@router.put("/games/dlc/{dlc_id}/identification")
+@router.put("/dlc/{dlc_id}/identification")
 async def set_game_dlc_identification(
     dlc_id: str, body: SetGameDlcIdentificationRequest
 ) -> SetGameDlcIdentificationResponse:
@@ -169,7 +169,7 @@ async def set_game_dlc_identification(
 
 
 # STUB: move_game_dlc
-@router.post("/games/dlc/{dlc_id}/move")
+@router.post("/dlc/{dlc_id}/move")
 async def move_game_dlc(dlc_id: str, body: MoveGameDlcRequest) -> MoveGameDlcResponse:
     """Stub for `POST /games/dlc/{dlc_id}/move`.
 
@@ -179,7 +179,7 @@ async def move_game_dlc(dlc_id: str, body: MoveGameDlcRequest) -> MoveGameDlcRes
 
 
 # STUB: dismiss_game_dlc_warnings
-@router.post("/games/dlc/{dlc_id}/dismiss-warnings")
+@router.post("/dlc/{dlc_id}/dismiss-warnings")
 async def dismiss_game_dlc_warnings(dlc_id: str) -> DismissGameDlcWarningsResponse:
     """Stub for `POST /games/dlc/{dlc_id}/dismiss-warnings`.
 
@@ -189,7 +189,7 @@ async def dismiss_game_dlc_warnings(dlc_id: str) -> DismissGameDlcWarningsRespon
 
 
 # STUB: delete_game_dlc
-@router.delete("/games/dlc/{dlc_id}", status_code=204)
+@router.delete("/dlc/{dlc_id}", status_code=204)
 async def delete_game_dlc(dlc_id: str) -> None:
     """Stub for `DELETE /games/dlc/{dlc_id}`.
 
@@ -199,7 +199,7 @@ async def delete_game_dlc(dlc_id: str) -> None:
 
 
 # STUB: create_game_asset
-@router.post("/games/assets")
+@router.post("/assets")
 async def create_game_asset(body: CreateGameAssetRequest) -> CreateGameAssetResponse:
     """Stub for `POST /games/assets`.
 
@@ -209,7 +209,7 @@ async def create_game_asset(body: CreateGameAssetRequest) -> CreateGameAssetResp
 
 
 # STUB: delete_game_asset
-@router.delete("/games/assets/{asset_id}", status_code=204)
+@router.delete("/assets/{asset_id}", status_code=204)
 async def delete_game_asset(asset_id: str) -> None:
     """Stub for `DELETE /games/assets/{asset_id}`.
 
@@ -219,7 +219,7 @@ async def delete_game_asset(asset_id: str) -> None:
 
 
 # STUB: resolve_game_file
-@router.get("/games/files/{file_id}/resolve")
+@router.get("/files/{file_id}/resolve")
 async def resolve_game_file(file_id: str) -> ResolveGameFileResponse:
     """Stub for `GET /games/files/{file_id}/resolve`.
 
@@ -229,7 +229,7 @@ async def resolve_game_file(file_id: str) -> ResolveGameFileResponse:
 
 
 # STUB: resolve_game_capture
-@router.get("/games/captures/{capture_id}/resolve")
+@router.get("/captures/{capture_id}/resolve")
 async def resolve_game_capture(capture_id: str) -> ResolveGameCaptureResponse:
     """Stub for `GET /games/captures/{capture_id}/resolve`.
 
@@ -239,7 +239,7 @@ async def resolve_game_capture(capture_id: str) -> ResolveGameCaptureResponse:
 
 
 # STUB: update_game_capture
-@router.patch("/games/captures/{capture_id}")
+@router.patch("/captures/{capture_id}")
 async def update_game_capture(
     capture_id: str, body: UpdateGameCaptureRequest
 ) -> UpdateGameCaptureResponse:
@@ -251,7 +251,7 @@ async def update_game_capture(
 
 
 # STUB: delete_game_capture
-@router.delete("/games/captures/{capture_id}", status_code=204)
+@router.delete("/captures/{capture_id}", status_code=204)
 async def delete_game_capture(capture_id: str) -> None:
     """Stub for `DELETE /games/captures/{capture_id}`.
 
@@ -261,7 +261,7 @@ async def delete_game_capture(capture_id: str) -> None:
 
 
 # STUB: create_game_save_slot
-@router.post("/games/save-slots")
+@router.post("/save-slots")
 async def create_game_save_slot(
     body: CreateGameSaveSlotRequest,
 ) -> CreateGameSaveSlotResponse:

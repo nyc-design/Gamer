@@ -17,11 +17,11 @@ from app.models.contracts.settings_page_contracts import (
     UpdateSettingsResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["settings-page-route"])
+router = APIRouter(prefix="/api/settings", tags=["settings-page-route"])
 
 
 # STUB: get_settings
-@router.get("/settings")
+@router.get("")
 async def get_settings() -> GetSettingsResponse:
     """Stub for `GET /settings`.
 
@@ -32,7 +32,7 @@ async def get_settings() -> GetSettingsResponse:
 
 
 # STUB: update_settings
-@router.patch("/settings")
+@router.patch("")
 async def update_settings(body: UpdateSettingsRequest) -> UpdateSettingsResponse:
     """Stub for `PATCH /settings`.
 
@@ -42,7 +42,7 @@ async def update_settings(body: UpdateSettingsRequest) -> UpdateSettingsResponse
 
 
 # STUB: start_settings_provider_login
-@router.post("/settings/providers/{provider_id}/login")
+@router.post("/providers/{provider_id}/login")
 async def start_settings_provider_login(
     provider_id: str, body: StartSettingsProviderLoginRequest
 ) -> StartSettingsProviderLoginResponse:
@@ -54,7 +54,7 @@ async def start_settings_provider_login(
 
 
 # STUB: get_settings_provider_login
-@router.get("/settings/providers/{provider_id}/login")
+@router.get("/providers/{provider_id}/login")
 async def get_settings_provider_login(
     provider_id: str,
 ) -> GetSettingsProviderLoginResponse:
@@ -66,7 +66,7 @@ async def get_settings_provider_login(
 
 
 # STUB: complete_settings_provider_login
-@router.post("/settings/providers/{provider_id}/login/complete")
+@router.post("/providers/{provider_id}/login/complete")
 async def complete_settings_provider_login(
     provider_id: str, body: CompleteSettingsProviderLoginRequest
 ) -> CompleteSettingsProviderLoginResponse:
@@ -78,7 +78,7 @@ async def complete_settings_provider_login(
 
 
 # STUB: logout_settings_provider
-@router.post("/settings/providers/{provider_id}/logout")
+@router.post("/providers/{provider_id}/logout")
 async def logout_settings_provider(provider_id: str) -> LogoutSettingsProviderResponse:
     """Stub for `POST /settings/providers/{provider_id}/logout`.
 

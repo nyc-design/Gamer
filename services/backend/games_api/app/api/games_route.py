@@ -9,11 +9,11 @@ from gamer_shared.contracts.games_contracts.games_contracts import (
     ListGamesResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["games-route"])
+router = APIRouter(prefix="/api/games", tags=["games-route"])
 
 
 # STUB: list_games
-@router.get("/games")
+@router.get("")
 async def list_games() -> ListGamesResponse:
     """Stub for `GET /games`.
 
@@ -24,7 +24,7 @@ async def list_games() -> ListGamesResponse:
 
 
 # STUB: get_game
-@router.get("/games/{game_id}")
+@router.get("/{game_id}")
 async def get_game(game_id: str) -> GetGameResponse:
     """Stub for `GET /games/{game_id}`.
 

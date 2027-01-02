@@ -18,11 +18,11 @@ from gamer_shared.contracts.arcade_contracts.hotkey_profiles_contracts import (
     UpdateHotkeyProfileResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["hotkey-profiles-route"])
+router = APIRouter(prefix="/api/hotkey-profiles", tags=["hotkey-profiles-route"])
 
 
 # STUB: list_hotkey_profiles
-@router.get("/hotkey-profiles")
+@router.get("")
 async def list_hotkey_profiles() -> ListHotkeyProfilesResponse:
     """Stub for `GET /hotkey-profiles`.
 
@@ -32,7 +32,7 @@ async def list_hotkey_profiles() -> ListHotkeyProfilesResponse:
 
 
 # STUB: create_hotkey_profile
-@router.post("/hotkey-profiles")
+@router.post("")
 async def create_hotkey_profile(
     body: CreateHotkeyProfileRequest,
 ) -> CreateHotkeyProfileResponse:
@@ -44,7 +44,7 @@ async def create_hotkey_profile(
 
 
 # STUB: list_hotkey_profile_actions
-@router.get("/hotkey-profiles/actions")
+@router.get("/actions")
 async def list_hotkey_profile_actions() -> ListHotkeyProfileActionsResponse:
     """Stub for `GET /hotkey-profiles/actions`.
 
@@ -54,7 +54,7 @@ async def list_hotkey_profile_actions() -> ListHotkeyProfileActionsResponse:
 
 
 # STUB: create_hotkey_profile_binding
-@router.post("/hotkey-profiles/bindings")
+@router.post("/bindings")
 async def create_hotkey_profile_binding(
     body: CreateHotkeyProfileBindingRequest,
 ) -> CreateHotkeyProfileBindingResponse:
@@ -67,7 +67,7 @@ async def create_hotkey_profile_binding(
 
 
 # STUB: update_hotkey_profile_binding
-@router.patch("/hotkey-profiles/bindings/{binding_id}")
+@router.patch("/bindings/{binding_id}")
 async def update_hotkey_profile_binding(
     binding_id: str, body: UpdateHotkeyProfileBindingRequest
 ) -> UpdateHotkeyProfileBindingResponse:
@@ -80,7 +80,7 @@ async def update_hotkey_profile_binding(
 
 
 # STUB: delete_hotkey_profile_binding
-@router.delete("/hotkey-profiles/bindings/{binding_id}", status_code=204)
+@router.delete("/bindings/{binding_id}", status_code=204)
 async def delete_hotkey_profile_binding(binding_id: str) -> None:
     """Stub for `DELETE /hotkey-profiles/bindings/{binding_id}`.
 
@@ -90,7 +90,7 @@ async def delete_hotkey_profile_binding(binding_id: str) -> None:
 
 
 # STUB: get_hotkey_profile
-@router.get("/hotkey-profiles/{profile_id}")
+@router.get("/{profile_id}")
 async def get_hotkey_profile(profile_id: str) -> GetHotkeyProfileResponse:
     """Stub for `GET /hotkey-profiles/{profile_id}`.
 
@@ -100,7 +100,7 @@ async def get_hotkey_profile(profile_id: str) -> GetHotkeyProfileResponse:
 
 
 # STUB: update_hotkey_profile
-@router.patch("/hotkey-profiles/{profile_id}")
+@router.patch("/{profile_id}")
 async def update_hotkey_profile(
     profile_id: str, body: UpdateHotkeyProfileRequest
 ) -> UpdateHotkeyProfileResponse:
@@ -112,7 +112,7 @@ async def update_hotkey_profile(
 
 
 # STUB: delete_hotkey_profile
-@router.delete("/hotkey-profiles/{profile_id}", status_code=204)
+@router.delete("/{profile_id}", status_code=204)
 async def delete_hotkey_profile(profile_id: str) -> None:
     """Stub for `DELETE /hotkey-profiles/{profile_id}`.
 

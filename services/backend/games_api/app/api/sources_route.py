@@ -16,11 +16,11 @@ from gamer_shared.contracts.games_contracts.sources_contracts import (
     UpdateSourceResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["sources-route"])
+router = APIRouter(prefix="/api/sources", tags=["sources-route"])
 
 
 # STUB: create_source
-@router.post("/sources")
+@router.post("")
 async def create_source(body: CreateSourceRequest) -> CreateSourceResponse:
     """Stub for `POST /sources`.
 
@@ -32,7 +32,7 @@ async def create_source(body: CreateSourceRequest) -> CreateSourceResponse:
 
 
 # STUB: list_sources
-@router.get("/sources")
+@router.get("")
 async def list_sources() -> ListSourcesResponse:
     """Stub for `GET /sources`.
 
@@ -42,7 +42,7 @@ async def list_sources() -> ListSourcesResponse:
 
 
 # STUB: list_source_entries
-@router.get("/sources/entries")
+@router.get("/entries")
 async def list_source_entries() -> ListSourceEntriesResponse:
     """Stub for `GET /sources/entries`.
 
@@ -56,7 +56,7 @@ async def list_source_entries() -> ListSourceEntriesResponse:
 
 
 # STUB: update_source_entry
-@router.patch("/sources/entries/{entry_id}")
+@router.patch("/entries/{entry_id}")
 async def update_source_entry(
     entry_id: str, body: UpdateSourceEntryRequest
 ) -> UpdateSourceEntryResponse:
@@ -69,7 +69,7 @@ async def update_source_entry(
 
 
 # STUB: update_source
-@router.patch("/sources/{source_id}")
+@router.patch("/{source_id}")
 async def update_source(
     source_id: str, body: UpdateSourceRequest
 ) -> UpdateSourceResponse:
@@ -82,7 +82,7 @@ async def update_source(
 
 
 # STUB: refresh_source
-@router.post("/sources/{source_id}/refresh")
+@router.post("/{source_id}/refresh")
 async def refresh_source(source_id: str) -> RefreshSourceResponse:
     """Stub for `POST /sources/{source_id}/refresh`.
 
@@ -94,7 +94,7 @@ async def refresh_source(source_id: str) -> RefreshSourceResponse:
 
 
 # STUB: delete_source
-@router.delete("/sources/{source_id}", status_code=204)
+@router.delete("/{source_id}", status_code=204)
 async def delete_source(source_id: str) -> None:
     """Stub for `DELETE /sources/{source_id}`.
 

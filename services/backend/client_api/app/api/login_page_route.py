@@ -12,11 +12,11 @@ from app.models.contracts.login_page_contracts import (
     StartAuthLoginResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["login-page-route"])
+router = APIRouter(prefix="/api/auth", tags=["login-page-route"])
 
 
 # STUB: get_auth_session
-@router.get("/auth/session")
+@router.get("/session")
 async def get_auth_session() -> GetAuthSessionResponse:
     """Stub for `GET /auth/session`.
 
@@ -27,7 +27,7 @@ async def get_auth_session() -> GetAuthSessionResponse:
 
 
 # STUB: start_auth_login
-@router.get("/auth/login")
+@router.get("/login")
 async def start_auth_login() -> StartAuthLoginResponse:
     """Stub for `GET /auth/login`.
 
@@ -38,7 +38,7 @@ async def start_auth_login() -> StartAuthLoginResponse:
 
 
 # STUB: complete_auth_login
-@router.get("/auth/callback")
+@router.get("/callback")
 async def complete_auth_login() -> CompleteAuthLoginResponse:
     """Stub for `GET /auth/callback`.
 
@@ -50,7 +50,7 @@ async def complete_auth_login() -> CompleteAuthLoginResponse:
 
 
 # STUB: logout
-@router.post("/auth/logout")
+@router.post("/logout")
 async def logout() -> LogoutResponse:
     """Stub for `POST /auth/logout`.
 

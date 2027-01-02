@@ -14,11 +14,13 @@ from gamer_shared.contracts.arcade_contracts.controller_mappings_contracts impor
     UpdateControllerMappingResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["controller-mappings-route"])
+router = APIRouter(
+    prefix="/api/controller-mappings", tags=["controller-mappings-route"]
+)
 
 
 # STUB: list_controller_mappings
-@router.get("/controller-mappings")
+@router.get("")
 async def list_controller_mappings() -> ListControllerMappingsResponse:
     """Stub for `GET /controller-mappings`.
 
@@ -28,7 +30,7 @@ async def list_controller_mappings() -> ListControllerMappingsResponse:
 
 
 # STUB: create_controller_mapping
-@router.post("/controller-mappings")
+@router.post("")
 async def create_controller_mapping(
     body: CreateControllerMappingRequest,
 ) -> CreateControllerMappingResponse:
@@ -40,7 +42,7 @@ async def create_controller_mapping(
 
 
 # STUB: list_controller_mapping_controls
-@router.get("/controller-mappings/controls")
+@router.get("/controls")
 async def list_controller_mapping_controls() -> ListControllerMappingControlsResponse:
     """Stub for `GET /controller-mappings/controls`.
 
@@ -50,7 +52,7 @@ async def list_controller_mapping_controls() -> ListControllerMappingControlsRes
 
 
 # STUB: get_controller_mapping
-@router.get("/controller-mappings/{mapping_id}")
+@router.get("/{mapping_id}")
 async def get_controller_mapping(mapping_id: str) -> GetControllerMappingResponse:
     """Stub for `GET /controller-mappings/{mapping_id}`.
 
@@ -60,7 +62,7 @@ async def get_controller_mapping(mapping_id: str) -> GetControllerMappingRespons
 
 
 # STUB: update_controller_mapping
-@router.patch("/controller-mappings/{mapping_id}")
+@router.patch("/{mapping_id}")
 async def update_controller_mapping(
     mapping_id: str, body: UpdateControllerMappingRequest
 ) -> UpdateControllerMappingResponse:
@@ -72,7 +74,7 @@ async def update_controller_mapping(
 
 
 # STUB: delete_controller_mapping
-@router.delete("/controller-mappings/{mapping_id}", status_code=204)
+@router.delete("/{mapping_id}", status_code=204)
 async def delete_controller_mapping(mapping_id: str) -> None:
     """Stub for `DELETE /controller-mappings/{mapping_id}`.
 

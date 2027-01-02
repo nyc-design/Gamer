@@ -9,11 +9,11 @@ from app.models.contracts.game_search_page_contracts import (
     SearchGamesResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["game-search-page-route"])
+router = APIRouter(prefix="/api/search", tags=["game-search-page-route"])
 
 
 # STUB: search_games
-@router.get("/search")
+@router.get("")
 async def search_games() -> SearchGamesResponse:
     """Stub for `GET /search`.
 

@@ -10,11 +10,11 @@ from gamer_shared.contracts.arcade_contracts.arcades_contracts import (
     ListArcadesResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["arcades-route"])
+router = APIRouter(prefix="/api/arcades", tags=["arcades-route"])
 
 
 # STUB: list_arcades
-@router.get("/arcades")
+@router.get("")
 async def list_arcades() -> ListArcadesResponse:
     """Stub for `GET /arcades`.
 
@@ -24,7 +24,7 @@ async def list_arcades() -> ListArcadesResponse:
 
 
 # STUB: create_arcade_enrollment_code
-@router.post("/arcades/enrollment-codes")
+@router.post("/enrollment-codes")
 async def create_arcade_enrollment_code(
     body: CreateArcadeEnrollmentCodeRequest,
 ) -> CreateArcadeEnrollmentCodeResponse:
@@ -36,7 +36,7 @@ async def create_arcade_enrollment_code(
 
 
 # STUB: delete_arcade
-@router.delete("/arcades/{arcade_id}", status_code=204)
+@router.delete("/{arcade_id}", status_code=204)
 async def delete_arcade(arcade_id: str) -> None:
     """Stub for `DELETE /arcades/{arcade_id}`.
 

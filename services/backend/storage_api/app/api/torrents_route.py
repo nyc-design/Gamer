@@ -8,11 +8,11 @@ from gamer_shared.contracts.storage_contracts.torrents_contracts import (
     GetTorrentResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["torrents-route"])
+router = APIRouter(prefix="/api/torrents", tags=["torrents-route"])
 
 
 # STUB: get_torrent
-@router.get("/torrents/{info_hash}")
+@router.get("/{info_hash}")
 async def get_torrent(info_hash: str) -> GetTorrentResponse:
     """Stub for `GET /torrents/{info_hash}`.
 

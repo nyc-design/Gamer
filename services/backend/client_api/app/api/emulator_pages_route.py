@@ -31,11 +31,11 @@ from app.models.contracts.emulator_pages_contracts import (
     UpdateEmulatorResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["emulator-pages-route"])
+router = APIRouter(prefix="/api/emulators", tags=["emulator-pages-route"])
 
 
 # STUB: list_emulators
-@router.get("/emulators")
+@router.get("")
 async def list_emulators() -> ListEmulatorsResponse:
     """Stub for `GET /emulators`.
 
@@ -46,7 +46,7 @@ async def list_emulators() -> ListEmulatorsResponse:
 
 
 # STUB: get_emulator
-@router.get("/emulators/{emulator_id}")
+@router.get("/{emulator_id}")
 async def get_emulator(emulator_id: str) -> GetEmulatorResponse:
     """Stub for `GET /emulators/{emulator_id}`.
 
@@ -62,7 +62,7 @@ async def get_emulator(emulator_id: str) -> GetEmulatorResponse:
 
 
 # STUB: update_emulator
-@router.patch("/emulators/{emulator_id}")
+@router.patch("/{emulator_id}")
 async def update_emulator(
     emulator_id: str, body: UpdateEmulatorRequest
 ) -> UpdateEmulatorResponse:
@@ -74,7 +74,7 @@ async def update_emulator(
 
 
 # STUB: set_emulator_platform_default
-@router.put("/emulators/platforms/{platform}/default")
+@router.put("/platforms/{platform}/default")
 async def set_emulator_platform_default(
     platform: str, body: SetEmulatorPlatformDefaultRequest
 ) -> SetEmulatorPlatformDefaultResponse:
@@ -86,7 +86,7 @@ async def set_emulator_platform_default(
 
 
 # STUB: create_emulator_release
-@router.post("/emulators/releases")
+@router.post("/releases")
 async def create_emulator_release(
     body: CreateEmulatorReleaseRequest,
 ) -> CreateEmulatorReleaseResponse:
@@ -98,7 +98,7 @@ async def create_emulator_release(
 
 
 # STUB: get_emulator_release
-@router.get("/emulators/releases/{release_id}")
+@router.get("/releases/{release_id}")
 async def get_emulator_release(release_id: str) -> GetEmulatorReleaseResponse:
     """Stub for `GET /emulators/releases/{release_id}`.
 
@@ -109,7 +109,7 @@ async def get_emulator_release(release_id: str) -> GetEmulatorReleaseResponse:
 
 
 # STUB: delete_emulator_release
-@router.delete("/emulators/releases/{release_id}", status_code=204)
+@router.delete("/releases/{release_id}", status_code=204)
 async def delete_emulator_release(release_id: str) -> None:
     """Stub for `DELETE /emulators/releases/{release_id}`.
 
@@ -119,7 +119,7 @@ async def delete_emulator_release(release_id: str) -> None:
 
 
 # STUB: create_emulator_package
-@router.post("/emulators/packages")
+@router.post("/packages")
 async def create_emulator_package(
     body: CreateEmulatorPackageRequest,
 ) -> CreateEmulatorPackageResponse:
@@ -131,7 +131,7 @@ async def create_emulator_package(
 
 
 # STUB: delete_emulator_package
-@router.delete("/emulators/packages/{package_id}", status_code=204)
+@router.delete("/packages/{package_id}", status_code=204)
 async def delete_emulator_package(package_id: str) -> None:
     """Stub for `DELETE /emulators/packages/{package_id}`.
 
@@ -141,7 +141,7 @@ async def delete_emulator_package(package_id: str) -> None:
 
 
 # STUB: create_emulator_action
-@router.post("/emulators/actions")
+@router.post("/actions")
 async def create_emulator_action(
     body: CreateEmulatorActionRequest,
 ) -> CreateEmulatorActionResponse:
@@ -154,7 +154,7 @@ async def create_emulator_action(
 
 
 # STUB: update_emulator_action
-@router.patch("/emulators/actions/{action_id}")
+@router.patch("/actions/{action_id}")
 async def update_emulator_action(
     action_id: str, body: UpdateEmulatorActionRequest
 ) -> UpdateEmulatorActionResponse:
@@ -166,7 +166,7 @@ async def update_emulator_action(
 
 
 # STUB: delete_emulator_action
-@router.delete("/emulators/actions/{action_id}", status_code=204)
+@router.delete("/actions/{action_id}", status_code=204)
 async def delete_emulator_action(action_id: str) -> None:
     """Stub for `DELETE /emulators/actions/{action_id}`.
 
@@ -176,7 +176,7 @@ async def delete_emulator_action(action_id: str) -> None:
 
 
 # STUB: create_emulator_firmware
-@router.post("/emulators/firmware")
+@router.post("/firmware")
 async def create_emulator_firmware(
     body: CreateEmulatorFirmwareRequest,
 ) -> CreateEmulatorFirmwareResponse:
@@ -188,7 +188,7 @@ async def create_emulator_firmware(
 
 
 # STUB: delete_emulator_firmware
-@router.delete("/emulators/firmware/{firmware_id}", status_code=204)
+@router.delete("/firmware/{firmware_id}", status_code=204)
 async def delete_emulator_firmware(firmware_id: str) -> None:
     """Stub for `DELETE /emulators/firmware/{firmware_id}`.
 
@@ -198,7 +198,7 @@ async def delete_emulator_firmware(firmware_id: str) -> None:
 
 
 # STUB: list_emulator_configuration_settings
-@router.get("/emulators/{emulator_id}/configuration-settings")
+@router.get("/{emulator_id}/configuration-settings")
 async def list_emulator_configuration_settings(
     emulator_id: str,
 ) -> ListEmulatorConfigurationSettingsResponse:
@@ -210,7 +210,7 @@ async def list_emulator_configuration_settings(
 
 
 # STUB: create_emulator_configuration
-@router.post("/emulators/configurations")
+@router.post("/configurations")
 async def create_emulator_configuration(
     body: CreateEmulatorConfigurationRequest,
 ) -> CreateEmulatorConfigurationResponse:
@@ -222,7 +222,7 @@ async def create_emulator_configuration(
 
 
 # STUB: get_emulator_configuration
-@router.get("/emulators/configurations/{configuration_id}")
+@router.get("/configurations/{configuration_id}")
 async def get_emulator_configuration(
     configuration_id: str,
 ) -> GetEmulatorConfigurationResponse:
@@ -234,7 +234,7 @@ async def get_emulator_configuration(
 
 
 # STUB: update_emulator_configuration
-@router.patch("/emulators/configurations/{configuration_id}")
+@router.patch("/configurations/{configuration_id}")
 async def update_emulator_configuration(
     configuration_id: str, body: UpdateEmulatorConfigurationRequest
 ) -> UpdateEmulatorConfigurationResponse:
@@ -246,7 +246,7 @@ async def update_emulator_configuration(
 
 
 # STUB: delete_emulator_configuration
-@router.delete("/emulators/configurations/{configuration_id}", status_code=204)
+@router.delete("/configurations/{configuration_id}", status_code=204)
 async def delete_emulator_configuration(configuration_id: str) -> None:
     """Stub for `DELETE /emulators/configurations/{configuration_id}`.
 

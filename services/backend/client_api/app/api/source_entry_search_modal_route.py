@@ -12,11 +12,13 @@ from app.models.contracts.source_entry_search_modal_contracts import (
     SetSourceEntryMatchResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["source-entry-search-modal-route"])
+router = APIRouter(
+    prefix="/api/source-entries", tags=["source-entry-search-modal-route"]
+)
 
 
 # STUB: list_source_entries
-@router.get("/source-entries")
+@router.get("")
 async def list_source_entries() -> ListSourceEntriesResponse:
     """Stub for `GET /source-entries`.
 
@@ -28,7 +30,7 @@ async def list_source_entries() -> ListSourceEntriesResponse:
 
 
 # STUB: list_source_entry_game_options
-@router.get("/source-entries/game-options")
+@router.get("/game-options")
 async def list_source_entry_game_options() -> ListSourceEntryGameOptionsResponse:
     """Stub for `GET /source-entries/game-options`.
 
@@ -38,7 +40,7 @@ async def list_source_entry_game_options() -> ListSourceEntryGameOptionsResponse
 
 
 # STUB: set_source_entry_match
-@router.put("/source-entries/{entry_id}/match")
+@router.put("/{entry_id}/match")
 async def set_source_entry_match(
     entry_id: str, body: SetSourceEntryMatchRequest
 ) -> SetSourceEntryMatchResponse:

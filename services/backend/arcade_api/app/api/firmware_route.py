@@ -10,11 +10,11 @@ from gamer_shared.contracts.arcade_contracts.firmware_contracts import (
     ListFirmwareResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["firmware-route"])
+router = APIRouter(prefix="/api/firmware", tags=["firmware-route"])
 
 
 # STUB: list_firmware
-@router.get("/firmware")
+@router.get("")
 async def list_firmware() -> ListFirmwareResponse:
     """Stub for `GET /firmware`.
 
@@ -24,7 +24,7 @@ async def list_firmware() -> ListFirmwareResponse:
 
 
 # STUB: create_firmware
-@router.post("/firmware")
+@router.post("")
 async def create_firmware(body: CreateFirmwareRequest) -> CreateFirmwareResponse:
     """Stub for `POST /firmware`.
 
@@ -34,7 +34,7 @@ async def create_firmware(body: CreateFirmwareRequest) -> CreateFirmwareResponse
 
 
 # STUB: delete_firmware
-@router.delete("/firmware/{firmware_id}", status_code=204)
+@router.delete("/{firmware_id}", status_code=204)
 async def delete_firmware(firmware_id: str) -> None:
     """Stub for `DELETE /firmware/{firmware_id}`.
 

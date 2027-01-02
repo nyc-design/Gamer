@@ -16,11 +16,11 @@ from app.models.contracts.session_management_page_contracts import (
     UpdateSessionResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["session-management-page-route"])
+router = APIRouter(prefix="/api/sessions", tags=["session-management-page-route"])
 
 
 # STUB: get_session
-@router.get("/sessions/{session_id}")
+@router.get("/{session_id}")
 async def get_session(session_id: str) -> GetSessionResponse:
     """Stub for `GET /sessions/{session_id}`.
 
@@ -42,7 +42,7 @@ async def get_session(session_id: str) -> GetSessionResponse:
 
 
 # STUB: get_session_choices
-@router.get("/sessions/{session_id}/choices")
+@router.get("/{session_id}/choices")
 async def get_session_choices(session_id: str) -> GetSessionChoicesResponse:
     """Stub for `GET /sessions/{session_id}/choices`.
 
@@ -56,7 +56,7 @@ async def get_session_choices(session_id: str) -> GetSessionChoicesResponse:
 
 
 # STUB: list_session_games
-@router.get("/sessions/{session_id}/games")
+@router.get("/{session_id}/games")
 async def list_session_games(session_id: str) -> ListSessionGamesResponse:
     """Stub for `GET /sessions/{session_id}/games`.
 
@@ -66,7 +66,7 @@ async def list_session_games(session_id: str) -> ListSessionGamesResponse:
 
 
 # STUB: update_session
-@router.patch("/sessions/{session_id}")
+@router.patch("/{session_id}")
 async def update_session(
     session_id: str, body: UpdateSessionRequest
 ) -> UpdateSessionResponse:
@@ -81,7 +81,7 @@ async def update_session(
 
 
 # STUB: create_session_action
-@router.post("/sessions/{session_id}/actions")
+@router.post("/{session_id}/actions")
 async def create_session_action(
     session_id: str, body: CreateSessionActionRequest
 ) -> CreateSessionActionResponse:
@@ -93,7 +93,7 @@ async def create_session_action(
 
 
 # STUB: stop_session
-@router.post("/sessions/{session_id}/stop")
+@router.post("/{session_id}/stop")
 async def stop_session(session_id: str) -> StopSessionResponse:
     """Stub for `POST /sessions/{session_id}/stop`.
 

@@ -10,11 +10,11 @@ from gamer_shared.contracts.games_contracts.assets_contracts import (
     ListAssetsResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["assets-route"])
+router = APIRouter(prefix="/api/assets", tags=["assets-route"])
 
 
 # STUB: list_assets
-@router.get("/assets")
+@router.get("")
 async def list_assets() -> ListAssetsResponse:
     """Stub for `GET /assets`.
 
@@ -26,7 +26,7 @@ async def list_assets() -> ListAssetsResponse:
 
 
 # STUB: create_asset
-@router.post("/assets")
+@router.post("")
 async def create_asset(body: CreateAssetRequest) -> CreateAssetResponse:
     """Stub for `POST /assets`.
 
@@ -36,7 +36,7 @@ async def create_asset(body: CreateAssetRequest) -> CreateAssetResponse:
 
 
 # STUB: delete_asset
-@router.delete("/assets/{asset_id}", status_code=204)
+@router.delete("/{asset_id}", status_code=204)
 async def delete_asset(asset_id: str) -> None:
     """Stub for `DELETE /assets/{asset_id}`.
 

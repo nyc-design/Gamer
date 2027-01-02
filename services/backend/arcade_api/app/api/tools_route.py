@@ -28,11 +28,11 @@ from gamer_shared.contracts.arcade_contracts.tools_contracts import (
     UpdateToolResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["tools-route"])
+router = APIRouter(prefix="/api/tools", tags=["tools-route"])
 
 
 # STUB: list_tools
-@router.get("/tools")
+@router.get("")
 async def list_tools() -> ListToolsResponse:
     """Stub for `GET /tools`.
 
@@ -43,7 +43,7 @@ async def list_tools() -> ListToolsResponse:
 
 
 # STUB: create_tool
-@router.post("/tools")
+@router.post("")
 async def create_tool(body: CreateToolRequest) -> CreateToolResponse:
     """Stub for `POST /tools`.
 
@@ -53,7 +53,7 @@ async def create_tool(body: CreateToolRequest) -> CreateToolResponse:
 
 
 # STUB: get_tool
-@router.get("/tools/{tool_id}")
+@router.get("/{tool_id}")
 async def get_tool(tool_id: str) -> GetToolResponse:
     """Stub for `GET /tools/{tool_id}`.
 
@@ -66,7 +66,7 @@ async def get_tool(tool_id: str) -> GetToolResponse:
 
 
 # STUB: update_tool
-@router.patch("/tools/{tool_id}")
+@router.patch("/{tool_id}")
 async def update_tool(tool_id: str, body: UpdateToolRequest) -> UpdateToolResponse:
     """Stub for `PATCH /tools/{tool_id}`.
 
@@ -79,7 +79,7 @@ async def update_tool(tool_id: str, body: UpdateToolRequest) -> UpdateToolRespon
 
 
 # STUB: delete_tool
-@router.delete("/tools/{tool_id}", status_code=204)
+@router.delete("/{tool_id}", status_code=204)
 async def delete_tool(tool_id: str) -> None:
     """Stub for `DELETE /tools/{tool_id}`.
 
@@ -89,7 +89,7 @@ async def delete_tool(tool_id: str) -> None:
 
 
 # STUB: create_tool_release
-@router.post("/tools/releases")
+@router.post("/releases")
 async def create_tool_release(
     body: CreateToolReleaseRequest,
 ) -> CreateToolReleaseResponse:
@@ -101,7 +101,7 @@ async def create_tool_release(
 
 
 # STUB: get_tool_release
-@router.get("/tools/releases/{release_id}")
+@router.get("/releases/{release_id}")
 async def get_tool_release(release_id: str) -> GetToolReleaseResponse:
     """Stub for `GET /tools/releases/{release_id}`.
 
@@ -112,7 +112,7 @@ async def get_tool_release(release_id: str) -> GetToolReleaseResponse:
 
 
 # STUB: update_tool_release
-@router.patch("/tools/releases/{release_id}")
+@router.patch("/releases/{release_id}")
 async def update_tool_release(
     release_id: str, body: UpdateToolReleaseRequest
 ) -> UpdateToolReleaseResponse:
@@ -125,7 +125,7 @@ async def update_tool_release(
 
 
 # STUB: delete_tool_release
-@router.delete("/tools/releases/{release_id}", status_code=204)
+@router.delete("/releases/{release_id}", status_code=204)
 async def delete_tool_release(release_id: str) -> None:
     """Stub for `DELETE /tools/releases/{release_id}`.
 
@@ -135,7 +135,7 @@ async def delete_tool_release(release_id: str) -> None:
 
 
 # STUB: create_tool_package
-@router.post("/tools/packages")
+@router.post("/packages")
 async def create_tool_package(
     body: CreateToolPackageRequest,
 ) -> CreateToolPackageResponse:
@@ -147,7 +147,7 @@ async def create_tool_package(
 
 
 # STUB: delete_tool_package
-@router.delete("/tools/packages/{package_id}", status_code=204)
+@router.delete("/packages/{package_id}", status_code=204)
 async def delete_tool_package(package_id: str) -> None:
     """Stub for `DELETE /tools/packages/{package_id}`.
 
@@ -157,7 +157,7 @@ async def delete_tool_package(package_id: str) -> None:
 
 
 # STUB: create_tool_action
-@router.post("/tools/actions")
+@router.post("/actions")
 async def create_tool_action(body: CreateToolActionRequest) -> CreateToolActionResponse:
     """Stub for `POST /tools/actions`.
 
@@ -168,7 +168,7 @@ async def create_tool_action(body: CreateToolActionRequest) -> CreateToolActionR
 
 
 # STUB: update_tool_action
-@router.patch("/tools/actions/{action_id}")
+@router.patch("/actions/{action_id}")
 async def update_tool_action(
     action_id: str, body: UpdateToolActionRequest
 ) -> UpdateToolActionResponse:
@@ -180,7 +180,7 @@ async def update_tool_action(
 
 
 # STUB: delete_tool_action
-@router.delete("/tools/actions/{action_id}", status_code=204)
+@router.delete("/actions/{action_id}", status_code=204)
 async def delete_tool_action(action_id: str) -> None:
     """Stub for `DELETE /tools/actions/{action_id}`.
 
@@ -191,7 +191,7 @@ async def delete_tool_action(action_id: str) -> None:
 
 
 # STUB: create_tool_option
-@router.post("/tools/options")
+@router.post("/options")
 async def create_tool_option(body: CreateToolOptionRequest) -> CreateToolOptionResponse:
     """Stub for `POST /tools/options`.
 
@@ -201,7 +201,7 @@ async def create_tool_option(body: CreateToolOptionRequest) -> CreateToolOptionR
 
 
 # STUB: update_tool_option
-@router.patch("/tools/options/{option_id}")
+@router.patch("/options/{option_id}")
 async def update_tool_option(
     option_id: str, body: UpdateToolOptionRequest
 ) -> UpdateToolOptionResponse:
@@ -213,7 +213,7 @@ async def update_tool_option(
 
 
 # STUB: delete_tool_option
-@router.delete("/tools/options/{option_id}", status_code=204)
+@router.delete("/options/{option_id}", status_code=204)
 async def delete_tool_option(option_id: str) -> None:
     """Stub for `DELETE /tools/options/{option_id}`.
 

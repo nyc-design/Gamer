@@ -17,11 +17,11 @@ from app.models.contracts.agent_contracts import (
     FinishAgentCommandResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["agent-route"])
+router = APIRouter(prefix="/api/agent", tags=["agent-route"])
 
 
 # STUB: enroll_agent
-@router.post("/agent/enroll", openapi_extra=NO_GENERATED_CLIENT)
+@router.post("/enroll", openapi_extra=NO_GENERATED_CLIENT)
 async def enroll_agent(body: EnrollAgentRequest) -> EnrollAgentResponse:
     """Stub for `POST /agent/enroll`.
 
@@ -31,7 +31,7 @@ async def enroll_agent(body: EnrollAgentRequest) -> EnrollAgentResponse:
 
 
 # STUB: claim_agent_commands
-@router.post("/agent/commands/claim", openapi_extra=NO_GENERATED_CLIENT)
+@router.post("/commands/claim", openapi_extra=NO_GENERATED_CLIENT)
 async def claim_agent_commands(
     body: ClaimAgentCommandsRequest,
 ) -> ClaimAgentCommandsResponse:
@@ -47,7 +47,7 @@ async def claim_agent_commands(
 
 
 # STUB: create_agent_command_marker
-@router.post("/agent/commands/{command_id}/markers", openapi_extra=NO_GENERATED_CLIENT)
+@router.post("/commands/{command_id}/markers", openapi_extra=NO_GENERATED_CLIENT)
 async def create_agent_command_marker(
     command_id: str, body: CreateAgentCommandMarkerRequest
 ) -> CreateAgentCommandMarkerResponse:
@@ -60,7 +60,7 @@ async def create_agent_command_marker(
 
 
 # STUB: finish_agent_command
-@router.post("/agent/commands/{command_id}/finished", openapi_extra=NO_GENERATED_CLIENT)
+@router.post("/commands/{command_id}/finished", openapi_extra=NO_GENERATED_CLIENT)
 async def finish_agent_command(
     command_id: str, body: FinishAgentCommandRequest
 ) -> FinishAgentCommandResponse:

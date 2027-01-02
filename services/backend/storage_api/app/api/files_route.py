@@ -14,11 +14,11 @@ from gamer_shared.contracts.storage_contracts.files_contracts import (
     UpdateFileResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["files-route"])
+router = APIRouter(prefix="/api/files", tags=["files-route"])
 
 
 # STUB: create_file
-@router.post("/files")
+@router.post("")
 async def create_file(body: CreateFileRequest) -> CreateFileResponse:
     """Stub for `POST /files`.
 
@@ -34,7 +34,7 @@ async def create_file(body: CreateFileRequest) -> CreateFileResponse:
 
 
 # STUB: set_file_content
-@router.put("/files/{file_id}/content")
+@router.put("/{file_id}/content")
 async def set_file_content(file_id: str) -> SetFileContentResponse:
     """Stub for `PUT /files/{file_id}/content`.
 
@@ -48,7 +48,7 @@ async def set_file_content(file_id: str) -> SetFileContentResponse:
 
 
 # STUB: get_file
-@router.get("/files/{file_id}")
+@router.get("/{file_id}")
 async def get_file(file_id: str) -> GetFileResponse:
     """Stub for `GET /files/{file_id}`.
 
@@ -58,7 +58,7 @@ async def get_file(file_id: str) -> GetFileResponse:
 
 
 # STUB: resolve_file
-@router.get("/files/{file_id}/resolve")
+@router.get("/{file_id}/resolve")
 async def resolve_file(file_id: str) -> ResolveFileResponse:
     """Stub for `GET /files/{file_id}/resolve`.
 
@@ -72,7 +72,7 @@ async def resolve_file(file_id: str) -> ResolveFileResponse:
 
 
 # STUB: update_file
-@router.patch("/files/{file_id}")
+@router.patch("/{file_id}")
 async def update_file(file_id: str, body: UpdateFileRequest) -> UpdateFileResponse:
     """Stub for `PATCH /files/{file_id}`.
 
@@ -83,7 +83,7 @@ async def update_file(file_id: str, body: UpdateFileRequest) -> UpdateFileRespon
 
 
 # STUB: delete_file
-@router.delete("/files/{file_id}", status_code=204)
+@router.delete("/{file_id}", status_code=204)
 async def delete_file(file_id: str) -> None:
     """Stub for `DELETE /files/{file_id}`.
 

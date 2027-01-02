@@ -22,11 +22,11 @@ from app.models.contracts.save_slot_modal_contracts import (
     SetSaveSlotVersionKeepResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["save-slot-modal-route"])
+router = APIRouter(prefix="/api/save-slots", tags=["save-slot-modal-route"])
 
 
 # STUB: get_save_slot
-@router.get("/save-slots/{slot_id}")
+@router.get("/{slot_id}")
 async def get_save_slot(slot_id: str) -> GetSaveSlotResponse:
     """Stub for `GET /save-slots/{slot_id}`.
 
@@ -38,7 +38,7 @@ async def get_save_slot(slot_id: str) -> GetSaveSlotResponse:
 
 
 # STUB: set_save_slot_name
-@router.put("/save-slots/{slot_id}/name")
+@router.put("/{slot_id}/name")
 async def set_save_slot_name(
     slot_id: str, body: SetSaveSlotNameRequest
 ) -> SetSaveSlotNameResponse:
@@ -50,7 +50,7 @@ async def set_save_slot_name(
 
 
 # STUB: set_save_slot_branch
-@router.put("/save-slots/{slot_id}/branch")
+@router.put("/{slot_id}/branch")
 async def set_save_slot_branch(
     slot_id: str, body: SetSaveSlotBranchRequest
 ) -> SetSaveSlotBranchResponse:
@@ -62,7 +62,7 @@ async def set_save_slot_branch(
 
 
 # STUB: delete_save_slot_branch
-@router.delete("/save-slots/branches/{branch_id}", status_code=204)
+@router.delete("/branches/{branch_id}", status_code=204)
 async def delete_save_slot_branch(branch_id: str) -> None:
     """Stub for `DELETE /save-slots/branches/{branch_id}`.
 
@@ -72,7 +72,7 @@ async def delete_save_slot_branch(branch_id: str) -> None:
 
 
 # STUB: create_save_slot_save
-@router.post("/save-slots/{slot_id}/saves")
+@router.post("/{slot_id}/saves")
 async def create_save_slot_save(
     slot_id: str, body: CreateSaveSlotSaveRequest
 ) -> CreateSaveSlotSaveResponse:
@@ -84,7 +84,7 @@ async def create_save_slot_save(
 
 
 # STUB: set_save_slot_version_keep
-@router.put("/save-slots/versions/{version_id}/keep")
+@router.put("/versions/{version_id}/keep")
 async def set_save_slot_version_keep(
     version_id: str, body: SetSaveSlotVersionKeepRequest
 ) -> SetSaveSlotVersionKeepResponse:
@@ -96,7 +96,7 @@ async def set_save_slot_version_keep(
 
 
 # STUB: restore_save_slot_version
-@router.post("/save-slots/versions/{version_id}/restore")
+@router.post("/versions/{version_id}/restore")
 async def restore_save_slot_version(
     version_id: str, body: RestoreSaveSlotVersionRequest
 ) -> RestoreSaveSlotVersionResponse:
@@ -108,7 +108,7 @@ async def restore_save_slot_version(
 
 
 # STUB: export_save_slot_version
-@router.get("/save-slots/versions/{version_id}/export")
+@router.get("/versions/{version_id}/export")
 async def export_save_slot_version(version_id: str) -> ExportSaveSlotVersionResponse:
     """Stub for `GET /save-slots/versions/{version_id}/export`.
 
@@ -118,7 +118,7 @@ async def export_save_slot_version(version_id: str) -> ExportSaveSlotVersionResp
 
 
 # STUB: copy_save_slot_branch
-@router.post("/save-slots/branches/{branch_id}/copy")
+@router.post("/branches/{branch_id}/copy")
 async def copy_save_slot_branch(
     branch_id: str, body: CopySaveSlotBranchRequest
 ) -> CopySaveSlotBranchResponse:
@@ -130,7 +130,7 @@ async def copy_save_slot_branch(
 
 
 # STUB: delete_save_slot
-@router.delete("/save-slots/{slot_id}", status_code=204)
+@router.delete("/{slot_id}", status_code=204)
 async def delete_save_slot(slot_id: str) -> None:
     """Stub for `DELETE /save-slots/{slot_id}`.
 

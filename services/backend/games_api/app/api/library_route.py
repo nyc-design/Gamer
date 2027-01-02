@@ -23,11 +23,11 @@ from gamer_shared.contracts.games_contracts.library_contracts import (
     UpdateLibraryReleaseResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["library-route"])
+router = APIRouter(prefix="/api/library", tags=["library-route"])
 
 
 # STUB: create_library_item
-@router.post("/library")
+@router.post("")
 async def create_library_item(
     body: CreateLibraryItemRequest,
 ) -> CreateLibraryItemResponse:
@@ -40,7 +40,7 @@ async def create_library_item(
 
 
 # STUB: list_library_items
-@router.get("/library")
+@router.get("")
 async def list_library_items() -> ListLibraryItemsResponse:
     """Stub for `GET /library`.
 
@@ -50,7 +50,7 @@ async def list_library_items() -> ListLibraryItemsResponse:
 
 
 # STUB: list_library_files
-@router.get("/library/files")
+@router.get("/files")
 async def list_library_files() -> ListLibraryFilesResponse:
     """Stub for `GET /library/files`.
 
@@ -60,7 +60,7 @@ async def list_library_files() -> ListLibraryFilesResponse:
 
 
 # STUB: get_library_item
-@router.get("/library/{item_id}")
+@router.get("/{item_id}")
 async def get_library_item(item_id: str) -> GetLibraryItemResponse:
     """Stub for `GET /library/{item_id}`.
 
@@ -73,7 +73,7 @@ async def get_library_item(item_id: str) -> GetLibraryItemResponse:
 
 
 # STUB: update_library_item
-@router.patch("/library/{item_id}")
+@router.patch("/{item_id}")
 async def update_library_item(
     item_id: str, body: UpdateLibraryItemRequest
 ) -> UpdateLibraryItemResponse:
@@ -85,7 +85,7 @@ async def update_library_item(
 
 
 # STUB: delete_library_item
-@router.delete("/library/{item_id}", status_code=204)
+@router.delete("/{item_id}", status_code=204)
 async def delete_library_item(item_id: str) -> None:
     """Stub for `DELETE /library/{item_id}`.
 
@@ -95,7 +95,7 @@ async def delete_library_item(item_id: str) -> None:
 
 
 # STUB: create_library_release
-@router.post("/library/releases")
+@router.post("/releases")
 async def create_library_release(
     body: CreateLibraryReleaseRequest,
 ) -> CreateLibraryReleaseResponse:
@@ -110,7 +110,7 @@ async def create_library_release(
 
 
 # STUB: update_library_release
-@router.patch("/library/releases/{release_id}")
+@router.patch("/releases/{release_id}")
 async def update_library_release(
     release_id: str, body: UpdateLibraryReleaseRequest
 ) -> UpdateLibraryReleaseResponse:
@@ -125,7 +125,7 @@ async def update_library_release(
 
 
 # STUB: delete_library_release
-@router.delete("/library/releases/{release_id}", status_code=204)
+@router.delete("/releases/{release_id}", status_code=204)
 async def delete_library_release(release_id: str) -> None:
     """Stub for `DELETE /library/releases/{release_id}`.
 
@@ -135,7 +135,7 @@ async def delete_library_release(release_id: str) -> None:
 
 
 # STUB: create_library_dlc
-@router.post("/library/dlc")
+@router.post("/dlc")
 async def create_library_dlc(body: CreateLibraryDlcRequest) -> CreateLibraryDlcResponse:
     """Stub for `POST /library/dlc`.
 
@@ -145,7 +145,7 @@ async def create_library_dlc(body: CreateLibraryDlcRequest) -> CreateLibraryDlcR
 
 
 # STUB: update_library_dlc
-@router.patch("/library/dlc/{dlc_id}")
+@router.patch("/dlc/{dlc_id}")
 async def update_library_dlc(
     dlc_id: str, body: UpdateLibraryDlcRequest
 ) -> UpdateLibraryDlcResponse:
@@ -159,7 +159,7 @@ async def update_library_dlc(
 
 
 # STUB: delete_library_dlc
-@router.delete("/library/dlc/{dlc_id}", status_code=204)
+@router.delete("/dlc/{dlc_id}", status_code=204)
 async def delete_library_dlc(dlc_id: str) -> None:
     """Stub for `DELETE /library/dlc/{dlc_id}`.
 
@@ -169,7 +169,7 @@ async def delete_library_dlc(dlc_id: str) -> None:
 
 
 # STUB: resolve_library_file
-@router.get("/library/files/{file_id}/resolve")
+@router.get("/files/{file_id}/resolve")
 async def resolve_library_file(file_id: str) -> ResolveLibraryFileResponse:
     """Stub for `GET /library/files/{file_id}/resolve`.
 

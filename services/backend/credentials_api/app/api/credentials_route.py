@@ -10,11 +10,11 @@ from gamer_shared.contracts.credentials_contracts.credentials_contracts import (
     ListConnectionCredentialsResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["credentials-route"])
+router = APIRouter(prefix="/api/connections", tags=["credentials-route"])
 
 
 # STUB: list_connection_credentials
-@router.get("/connections/{connection_id}/credentials")
+@router.get("/{connection_id}/credentials")
 async def list_connection_credentials(
     connection_id: str,
 ) -> ListConnectionCredentialsResponse:
@@ -28,7 +28,7 @@ async def list_connection_credentials(
 
 
 # STUB: create_connection_auth_key
-@router.post("/connections/{connection_id}/auth-keys")
+@router.post("/{connection_id}/auth-keys")
 async def create_connection_auth_key(
     connection_id: str, body: CreateConnectionAuthKeyRequest
 ) -> CreateConnectionAuthKeyResponse:

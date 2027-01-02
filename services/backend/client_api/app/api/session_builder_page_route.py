@@ -13,11 +13,11 @@ from app.models.contracts.session_builder_page_contracts import (
     StartSessionResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["session-builder-page-route"])
+router = APIRouter(prefix="/api/session-builder", tags=["session-builder-page-route"])
 
 
 # STUB: get_session_builder
-@router.get("/session-builder")
+@router.get("")
 async def get_session_builder() -> GetSessionBuilderResponse:
     """Stub for `GET /session-builder`.
 
@@ -27,7 +27,7 @@ async def get_session_builder() -> GetSessionBuilderResponse:
 
 
 # STUB: list_session_builder_games
-@router.get("/session-builder/games")
+@router.get("/games")
 async def list_session_builder_games() -> ListSessionBuilderGamesResponse:
     """Stub for `GET /session-builder/games`.
 
@@ -37,7 +37,7 @@ async def list_session_builder_games() -> ListSessionBuilderGamesResponse:
 
 
 # STUB: get_session_builder_choices
-@router.get("/session-builder/choices")
+@router.get("/choices")
 async def get_session_builder_choices() -> GetSessionBuilderChoicesResponse:
     """Stub for `GET /session-builder/choices`.
 
@@ -54,7 +54,7 @@ async def get_session_builder_choices() -> GetSessionBuilderChoicesResponse:
 
 
 # STUB: start_session
-@router.post("/session-builder/start")
+@router.post("/start")
 async def start_session(body: StartSessionRequest) -> StartSessionResponse:
     """Stub for `POST /session-builder/start`.
 

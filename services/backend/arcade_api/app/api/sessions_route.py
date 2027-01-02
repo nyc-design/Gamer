@@ -17,11 +17,11 @@ from gamer_shared.contracts.arcade_contracts.sessions_contracts import (
     UpdateSessionResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["sessions-route"])
+router = APIRouter(prefix="/api/sessions", tags=["sessions-route"])
 
 
 # STUB: create_session
-@router.post("/sessions")
+@router.post("")
 async def create_session(body: CreateSessionRequest) -> CreateSessionResponse:
     """Stub for `POST /sessions`.
 
@@ -38,7 +38,7 @@ async def create_session(body: CreateSessionRequest) -> CreateSessionResponse:
 
 
 # STUB: list_sessions
-@router.get("/sessions")
+@router.get("")
 async def list_sessions() -> ListSessionsResponse:
     """Stub for `GET /sessions`.
 
@@ -49,7 +49,7 @@ async def list_sessions() -> ListSessionsResponse:
 
 
 # STUB: get_session
-@router.get("/sessions/{session_id}")
+@router.get("/{session_id}")
 async def get_session(session_id: str) -> GetSessionResponse:
     """Stub for `GET /sessions/{session_id}`.
 
@@ -67,7 +67,7 @@ async def get_session(session_id: str) -> GetSessionResponse:
 
 
 # STUB: stop_session
-@router.post("/sessions/{session_id}/stop")
+@router.post("/{session_id}/stop")
 async def stop_session(session_id: str) -> StopSessionResponse:
     """Stub for `POST /sessions/{session_id}/stop`.
 
@@ -77,7 +77,7 @@ async def stop_session(session_id: str) -> StopSessionResponse:
 
 
 # STUB: update_session
-@router.patch("/sessions/{session_id}")
+@router.patch("/{session_id}")
 async def update_session(
     session_id: str, body: UpdateSessionRequest
 ) -> UpdateSessionResponse:
@@ -92,7 +92,7 @@ async def update_session(
 
 
 # STUB: create_session_action
-@router.post("/sessions/{session_id}/actions")
+@router.post("/{session_id}/actions")
 async def create_session_action(
     session_id: str, body: CreateSessionActionRequest
 ) -> CreateSessionActionResponse:
@@ -104,7 +104,7 @@ async def create_session_action(
 
 
 # STUB: list_session_actions
-@router.get("/sessions/{session_id}/actions")
+@router.get("/{session_id}/actions")
 async def list_session_actions(session_id: str) -> ListSessionActionsResponse:
     """Stub for `GET /sessions/{session_id}/actions`.
 

@@ -13,11 +13,11 @@ from gamer_shared.contracts.saves_contracts.captures_contracts import (
     UpdateCaptureResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["captures-route"])
+router = APIRouter(prefix="/api/captures", tags=["captures-route"])
 
 
 # STUB: list_captures
-@router.get("/captures")
+@router.get("")
 async def list_captures() -> ListCapturesResponse:
     """Stub for `GET /captures`.
 
@@ -27,7 +27,7 @@ async def list_captures() -> ListCapturesResponse:
 
 
 # STUB: create_capture
-@router.post("/captures")
+@router.post("")
 async def create_capture(body: CreateCaptureRequest) -> CreateCaptureResponse:
     """Stub for `POST /captures`.
 
@@ -37,7 +37,7 @@ async def create_capture(body: CreateCaptureRequest) -> CreateCaptureResponse:
 
 
 # STUB: resolve_capture
-@router.get("/captures/{capture_id}/resolve")
+@router.get("/{capture_id}/resolve")
 async def resolve_capture(capture_id: str) -> ResolveCaptureResponse:
     """Stub for `GET /captures/{capture_id}/resolve`.
 
@@ -47,7 +47,7 @@ async def resolve_capture(capture_id: str) -> ResolveCaptureResponse:
 
 
 # STUB: update_capture
-@router.patch("/captures/{capture_id}")
+@router.patch("/{capture_id}")
 async def update_capture(
     capture_id: str, body: UpdateCaptureRequest
 ) -> UpdateCaptureResponse:
@@ -59,7 +59,7 @@ async def update_capture(
 
 
 # STUB: delete_capture
-@router.delete("/captures/{capture_id}", status_code=204)
+@router.delete("/{capture_id}", status_code=204)
 async def delete_capture(capture_id: str) -> None:
     """Stub for `DELETE /captures/{capture_id}`.
 

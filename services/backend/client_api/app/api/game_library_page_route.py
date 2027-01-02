@@ -9,11 +9,11 @@ from app.models.contracts.game_library_page_contracts import (
     GetLibraryResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["game-library-page-route"])
+router = APIRouter(prefix="/api/library", tags=["game-library-page-route"])
 
 
 # STUB: get_library
-@router.get("/library")
+@router.get("")
 async def get_library() -> GetLibraryResponse:
     """Stub for `GET /library`.
 
@@ -23,7 +23,7 @@ async def get_library() -> GetLibraryResponse:
 
 
 # STUB: delete_library_game
-@router.delete("/library/{game_id}", status_code=204)
+@router.delete("/{game_id}", status_code=204)
 async def delete_library_game(game_id: str) -> None:
     """Stub for `DELETE /library/{game_id}`.
 

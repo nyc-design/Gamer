@@ -15,11 +15,11 @@ from gamer_shared.contracts.arcade_contracts.shaders_contracts import (
     UpdateShaderPresetResponse,
 )
 
-router = APIRouter(prefix="/api", tags=["shaders-route"])
+router = APIRouter(prefix="/api/shaders", tags=["shaders-route"])
 
 
 # STUB: list_shaders
-@router.get("/shaders")
+@router.get("")
 async def list_shaders() -> ListShadersResponse:
     """Stub for `GET /shaders`.
 
@@ -29,7 +29,7 @@ async def list_shaders() -> ListShadersResponse:
 
 
 # STUB: list_shader_presets
-@router.get("/shaders/presets")
+@router.get("/presets")
 async def list_shader_presets() -> ListShaderPresetsResponse:
     """Stub for `GET /shaders/presets`.
 
@@ -39,7 +39,7 @@ async def list_shader_presets() -> ListShaderPresetsResponse:
 
 
 # STUB: create_shader_preset
-@router.post("/shaders/presets")
+@router.post("/presets")
 async def create_shader_preset(
     body: CreateShaderPresetRequest,
 ) -> CreateShaderPresetResponse:
@@ -52,7 +52,7 @@ async def create_shader_preset(
 
 
 # STUB: get_shader_preset
-@router.get("/shaders/presets/{preset_id}")
+@router.get("/presets/{preset_id}")
 async def get_shader_preset(preset_id: str) -> GetShaderPresetResponse:
     """Stub for `GET /shaders/presets/{preset_id}`.
 
@@ -62,7 +62,7 @@ async def get_shader_preset(preset_id: str) -> GetShaderPresetResponse:
 
 
 # STUB: update_shader_preset
-@router.patch("/shaders/presets/{preset_id}")
+@router.patch("/presets/{preset_id}")
 async def update_shader_preset(
     preset_id: str, body: UpdateShaderPresetRequest
 ) -> UpdateShaderPresetResponse:
@@ -74,7 +74,7 @@ async def update_shader_preset(
 
 
 # STUB: delete_shader_preset
-@router.delete("/shaders/presets/{preset_id}", status_code=204)
+@router.delete("/presets/{preset_id}", status_code=204)
 async def delete_shader_preset(preset_id: str) -> None:
     """Stub for `DELETE /shaders/presets/{preset_id}`.
 
@@ -84,7 +84,7 @@ async def delete_shader_preset(preset_id: str) -> None:
 
 
 # STUB: get_shader
-@router.get("/shaders/{shader_id}")
+@router.get("/{shader_id}")
 async def get_shader(shader_id: str) -> GetShaderResponse:
     """Stub for `GET /shaders/{shader_id}`.
 
