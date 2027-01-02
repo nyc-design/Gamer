@@ -4,11 +4,16 @@ title: 'Client API: contracts'
 status: To Do
 assignee: []
 created_date: '2027-01-02T00:00:10Z'
+updated_date: '2027-01-02T02:15:27Z'
 labels:
   - client_api
   - contracts
 dependencies:
   - TASK-151
+  - TASK-21
+  - TASK-70
+  - TASK-48
+  - TASK-11
 references:
   - services/backend/client_api/app/models/contracts/
   - ./.vnoc/nodes/HE/10F2EDE142EPK4XC8F8GS44ZHE/client-api-capabilities.md
