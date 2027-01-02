@@ -2,9 +2,9 @@
 
 Save slots of a game, the lease a client holds on a slot, save versions, and captures (screenshots and clips). A save travels as a Sigil binary.
 
-On `main` this service is a scaffold. `app/main.py` serves only the public health check `GET /healthz`. `app/api/saves_route.py` and `app/api/captures_route.py` each declare a router without endpoints. No contract or database model is declared yet. The routes are being built on the branch `saves-api` (pull request 30), which replaces these files when it merges.
+Every endpoint of this service is a stub: a typed route function that answers 501, marked `# STUB: function_name`. The 20 endpoints are in 2 route files under `app/api/`, and `tests/test_routes.py` lists each one. The contracts are empty classes in `gamer_shared/contracts/saves_contracts/`. The database models are empty classes in `app/models/database_models.py`. No endpoint has an auth dependency yet.
 
-Planned routes: Saves Route and Captures Route. Their 18 endpoints are modelled in `.likec4/models/backend/saves-api/`.
+The endpoints and what each consumer uses them for are in the capability note `.vnoc/nodes/PV/6PY4YWDX5P9AS2HDZCEQTXYEPV/saves-api-capabilities.md`. The LikeC4 model in `.likec4/models/backend/saves-api/` has one element per endpoint, named after the route function.
 
 ## Layout
 

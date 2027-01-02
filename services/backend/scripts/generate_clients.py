@@ -8,7 +8,7 @@ From the repo root, after ``uv sync --all-packages``::
     uv run python services/backend/scripts/generate_clients.py --check   # fail if one is stale (CI)
 
 Every uv workspace member with an ``app/main.py`` and a
-``gamer_shared/contracts/<service>_contracts.py`` gets a client; a service
+``gamer_shared/contracts/<service>_contracts`` module or package gets a client; a service
 without contracts has nothing for another service to call. Per operation the
 client gets one method:
 
@@ -324,9 +324,9 @@ def main() -> None:
     for service in sorted(ROOT / member for member in members):
         name = service.name.removesuffix("_api").replace("-", "_")
 
-        if (
-            not (service / "app/main.py").is_file()
-            or not (CLIENTS.parent / f"contracts/{name}_contracts.py").is_file()
+        if not (service / "app/main.py").is_file() or not (
+            (CLIENTS.parent / f"contracts/{name}_contracts.py").is_file()
+            or (CLIENTS.parent / f"contracts/{name}_contracts/__init__.py").is_file()
         ):
             continue
 

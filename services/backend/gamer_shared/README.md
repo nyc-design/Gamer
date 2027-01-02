@@ -16,11 +16,11 @@ No Gamer service uses the ported code yet. Three differences from the Arcade API
 
 - A service's shared infrastructure object keeps the name `runtime` (`ServiceRuntime`). A machine that plays games is called an arcade everywhere in Gamer, so the word runtime has one meaning.
 - `MongoCollection` writes a model's `model_dump()` and never reads MongoDB's `_id` back, so a model carries its own ID under a unique index. Gamer follows this: `MongoDocument` in the Arcade API and the Saves API has a plain `id` field.
-- `scripts/generate_clients.py` requires every response model of a service to be in that service's contracts module. The Arcade Route's contracts stay in the Arcade API, because the route's only caller is the Arcade Agent, which is written in Rust and cannot use a Python client. Each of those routes passes `openapi_extra=NO_GENERATED_CLIENT` (from `gamer_shared.clients`), and the script gives such a route no client method.
+- `scripts/generate_clients.py` requires every response model of a service to be in that service's contracts module. The Agent Route's contracts stay in the Arcade API, because the route's only caller is the Arcade Agent, which is written in Rust and cannot use a Python client. Each of those routes passes `openapi_extra=NO_GENERATED_CLIENT` (from `gamer_shared.clients`), and the script gives such a route no client method.
 
 ## Contracts
 
-`src/gamer_shared/contracts/arcade_contracts.py` holds what the Arcade API's Session Route takes and returns. A route belongs here only when another Gamer API calls it. Each contracts module starts with a list of every method and path and its result.
+`src/gamer_shared/contracts/` has one package per API that another Gamer API calls (`arcade_contracts`, `credentials_contracts`, `games_contracts`, `saves_contracts`, `storage_contracts`), with one module per route, such as `saves_contracts/captures_contracts.py`. The package's `__init__.py` re-exports every model. A contract is named after the route function: `create_capture` takes `CreateCaptureRequest` and returns `CreateCaptureResponse`. Every class is an empty stub until the owning service's contracts task fills it in, and only that service's agent edits its package.
 
 The sections below are the ported package's own documentation. Their examples name a `storage_api` and a `games_api`, which Gamer also has, but the routes and models in the examples are illustrations and not Gamer's.
 
@@ -403,7 +403,7 @@ docker run --rm -d -p 127.0.0.1:27017:27017 mongo:8
 
 Service-to-service calls have two halves, one module per service each, named for the service that owns the endpoints:
 
-- `gamer_shared.contracts.arcade_contracts` holds the request and response models. The Arcade API types its routes with them. No network code, no database models.
+- `gamer_shared.contracts.arcade_contracts` (a package with one module per route) holds the request and response models. The Arcade API types its routes with them. No network code, no database models.
 - `gamer_shared.clients.arcade_client` holds `ArcadeClient`, which makes the calls through `InternalTransport` and returns those models. It was generated from the Session Route while that route is still a stub, so it changes whenever the route does.
 
 A service builds only the clients it uses, on its own runtime:
@@ -429,8 +429,6 @@ uv run python services/backend/scripts/generate_clients.py
 ```
 
 The same script with `--check` fails when a client no longer matches its service. The contracts stay hand-written: a route answering with a model that is not in its contracts module fails generation. The exception is a route that no Gamer service calls: it passes `openapi_extra=NO_GENERATED_CLIENT`, gets no method, and keeps its models in its own API. The generated files are excluded from `ruff format`, because the script compares each file with what it would write.
-
-Until the Games API and the Saves API have routes and contracts, the Arcade API calls them through hand-written stubs in `arcade_api/app/services/clients/`. Those stubs are deleted when the generated clients exist.
 
 ## Caching
 

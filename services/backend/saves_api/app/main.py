@@ -1,10 +1,13 @@
-"""FastAPI entry point for the Saves API. The routers are declared, without endpoints."""
+"""FastAPI entry point for the Saves API. Every router is included, and every endpoint is a stub."""
 
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import captures_route, saves_route
+from app.api import (
+    captures_route,
+    saves_route,
+)
 from app.core.runtime import runtime
 
 
@@ -26,8 +29,13 @@ app = FastAPI(
     generate_unique_id_function=lambda route: route.name,
 )
 
-app.include_router(saves_route.router)
-app.include_router(captures_route.router)
+# Routers in the order they are included, which is the order a request is matched in.
+ROUTERS = [
+    saves_route.router,
+    captures_route.router,
+]
+for router in ROUTERS:
+    app.include_router(router)
 
 
 @app.get("/healthz", include_in_schema=False)
