@@ -4,6 +4,7 @@ title: 'export_version: GET /versions/{version_id}/export'
 status: To Do
 assignee: []
 created_date: '2027-01-01T23:59:33Z'
+updated_date: '2027-01-02T06:47:24Z'
 labels:
   - saves_api
   - route:saves
@@ -26,5 +27,5 @@ ordinal: 63000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Client API: Download a save version in a chosen format
+- [ ] #1 Client API: Download a save version as it is stored, or converted for a chosen emulator as one raw file or one archive with paths relative to the save root
 <!-- AC:END -->
