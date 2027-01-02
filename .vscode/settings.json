@@ -1,0 +1,44 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder:Gamer}/.venv/bin/python",
+  "python-envs.pythonProjects": [
+    {
+      "path": "services/backend/gamer_shared"
+    },
+    {
+      "path": "services/backend/arcade_api"
+    },
+    {
+      "path": "services/backend/client_api"
+    },
+    {
+      "path": "services/backend/credentials_api"
+    },
+    {
+      "path": "services/backend/games_api"
+    },
+    {
+      "path": "services/backend/romm_api"
+    },
+    {
+      "path": "services/backend/saves_api"
+    },
+    {
+      "path": "services/backend/storage_api"
+    }
+  ],
+  "dbcode.connections": [
+    {
+      "connectionId": "gamer-local",
+      "name": "Gamer sample data",
+      "driver": "mongodb",
+      "connectionType": "host",
+      "host": "127.0.0.1",
+      "port": 27017,
+      "ssl": false,
+      "savePassword": "na",
+      "driverOptions": {
+        "protocol": "mongodb://"
+      }
+    }
+  ]
+}

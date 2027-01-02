@@ -40,8 +40,9 @@ dist/
 
 # IDE
 .vscode/*
-# The file explorer scopes per service are shared; other editor settings stay local.
+# The file explorer scopes and the workspace settings are shared; other editor settings stay local.
 !.vscode/scopes.json
+!.vscode/settings.json
 .idea/
 *.swp
 *.swo
