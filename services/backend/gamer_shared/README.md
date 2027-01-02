@@ -391,13 +391,16 @@ model carries its own id under a unique index. Anything the class does not
 cover is still there as `runtime.files.collection`, the PyMongo collection.
 
 Tests run against a real server. `pytest_plugins = ["gamer_shared.database.testing"]`
-in a `conftest.py` gives every test a `mongodb` fixture: `(uri, name)` of an
-empty database that is dropped afterwards. It uses `MONGODB_TEST_URI` (CI sets
-it), else localhost, and skips when nothing answers there:
+in a `conftest.py` gives every test two fixtures:
 
-```bash
-docker run --rm -d -p 127.0.0.1:27017:27017 mongo:8
-```
+- `mongodb`: `(uri, name)` of an empty database that is dropped afterwards.
+- `sample_database`: the service's own database, filled with the records of its
+  `tests/samples.py`. Its name is fixed, such as `example_games_api`, and it is
+  emptied before a test and not after it, so the records can be browsed.
+
+Both use `MONGODB_TEST_URI` when it is set, else localhost. When nothing answers
+on localhost, they start the MongoDB of the repository's `compose.yaml`, and
+skip the test if Docker cannot start it.
 
 ### Contracts and clients
 
@@ -647,7 +650,7 @@ cd .. && uvx ruff check . && uvx ruff format --check .
 
 pytest is configured in this package's `pyproject.toml`. The `tests` tree is a package, and shared fakes and constants live in `tests/helpers.py`. `conftest.py` holds fixtures only and is never imported.
 
-The MongoDB tests need a server and are skipped without one (see MongoDB above). The Lua script tests in `tests/unit/cache/test_redis_scripts.py` need `redis-server` and `redis-cli` on the PATH and are skipped without them.
+The MongoDB tests start a server with Docker, and are skipped without one (see MongoDB above). The Lua script tests in `tests/unit/cache/test_redis_scripts.py` need `redis-server` and `redis-cli` on the PATH and are skipped without them.
 
 ### Test layout
 

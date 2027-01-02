@@ -5,6 +5,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+# The `sample_database` and `mongodb` fixtures.
+pytest_plugins = ["gamer_shared.database.testing"]
+
 os.environ.update(
     ZITADEL_ISSUER="https://issuer.invalid",
     ZITADEL_PROJECT_ID="test-project",
