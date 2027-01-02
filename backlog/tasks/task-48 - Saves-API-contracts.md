@@ -1,10 +1,11 @@
 ---
 id: TASK-48
 title: 'Saves API: contracts'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@feat/saves-api'
 created_date: '2027-01-01T23:59:28Z'
-updated_date: '2027-01-02T17:34:08Z'
+updated_date: '2027-01-02T18:16:05Z'
 labels:
   - saves_api
   - contracts
