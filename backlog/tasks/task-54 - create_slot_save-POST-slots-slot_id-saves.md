@@ -4,7 +4,7 @@ title: 'create_slot_save: POST /slots/{slot_id}/saves'
 status: To Do
 assignee: []
 created_date: '2027-01-01T23:59:30Z'
-updated_date: '2027-01-02T03:12:05Z'
+updated_date: '2027-01-02T06:47:23Z'
 labels:
   - saves_api
   - route:saves
@@ -27,10 +27,10 @@ ordinal: 54000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Client API: Upload a save to a slot, with no lease. The Saves API adds it as the next version of the branch the slot is pinned to, and the slot stays pinned to that branch
+- [ ] #1 Client API: Upload a save to a slot, with no lease, as one raw file or one archive with paths relative to the save root. The Saves API adds it as the next version of the branch the slot is pinned to, and the slot stays pinned to that branch
 - [ ] #2 Client API: Reject an upload with no lease while the slot is checked out
-- [ ] #3 Arcade API: Save the session's files under its lease, without naming a parent version. The first save of a lease follows the version that was checked out, and each later save follows the lease's previous save. The lease stays active and each save renews it, so a session can save many times, and the answer has the new version with its branch, which the session shows as its save result
-- [ ] #4 Arcade API: Make no new version when the files are identical to the lease's previous save, so a repeated call is harmless
+- [ ] #3 Arcade API: Save the session's files under its lease as one archive with paths relative to the save root, or as one raw file when the save is a single file, without naming a parent version. The first save of a lease follows the version that was checked out, and each later save follows the lease's previous save. The lease stays active and each save renews it, so a session can save many times, and the answer has the new version with its branch, which the session shows as its save result
+- [ ] #4 Arcade API: Make no new version when the files are identical to the lease's previous save, so a repeated call is harmless. A change of the in-game clock alone is a change, so it makes a new version
 - [ ] #5 Arcade API: Accept a save under a lease that has expired. When another lease holds the slot by then, or the slot's current version is no longer the save's parent, the save starts a side branch and the slot stays pinned where it is
 - [ ] #6 Arcade API: Pin an empty slot to the branch its first save starts. An empty slot has no versions, so that save has no parent and starts a branch
 - [ ] #7 Arcade API: Give each new version its branch identifier once, when it is created: the branch of its parent when it is the parent's first child, and its own identifier when it is a later child or has no parent
