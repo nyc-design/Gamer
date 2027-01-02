@@ -4,6 +4,7 @@ title: 'Arcade API: console clock, play time and converted download for save slo
 status: To Do
 assignee: []
 created_date: '2027-01-02T17:34:06Z'
+updated_date: '2027-01-02T18:13:18Z'
 labels:
   - arcade_api
 dependencies: []
@@ -28,3 +29,9 @@ Requested by the Saves API's agent on 2027-01-02, after the user's decisions. A 
 - [ ] #4 Each save to POST /slots/{slot_id}/saves names the emulator, the ROM facts and the client name, and reports the console clock at the moment of the save and the seconds played since the previous save
 - [ ] #5 docs/arcade-architecture.md says how the Arcade Agent sets the clock for each supported emulator
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2027-01-02: A save state is a save slot of kind state (rules 27 and 28 of docs/api-conventions.md, pull request 44). The Saves API refuses a checkout that names another emulator than the slot requires, and stores a state as the emulator's own file.
+<!-- SECTION:NOTES:END -->
