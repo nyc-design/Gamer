@@ -431,6 +431,34 @@ Clients are generated, never edited. A service declares a route with models from
 uv run python services/backend/scripts/generate_clients.py
 ```
 
+A route that takes or returns a file uses `gamer_shared.http.files`:
+
+```python
+# One multipart request: the request model as JSON in the form field `request`, and the file.
+@router.post("/captures")
+async def create_capture(
+    body: Annotated[CreateCaptureRequest, JsonPart(CreateCaptureRequest)],
+    file: UploadFile,
+) -> CreateCaptureResponse: ...
+
+
+# The answer is the file's bytes, so there is no response model.
+@router.get("/versions/{version_id}/export", **FILE_RESPONSE)
+async def export_version(version_id: str) -> Response: ...
+
+
+# The generated methods
+capture = await runtime.saves_client.create_capture(
+    body, FilePart("clip-0001.mp4", content)
+)
+
+async with runtime.saves_client.export_version(version_id) as response:
+    async for chunk in response.aiter_bytes():
+        ...
+```
+
+`FilePart.content` is bytes or an open binary file. The second method yields the `httpx.Response` before its body is read, so a large file is passed on without being held in memory. A form field that is neither a file nor a `JsonPart` fails generation.
+
 The same script with `--check` fails when a client no longer matches its service. The contracts stay hand-written: a route answering with a model that is not in its contracts module fails generation. The exception is a route that no Gamer service calls: it passes `openapi_extra=NO_GENERATED_CLIENT`, gets no method, and keeps its models in its own API. The generated files are excluded from `ruff format`, because the script compares each file with what it would write.
 
 ## Caching
