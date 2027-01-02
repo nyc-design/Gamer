@@ -4,6 +4,7 @@ title: 'resolve_version_file: GET /versions/files/{file_id}/resolve'
 status: To Do
 assignee: []
 created_date: '2027-01-01T23:59:32Z'
+updated_date: '2027-01-02T06:47:26Z'
 labels:
   - saves_api
   - route:saves
@@ -28,3 +29,9 @@ ordinal: 61000
 <!-- AC:BEGIN -->
 - [ ] #1 Arcade API: Resolve the download link of one save file of a checked out version, at the moment the session WebDAV reads the file
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Removed on 2027-01-02 by the user's decision. A checkout now answers with a link to one archive of the save, so no endpoint resolves one file of a save. The stub, its contract class, test row, LikeC4 element and capability line are removed in pull request 40.
+<!-- SECTION:FINAL_SUMMARY:END -->
