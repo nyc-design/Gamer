@@ -67,6 +67,7 @@ hint: services/backend/games_api
 - CAP(Arcade API, #Library: GET /library/{item_id}, #GameRelease): Get release type and store IDs of a PC game
 - CAP(Arcade API, #Library: GET /library/{item_id}, #GameRelease): Check release availability for a game added during a session
 - CAP(Arcade API, #Library: GET /library/files, #LibraryItem, #GameRelease, #GameDlc, #GameFile): List the files a session launches for the library item given in the query, with their sizes, relative paths and roles for the session WebDAV, which are the files of the release named in the query, or of the preferred or most recently added release when the query names none, the compatible DLC and a generated playlist for a multi-disc game
+- CAP(Arcade API, #Library: GET /library/files, #GameRelease, #GameFile): Get the ROM facts of the release with its files, which are the file name the emulator loads and the title identifier, save identifier, features and game identifiers that Sigil read from that file, to pass them on to the Saves API when a save slot is checked out. The Saves API does not call the Games API, so every caller passes these facts on
 - CAP(Arcade API, #Library: GET /library/files/{file_id}/resolve, #GameFile): Resolve the download link of a game file, at the moment the session WebDAV reads the file
 
 ## Future capabilities

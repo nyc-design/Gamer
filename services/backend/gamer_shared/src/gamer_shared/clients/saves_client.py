@@ -9,7 +9,7 @@ its contract in ``saves_contracts``, then regenerate.
 
 from __future__ import annotations
 
-from gamer_shared.contracts.saves_contracts import CreateBranchRequest, CreateBranchResponse, CreateCaptureRequest, CreateCaptureResponse, CreateCheckoutRequest, CreateCheckoutResponse, CreateSlotRequest, CreateSlotResponse, CreateSlotSaveRequest, CreateSlotSaveResponse, ExportVersionResponse, GetSlotResponse, ListCapturesResponse, ListSlotsResponse, ListVersionsResponse, ResolveCaptureResponse, ResolveVersionFileResponse, UpdateCaptureRequest, UpdateCaptureResponse, UpdateCheckoutRequest, UpdateCheckoutResponse, UpdateSlotRequest, UpdateSlotResponse, UpdateVersionRequest, UpdateVersionResponse
+from gamer_shared.contracts.saves_contracts import CreateBranchRequest, CreateBranchResponse, CreateCaptureRequest, CreateCaptureResponse, CreateCheckoutRequest, CreateCheckoutResponse, CreateSlotRequest, CreateSlotResponse, CreateSlotSaveRequest, CreateSlotSaveResponse, ExportVersionResponse, GetSlotResponse, ListCapturesResponse, ListSlotsResponse, ListVersionsResponse, ResolveCaptureResponse, UpdateCaptureRequest, UpdateCaptureResponse, UpdateCheckoutRequest, UpdateCheckoutResponse, UpdateSlotRequest, UpdateSlotResponse, UpdateVersionRequest, UpdateVersionResponse
 from gamer_shared.core.services import Service
 from gamer_shared.http.internal_transport import InternalTransport
 from pydantic import TypeAdapter
@@ -81,11 +81,11 @@ Client API: Delete a save slot with its versions and branches (blocked while che
     async def create_slot_save(self, slot_id: str, body: CreateSlotSaveRequest, *, on_behalf_of: str | None = None, idempotency_key: str | None = None) -> CreateSlotSaveResponse:
         """``POST /api/slots/{slot_id}/saves``: Stub for `POST /slots/{slot_id}/saves`.
 
-Client API: Upload a save to a slot, with no lease. The Saves API adds it as the next version of the branch the slot is pinned to, and the slot stays pinned to that branch
+Client API: Upload a save to a slot, with no lease, as one raw file or one archive with paths relative to the save root. The Saves API adds it as the next version of the branch the slot is pinned to, and the slot stays pinned to that branch
 Client API: Reject an upload with no lease while the slot is checked out
-Arcade API: Save the session's files under its lease, without naming a parent version. The first save of a lease follows the version that was checked out, and each later save follows the lease's previous save. The lease stays active and each save renews it, so a session can save many times, and the answer has the new version with its branch, which the session shows as its save result
-Arcade API: Make no new version when the files are identical to the lease's previous save, so a repeated call is harmless
-Arcade API: Accept a save under a lease that has expired. When the slot's current version is no longer the save's parent, the save starts a side branch and the slot stays pinned where it is
+Arcade API: Save the session's files under its lease as one archive with paths relative to the save root, or as one raw file when the save is a single file, without naming a parent version. The first save of a lease follows the version that was checked out, and each later save follows the lease's previous save. The lease stays active and each save renews it, so a session can save many times, and the answer has the new version with its branch, which the session shows as its save result
+Arcade API: Make no new version when the files are identical to the lease's previous save, so a repeated call is harmless. A change of the in-game clock alone is a change, so it makes a new version
+Arcade API: Accept a save under a lease that has expired. When another lease holds the slot by then, or the slot's current version is no longer the save's parent, the save starts a side branch and the slot stays pinned where it is
 Arcade API: Pin an empty slot to the branch its first save starts. An empty slot has no versions, so that save has no parent and starts a branch
 Arcade API: Give each new version its branch identifier once, when it is created: the branch of its parent when it is the parent's first child, and its own identifier when it is a later child or has no parent
         """
@@ -98,7 +98,8 @@ Arcade API: Give each new version its branch identifier once, when it is created
     async def create_checkout(self, body: CreateCheckoutRequest, *, on_behalf_of: str | None = None, idempotency_key: str | None = None) -> CreateCheckoutResponse:
         """``POST /api/checkouts``: Stub for `POST /checkouts`.
 
-Arcade API: Check out the save slot named in the request, which is refused while another lease on the slot is active (the list of save files with their identifiers, relative paths and sizes, the lease and the base version)
+Arcade API: Check out the save slot named in the request for an emulator, which is refused while another lease on the slot is active. The request names the emulator, its core and options, the profile where the emulator keeps saves per profile, and the ROM facts of the release, which the caller got from the Games API (the lease and when it expires, the base version, the paths the emulator saves to, and the download link of the save archive, which is left out for an empty slot)
+Arcade API: Get the current version as one archive converted for the emulator, in which every path is relative to the emulator's save root, as in RomM. The archive of a PC game names a place with the first folder of each path, which is game for the install folder and prefix for the Proton prefix
         """
 
         response = await self.transport.post(Service.SAVES_API, "/api/checkouts", json=TypeAdapter(CreateCheckoutRequest).dump_python(body, mode="json", exclude_unset=True), on_behalf_of=on_behalf_of, idempotency_key=idempotency_key)
@@ -159,17 +160,6 @@ Client API: List the save versions of a save slot with the parent and the branch
         return ListVersionsResponse.model_validate(response.json())
 
 
-    async def resolve_version_file(self, file_id: str, *, on_behalf_of: str | None = None) -> ResolveVersionFileResponse:
-        """``GET /api/versions/files/{file_id}/resolve``: Stub for `GET /versions/files/{file_id}/resolve`.
-
-Arcade API: Resolve the download link of one save file of a checked out version, at the moment the session WebDAV reads the file
-        """
-
-        response = await self.transport.get(Service.SAVES_API, f"/api/versions/files/{file_id}/resolve", on_behalf_of=on_behalf_of)
-
-        return ResolveVersionFileResponse.model_validate(response.json())
-
-
     async def update_version(self, version_id: str, body: UpdateVersionRequest, *, on_behalf_of: str | None = None, idempotency_key: str | None = None) -> UpdateVersionResponse:
         """``PATCH /api/versions/{version_id}``: Stub for `PATCH /versions/{version_id}`.
 
@@ -184,7 +174,7 @@ Client API: Keep a save version, so automatic pruning skips it, or stop keeping 
     async def export_version(self, version_id: str, *, on_behalf_of: str | None = None) -> ExportVersionResponse:
         """``GET /api/versions/{version_id}/export``: Stub for `GET /versions/{version_id}/export`.
 
-Client API: Download a save version in a chosen format
+Client API: Download a save version as it is stored, or converted for a chosen emulator as one raw file or one archive with paths relative to the save root
         """
 
         response = await self.transport.get(Service.SAVES_API, f"/api/versions/{version_id}/export", on_behalf_of=on_behalf_of)
