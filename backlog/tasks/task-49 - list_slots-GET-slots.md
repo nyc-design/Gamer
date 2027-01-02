@@ -27,4 +27,5 @@ ordinal: 49000
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Client API: List save slots for a game, with current version, its play time and console clock, and checkout status
+- [ ] #2 Client API: List the save slots of a game with the kind of each, save or save state, so the two are shown apart, and with the emulator a slot requires when its saves load in one emulator only
 <!-- AC:END -->

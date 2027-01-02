@@ -29,5 +29,6 @@ ordinal: 55000
 <!-- AC:BEGIN -->
 - [ ] #1 Arcade API: Check out the save slot named in the request for an emulator, which is refused while another lease on the slot is active. The request names the emulator, its core and options, the profile where the emulator keeps saves per profile, the ROM facts of the release, which the caller got from the Games API, and whether the client can set the emulator's clock (the lease and when it expires, the version that was checked out, the paths the emulator saves to, and the console clock to start the emulator at, which is left out when the slot uses the real clock)
 - [ ] #2 Arcade API: Work out the console clock a session starts at. It is the clock the user set for the next session when there is one. Otherwise it is the clock of the checked out version plus the slot's gap (paused), or plus the real time since that version was saved (running)
-- [ ] #3 Arcade API: Refuse to check out a slot whose clock mode is paused or running for a client that cannot set the emulator's clock, because the game would see the real date
+- [ ] #3 Arcade API: Refuse to check out a slot that requires another emulator than the one the request names, which is so for every save state slot and for a save that cannot be converted
+- [ ] #4 Arcade API: Refuse to check out a slot whose clock mode is paused or running for a client that cannot set the emulator's clock, because the game would see the real date
 <!-- AC:END -->

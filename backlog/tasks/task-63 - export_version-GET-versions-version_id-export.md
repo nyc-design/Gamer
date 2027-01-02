@@ -28,5 +28,5 @@ ordinal: 63000
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Client API: Download a save version as it is stored, or converted for a chosen emulator as one raw file or one archive with paths relative to the save root
-- [ ] #2 Arcade API: Download the version that was checked out as one archive converted for the session's emulator, in which every path is relative to the emulator's save root, as in RomM. The request names the emulator and the ROM facts, and the Saves API converts the version as it sends it, so it stores no converted copy. The archive of a PC game names a place with the first folder of each path, which is game for the install folder and prefix for the Proton prefix
+- [ ] #2 Arcade API: Download the version that was checked out as one archive converted for the session's emulator, in which every path is relative to the emulator's save root, as in RomM. The request names the emulator and the ROM facts, and the Saves API converts the version as it sends it, so it stores no converted copy. A save state is sent as it is stored. The archive of a PC game names a place with the first folder of each path, which is game for the install folder and prefix for the Proton prefix
 <!-- AC:END -->
