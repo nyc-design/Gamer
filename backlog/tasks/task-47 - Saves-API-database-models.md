@@ -1,11 +1,11 @@
 ---
 id: TASK-47
 title: 'Saves API: database models'
-status: In Progress
+status: Done
 assignee:
   - '@feat/saves-api'
 created_date: '2027-01-01T23:59:27Z'
-updated_date: '2027-01-02T18:13:19Z'
+updated_date: '2027-01-02T18:16:04Z'
 labels:
   - saves_api
   - models
@@ -25,10 +25,10 @@ The classes in `services/backend/saves_api/app/models/database_models.py` are em
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every class has the fields that the capability lines of the note read and write, each with a type and a one-line description
-- [ ] #2 Each class has its identifier field and its unique and lookup indexes named
-- [ ] #3 The collections in `.likec4/models/database/` have the same names and descriptions as the classes
-- [ ] #4 The user has agreed to the models
+- [x] #1 Every class has the fields that the capability lines of the note read and write, each with a type and a one-line description
+- [x] #2 Each class has its identifier field and its unique and lookup indexes named
+- [x] #3 The collections in `.likec4/models/database/` have the same names and descriptions as the classes
+- [x] #4 The user has agreed to the models
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -56,3 +56,9 @@ The classes in `services/backend/saves_api/app/models/database_models.py` are em
 
 2027-01-02: The user decided that save states are save slots. SaveSlot.kind (save or state) never changes, SaveUnit.kind gains native, and required_emulator stays stored on the slot. The slot's game stays game_id plus platform_slug. Pull request 44 carries rules 27 and 28.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+SaveSlot, SaveVersion, SaveLease and Capture have their fields in services/backend/saves_api/app/models/database_models.py, with the embedded models SlotCheckout and SaveUnit. A slot has a kind (save or state), the emulator it requires and its clock settings. A version is stored as one unit and names its client, console clock, play time and the version it copies. A lease holds one version identifier, head_version_id. tests/samples.py has sample records for every model. The rules are 15, 16 and 21 to 28 of docs/api-conventions.md (pull requests 40, 43 and 44, all merged). The user agreed to the models on 2027-01-02. is_favorite, tags and session_id were left out.
+<!-- SECTION:FINAL_SUMMARY:END -->
