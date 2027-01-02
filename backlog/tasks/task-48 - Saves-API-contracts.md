@@ -4,7 +4,7 @@ title: 'Saves API: contracts'
 status: To Do
 assignee: []
 created_date: '2027-01-01T23:59:28Z'
-updated_date: '2027-01-02T02:15:26Z'
+updated_date: '2027-01-02T03:09:09Z'
 labels:
   - saves_api
   - contracts
@@ -32,3 +32,9 @@ The request and response classes of the Saves API's endpoints are empty stubs, n
 - [ ] #5 Only this service's own contract modules are changed
 - [ ] #6 The user has agreed to the contracts
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2027-01-02, from the Arcade API's agent through the user: the Arcade API's Session stores the lease_id, the base version and, after each save, the new version's identifier and branch_id. So CreateSlotSaveResponse needs the new version's version_id and branch_id, and CreateCheckoutResponse needs the lease_id, its expiry, the base version and the file list (file_id, relative path and size of each file).
+<!-- SECTION:NOTES:END -->
