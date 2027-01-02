@@ -1,6 +1,6 @@
 """Database models of the Saves API, one class per MongoDB document.
 
-Each class is one object label of the capability note and one collection of the LikeC4 model. `SlotCheckout`, `SaveUnit` and `RomFacts` are embedded in a document and have no collection.
+Each class is one object label of the capability note and one collection of the LikeC4 model. `SlotCheckout` and `SaveUnit` are embedded in a document and have no collection.
 
 A save version is stored as one save unit, and a save travels to and from a caller as one archive whose paths are relative to the emulator's save root. Rules 21 to 24 of `docs/api-conventions.md` describe both.
 
@@ -13,13 +13,6 @@ from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
-
-# What made a save version.
-# "session": a session saved under its lease.
-# "upload": the user uploaded a save file, to an existing slot or as the first version of a new slot.
-# "restore": a copy of an older version of the same slot, which starts a new branch.
-# "copy": a copy of a version of another slot, which is the first version of a new slot.
-SaveVersionSource = Literal["session", "upload", "restore", "copy"]
 
 # How a save unit is packed, as Sigil names it (RomM SaveShape).
 # "single": one raw file. "multi": a flat ZIP of several files. "folder": a ZIP of the save folders.
@@ -106,55 +99,6 @@ class Capture(BaseModel):
     created_at: datetime = Field(description="When the capture was added.")
 
 
-class RomFacts(BaseModel):
-    """What the Saves API must know about the release a session plays. Embedded in the lease.
-
-    The caller gets these facts from the Games API with the release's files and passes them on, because the Saves API does not call the Games API. They are not stored on the slot, because one game can have releases with different title identifiers. The field names are to be agreed with the Games API (TASK-307).
-    """
-
-    # Written by: create_checkout
-    # Read by: create_slot_save
-    file_name: str | None = Field(
-        default=None,
-        description="The file name the emulator loads the game under, such as 'Pokemon - Emerald Version (USA, Europe).gba'. Many emulators name the save after it. None for a PC game.",
-    )
-
-    # Written by: create_checkout
-    # Read by: create_slot_save
-    title_id: str | None = Field(
-        default=None,
-        description="The platform's own identifier of the game, which Sigil read from the file, such as '0004000000055D00'. None where the platform has none.",
-    )
-
-    # Written by: create_checkout
-    # Read by: create_slot_save
-    save_id: str | None = Field(
-        default=None,
-        description="The name of the game's save folder or file as Sigil gives it, such as '00040000/00055d00'. None where saves are named after the file.",
-    )
-
-    # Written by: create_checkout
-    # Read by: create_slot_save
-    features: int | None = Field(
-        default=None,
-        description="Sigil's feature flags of the game as one number, such as the flag for a cartridge with a clock. None when Sigil read none.",
-    )
-
-    # Written by: create_checkout
-    # Read by: create_slot_save
-    game_ids: list[str] = Field(
-        default_factory=list,
-        description="Every identifier the game's saves can carry, as Sigil gives them, such as the disc identifiers of a multi-disc game.",
-    )
-
-    # Written by: create_checkout
-    # Read by: create_slot_save
-    store_app_id: str | None = Field(
-        default=None,
-        description="For a PC game: the store's identifier of the game, such as a Steam app identifier, which finds its save folders in the Ludusavi Manifest. None for an emulated game.",
-    )
-
-
 class SaveLease(BaseModel):
     """The lease a session holds on a checked-out slot. Each save upload renews it.
 
@@ -162,7 +106,9 @@ class SaveLease(BaseModel):
     Unique index: `lease_id`.
     Lookup index: `slot_id`.
 
-    The lease does not hold the time it expires. That time is in the slot's `checkout`, which is the lock. The lease's record stays after the lock has passed to another lease, because a session can still save under an expired lease, and `latest_version_id` and `base_version_id` then name the parent of that save. The lease also remembers what the slot was checked out for, which is the emulator, its options, the profile and the ROM facts, so a save under the lease is read the same way. A lease's record is removed with its slot.
+    The lease does not hold the time it expires. That time is in the slot's `checkout`, which is the lock, so taking and renewing the lock is one write to one document. The lease's record stays after the lock has passed to another lease, because a session can still save under an expired lease, and `head_version_id` then names the parent of that save. A lease's record is removed with its slot.
+
+    The lease does not remember the emulator or the ROM facts of the checkout. Every save names them in its own request, as RomM's save upload does.
     """
 
     # Written by: create_checkout
@@ -179,45 +125,6 @@ class SaveLease(BaseModel):
     # Read by: update_checkout, delete_checkout, create_slot_save
     user_id: str = Field(description="The user who owns the slot.")
 
-    # Written by: create_checkout
-    # Read by: create_slot_save
-    emulator: str = Field(
-        description="The emulator the slot was checked out for, as Sigil names it. The archive of the checkout follows its save layout, and so do the archives the session saves."
-    )
-
-    # Written by: create_checkout
-    # Read by: create_slot_save
-    core: str | None = Field(
-        default=None,
-        description="The libretro core, when the emulator is RetroArch. None otherwise.",
-    )
-
-    # Written by: create_checkout
-    # Read by: create_slot_save
-    options: dict[str, str] = Field(
-        default_factory=dict,
-        description="Emulator options that change the shape of a save, by option name, as RomM's `option` parameter carries them.",
-    )
-
-    # Written by: create_checkout
-    # Read by: create_slot_save
-    profile: str | None = Field(
-        default=None,
-        description="The emulator's user profile whose saves are taken, such as a Switch profile identifier. None for an emulator that keeps no profiles.",
-    )
-
-    # Written by: create_checkout
-    # Read by: create_slot_save
-    rom: RomFacts = Field(
-        description="The facts of the release the session plays, which name the save's files for this checkout."
-    )
-
-    # Written by: create_checkout
-    # Read by: create_slot_save
-    save_paths: list[str] = Field(
-        description="The files and folders the emulator saves to, relative to the save root. The checkout returns them, and a saved archive holds only paths under them."
-    )
-
     # Written by: create_checkout, delete_checkout
     # Read by: delete_checkout
     archive_storage_file_id: str | None = Field(
@@ -225,18 +132,11 @@ class SaveLease(BaseModel):
         description="The Storage API's identifier of the archive built for this checkout, which is deleted when the lease is released. None for an empty slot, and after the release.",
     )
 
-    # Written by: create_checkout
+    # Written by: create_checkout, create_slot_save
     # Read by: create_slot_save
-    base_version_id: str | None = Field(
+    head_version_id: str | None = Field(
         default=None,
-        description="The slot's current version when the slot was checked out, which is the parent of the lease's first save. None when the slot was empty.",
-    )
-
-    # Written by: create_slot_save
-    # Read by: create_slot_save
-    latest_version_id: str | None = Field(
-        default=None,
-        description="The version the lease's previous save made, which is the parent of the next save. None until the lease has saved.",
+        description="The parent of the lease's next save. It starts as the slot's current version at checkout, and each save under the lease moves it to the version that save made. None while the slot is empty. A save continues the slot's branch when this is still the slot's current version, and starts a side branch otherwise.",
     )
 
     # Written by: delete_checkout
@@ -414,7 +314,9 @@ class SaveVersion(BaseModel):
 
     # Written by: create_slot, create_slot_save, create_branch
     # Read by: list_versions
-    source: SaveVersionSource = Field(description="What made the version.")
+    client: str = Field(
+        description="The client the save came from, as the caller names it, such as 'gamer-arcade', 'gamer-web' or 'manic-emu'. A restored copy and a copy from another slot name the client that asked for the copy."
+    )
 
     # Written by: create_slot, create_slot_save, create_branch
     # Read by: list_versions, create_checkout

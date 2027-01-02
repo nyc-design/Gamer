@@ -6,7 +6,7 @@ The records tell three stories.
 
 Pokémon Emerald has a slot with two branches. The user uploaded a save (version 1). A first session checked the slot out and saved version 2, and then lost its connection, so its lease expired. A second session checked the slot out and saved version 3. The first session then came back and saved under its expired lease. Version 2 already had a child and another lease held the slot, so that late save started a side branch. The game also has a second slot that is still empty.
 
-Pokémon X has a slot with one save, made by a session that has released its lease. Its save is a folder, and its ROM facts carry a title identifier.
+Pokémon X has a slot with one save, made by a session that has released its lease. Its save is a folder.
 
 Digimon Story Cyber Sleuth is a PC game, whose save is a ZIP of save folders that the user uploaded.
 """
@@ -17,7 +17,6 @@ from pydantic import BaseModel
 
 from app.models.database_models import (
     Capture,
-    RomFacts,
     SaveLease,
     SaveSlot,
     SaveUnit,
@@ -31,16 +30,6 @@ POKEMON_EMERALD_GAME_ID = "game-pokemon-emerald"
 POKEMON_X_GAME_ID = "game-pokemon-x"
 DIGIMON_CYBER_SLEUTH_GAME_ID = "game-digimon-story-cyber-sleuth"
 
-POKEMON_EMERALD_ROM = RomFacts(
-    file_name="Pokemon - Emerald Version (USA, Europe).gba",
-)
-
-POKEMON_X_ROM = RomFacts(
-    file_name="Pokemon X (USA) (En,Ja,Fr,De,Es,It,Ko).3ds",
-    title_id="0004000000055D00",
-    save_id="00040000/00055d00",
-)
-
 # --- Pokémon Emerald: one slot with two branches, and one empty slot ---
 
 EMERALD_UPLOADED_VERSION = SaveVersion(
@@ -49,7 +38,7 @@ EMERALD_UPLOADED_VERSION = SaveVersion(
     parent_version_id=None,
     branch_id="version-emerald-1",
     version_number=1,
-    source="upload",
+    client="gamer-web",
     emulator=None,
     unit=SaveUnit(
         kind="sigil",
@@ -71,7 +60,7 @@ EMERALD_FIRST_SESSION_VERSION = SaveVersion(
     parent_version_id="version-emerald-1",
     branch_id="version-emerald-1",
     version_number=2,
-    source="session",
+    client="gamer-arcade",
     emulator="mgba",
     emulator_version="0.10.5",
     unit=SaveUnit(
@@ -94,7 +83,7 @@ EMERALD_SECOND_SESSION_VERSION = SaveVersion(
     # The first child of version 2, so it stays on the branch of version 2.
     branch_id="version-emerald-1",
     version_number=3,
-    source="session",
+    client="gamer-arcade",
     emulator="mgba",
     emulator_version="0.10.5",
     unit=SaveUnit(
@@ -116,7 +105,7 @@ EMERALD_LATE_SAVE_VERSION = SaveVersion(
     # Saved under the expired lease while another lease held the slot, so it is on a branch named after itself.
     branch_id="version-emerald-late",
     version_number=3,
-    source="session",
+    client="gamer-arcade",
     emulator="mgba",
     emulator_version="0.10.5",
     unit=SaveUnit(
@@ -135,25 +124,18 @@ EMERALD_EXPIRED_LEASE = SaveLease(
     lease_id="lease-emerald-first-session",
     slot_id="slot-emerald-main",
     user_id=USER_ID,
-    emulator="mgba",
-    rom=POKEMON_EMERALD_ROM,
-    save_paths=["Pokemon - Emerald Version (USA, Europe).sav"],
     # The lease expired and was never released, so its archive has not been deleted.
     archive_storage_file_id="file-emerald-checkout-first-session",
-    base_version_id="version-emerald-1",
-    latest_version_id="version-emerald-late",
+    # The lease saved version 2 and then the late save, so the late save is the parent of its next save.
+    head_version_id="version-emerald-late",
 )
 
 EMERALD_CURRENT_LEASE = SaveLease(
     lease_id="lease-emerald-second-session",
     slot_id="slot-emerald-main",
     user_id=USER_ID,
-    emulator="mgba",
-    rom=POKEMON_EMERALD_ROM,
-    save_paths=["Pokemon - Emerald Version (USA, Europe).sav"],
     archive_storage_file_id="file-emerald-checkout-second-session",
-    base_version_id="version-emerald-2",
-    latest_version_id="version-emerald-3",
+    head_version_id="version-emerald-3",
 )
 
 EMERALD_MAIN_SLOT = SaveSlot(
@@ -213,7 +195,7 @@ POKEMON_X_VERSION = SaveVersion(
     parent_version_id=None,
     branch_id="version-pokemon-x-1",
     version_number=1,
-    source="session",
+    client="gamer-arcade",
     emulator="azahar",
     emulator_version="2123.3",
     unit=SaveUnit(
@@ -232,15 +214,9 @@ POKEMON_X_RELEASED_LEASE = SaveLease(
     lease_id="lease-pokemon-x-session",
     slot_id="slot-pokemon-x-main",
     user_id=USER_ID,
-    emulator="azahar",
-    rom=POKEMON_X_ROM,
-    save_paths=[
-        "sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000/title/00040000/00055d00/data/00000001"
-    ],
-    # The slot was empty at checkout, so there was no archive and no base version.
+    # The slot was empty at checkout, so there was no archive.
     archive_storage_file_id=None,
-    base_version_id=None,
-    latest_version_id="version-pokemon-x-1",
+    head_version_id="version-pokemon-x-1",
     released_at=datetime(2026, 12, 30, 21, 5, tzinfo=UTC),
 )
 
@@ -262,7 +238,7 @@ DIGIMON_UPLOADED_VERSION = SaveVersion(
     parent_version_id=None,
     branch_id="version-digimon-1",
     version_number=1,
-    source="upload",
+    client="gamer-web",
     unit=SaveUnit(
         kind="pc",
         shape="folder",
