@@ -1,9 +1,11 @@
 ---
 id: TASK-1
 title: 'Storage API: database models'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@feat/storage-api'
 created_date: '2027-01-01T23:59:14Z'
+updated_date: '2027-01-02T02:58:21Z'
 labels:
   - storage_api
   - models
