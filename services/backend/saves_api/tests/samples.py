@@ -4,7 +4,7 @@ Write one realistic record per database model as a constant, such as `POKEMON_X 
 
 The records tell three stories.
 
-Pokémon Emerald has a slot with two branches. The user uploaded a save (version 1). A first session checked the slot out and saved version 2, and then lost its connection, so its lease expired. A second session checked the slot out and saved version 3. The first session then came back and saved under its expired lease. Version 2 already had a child and another lease held the slot, so that late save started a side branch. The game also has a second slot that is still empty.
+Pokémon Emerald has a slot with two branches. The user uploaded a save (version 1). A first session checked the slot out and saved version 2, and then lost its connection, so its lease expired. A second session checked the slot out and saved version 3. The first session then came back and saved under its expired lease. Version 2 already had a child and another lease held the slot, so that late save started a side branch. The slot's console clock is paused between sessions and runs in May 2005, when the game came out: the uploaded save has no clock, the user set the clock for the first session, and each later save continues it. The game also has a second slot that is still empty, whose first session will start on a date the user set.
 
 Pokémon X has a slot with one save, made by a session that has released its lease. Its save is a folder.
 
@@ -72,6 +72,7 @@ EMERALD_FIRST_SESSION_VERSION = SaveVersion(
         storage_file_id="file-emerald-version-2",
     ),
     total_play_time_seconds=2400,
+    console_clock_at=datetime(2005, 5, 1, 10, 40, tzinfo=UTC),
     is_kept=True,
     created_at=datetime(2027, 1, 1, 14, 40, tzinfo=UTC),
 )
@@ -95,6 +96,8 @@ EMERALD_SECOND_SESSION_VERSION = SaveVersion(
         storage_file_id="file-emerald-version-3",
     ),
     total_play_time_seconds=5100,
+    # The second session started 5 minutes (`clock_gap_seconds`) after the clock of version 2.
+    console_clock_at=datetime(2005, 5, 1, 11, 30, tzinfo=UTC),
     created_at=datetime(2027, 1, 1, 16, 45, tzinfo=UTC),
 )
 
@@ -117,6 +120,7 @@ EMERALD_LATE_SAVE_VERSION = SaveVersion(
         storage_file_id="file-emerald-version-late",
     ),
     total_play_time_seconds=3000,
+    console_clock_at=datetime(2005, 5, 1, 10, 50, tzinfo=UTC),
     created_at=datetime(2027, 1, 1, 16, 50, tzinfo=UTC),
 )
 
@@ -124,8 +128,6 @@ EMERALD_EXPIRED_LEASE = SaveLease(
     lease_id="lease-emerald-first-session",
     slot_id="slot-emerald-main",
     user_id=USER_ID,
-    # The lease expired and was never released, so its archive has not been deleted.
-    archive_storage_file_id="file-emerald-checkout-first-session",
     # The lease saved version 2 and then the late save, so the late save is the parent of its next save.
     head_version_id="version-emerald-late",
 )
@@ -134,7 +136,6 @@ EMERALD_CURRENT_LEASE = SaveLease(
     lease_id="lease-emerald-second-session",
     slot_id="slot-emerald-main",
     user_id=USER_ID,
-    archive_storage_file_id="file-emerald-checkout-second-session",
     head_version_id="version-emerald-3",
 )
 
@@ -144,6 +145,9 @@ EMERALD_MAIN_SLOT = SaveSlot(
     game_id=POKEMON_EMERALD_GAME_ID,
     platform_slug="gba",
     name="Main playthrough",
+    # The console clock continues from each save, in the year the game came out.
+    clock_mode="paused",
+    clock_gap_seconds=300,
     pinned_branch_id="version-emerald-1",
     checkout=SlotCheckout(
         lease_id="lease-emerald-second-session",
@@ -158,6 +162,9 @@ EMERALD_EMPTY_SLOT = SaveSlot(
     game_id=POKEMON_EMERALD_GAME_ID,
     platform_slug="gba",
     name="Nuzlocke",
+    # The first session will start on the day the game came out in North America.
+    clock_mode="running",
+    next_console_clock_at=datetime(2005, 5, 1, 9, 0, tzinfo=UTC),
     created_at=datetime(2027, 1, 1, 20, 0, tzinfo=UTC),
 )
 
@@ -214,8 +221,6 @@ POKEMON_X_RELEASED_LEASE = SaveLease(
     lease_id="lease-pokemon-x-session",
     slot_id="slot-pokemon-x-main",
     user_id=USER_ID,
-    # The slot was empty at checkout, so there was no archive.
-    archive_storage_file_id=None,
     head_version_id="version-pokemon-x-1",
     released_at=datetime(2026, 12, 30, 21, 5, tzinfo=UTC),
 )

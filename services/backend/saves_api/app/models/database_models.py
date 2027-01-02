@@ -6,6 +6,8 @@ A save version is stored as one save unit, and a save travels to and from a call
 
 A save slot is pinned to one branch. A branch is not stored. Each save version carries a branch identifier that is written once, and the current version of a slot is the version with the highest `version_number` among the versions that carry the slot's `pinned_branch_id`. Rules 15 and 16 of `docs/api-conventions.md` describe branches and leases.
 
+A save version carries the console clock it was saved at, and a save slot says how that clock moves between sessions. Rule 25 of `docs/api-conventions.md` describes the clock.
+
 Above each field, "Written by" and "Read by" name the route functions that create or change the field and those that use it. `prune_save_versions` is the background job that frees the storage of old versions; it has no code yet.
 """
 
@@ -22,6 +24,12 @@ SaveUnitShape = Literal["single", "multi", "folder"]
 # "sigil": Sigil built it from an emulator's save files, and converts it for an emulator at checkout.
 # "pc": a ZIP of a PC game's save folders, stored as it was uploaded, with `game` or `prefix` as the first folder of each path.
 SaveUnitKind = Literal["sigil", "pc"]
+
+# How the console clock of a save slot moves between sessions.
+# "real": the emulator uses the real clock, and no clock is set.
+# "paused": the clock stops between sessions. A session starts at the clock of the version it loads plus `clock_gap_seconds`.
+# "running": the clock keeps running between sessions. A session starts at the clock of the version it loads plus the real time since that version was saved.
+ClockMode = Literal["real", "paused", "running"]
 
 # What a capture is. "screenshot": one picture. "video": a clip, such as the last 30 seconds of play.
 CaptureKind = Literal["screenshot", "video"]
@@ -108,7 +116,7 @@ class SaveLease(BaseModel):
 
     The lease does not hold the time it expires. That time is in the slot's `checkout`, which is the lock, so taking and renewing the lock is one write to one document. The lease's record stays after the lock has passed to another lease, because a session can still save under an expired lease, and `head_version_id` then names the parent of that save. A lease's record is removed with its slot.
 
-    The lease does not remember the emulator or the ROM facts of the checkout. Every save names them in its own request, as RomM's save upload does.
+    The lease does not remember the emulator or the ROM facts of the checkout. Every save names them in its own request, as RomM's save upload does. The lease holds no file either: the caller downloads the version it checked out with `export_version`, which converts the save as it sends it.
     """
 
     # Written by: create_checkout
@@ -124,13 +132,6 @@ class SaveLease(BaseModel):
     # Written by: create_checkout
     # Read by: update_checkout, delete_checkout, create_slot_save
     user_id: str = Field(description="The user who owns the slot.")
-
-    # Written by: create_checkout, delete_checkout
-    # Read by: delete_checkout
-    archive_storage_file_id: str | None = Field(
-        default=None,
-        description="The Storage API's identifier of the archive built for this checkout, which is deleted when the lease is released. None for an empty slot, and after the release.",
-    )
 
     # Written by: create_checkout, create_slot_save
     # Read by: create_slot_save
@@ -210,6 +211,28 @@ class SaveSlot(BaseModel):
     pinned_branch_id: str | None = Field(
         default=None,
         description="The branch that sessions load and continue. None for an empty slot, which is pinned to the branch its first save starts.",
+    )
+
+    # Written by: create_slot, update_slot
+    # Read by: list_slots, get_slot, create_checkout
+    clock_mode: ClockMode = Field(
+        default="real",
+        description="How the console clock moves between sessions. With 'paused' or 'running', a checkout answers with the clock to start the emulator at, and is refused for a client that cannot set the emulator's clock.",
+    )
+
+    # Written by: create_slot, update_slot
+    # Read by: get_slot, create_checkout
+    clock_gap_seconds: int = Field(
+        default=300,
+        ge=0,
+        description="With `clock_mode` 'paused': the seconds added to the loaded version's clock when a session starts, which stand for the time the console was off.",
+    )
+
+    # Written by: create_slot, update_slot, create_slot_save
+    # Read by: list_slots, get_slot, create_checkout
+    next_console_clock_at: datetime | None = Field(
+        default=None,
+        description="A console clock the user set for the next session, which starts at it instead of the clock worked out from `clock_mode`. The user sets it to start a playthrough on a chosen date or to jump to one. The first save with a console clock clears it, so a session that never saved leaves it in place. None when the user set none. Written like `SaveVersion.console_clock_at`.",
     )
 
     # Written by: create_checkout, delete_checkout
@@ -305,6 +328,13 @@ class SaveVersion(BaseModel):
         description="Position of the version in its history: 1 without a parent, and otherwise the parent's number plus 1. A restored copy has the number of the version it copies. The latest version of a branch has the highest number.",
     )
 
+    # Written by: create_slot, create_branch
+    # Read by: get_slot, list_versions
+    copied_from_version_id: str | None = Field(
+        default=None,
+        description="The version this one is a copy of: an older version of the same slot for a restore, or a version of another slot for a slot created from a save. None for a save that a client sent.",
+    )
+
     # Written by: delete_branch
     # Read by: get_slot, update_slot
     branch_ended_at: datetime | None = Field(
@@ -350,7 +380,14 @@ class SaveVersion(BaseModel):
     total_play_time_seconds: int = Field(
         default=0,
         ge=0,
-        description="Play time of the version's whole history: the parent's total plus the time played since the parent.",
+        description="Play time of the version's whole history: the parent's total plus the seconds played since the parent, which the client reports. Each branch therefore has its own total, and the slot's play time is the total of its current version. A copy has the total of the version it copies.",
+    )
+
+    # Written by: create_slot, create_slot_save, create_branch
+    # Read by: get_slot, list_slots, list_versions, create_checkout
+    console_clock_at: datetime | None = Field(
+        default=None,
+        description="The date and time the emulated console showed when the save was made, which the client reports. A console clock has no time zone, so the reading is stored as if it were UTC: 21:30 on the console is stored as 21:30 UTC. None when the game ran on the real clock, or the client did not report a clock. A copy has the clock of the version it copies.",
     )
 
     # Written by: update_version
