@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@feat/saves-api'
 created_date: '2027-01-01T23:59:27Z'
-updated_date: '2027-01-02T06:47:28Z'
+updated_date: '2027-01-02T06:48:54Z'
 labels:
   - saves_api
   - models
@@ -49,4 +49,6 @@ The classes in `services/backend/saves_api/app/models/database_models.py` are em
 2027-01-02: The user decided that a save under an expired lease starts a side branch whenever another lease holds the slot. Written into rule 16 of docs/api-conventions.md, the capability note, the LikeC4 model, the create_slot_save stub, the SaveVersion docstring and criterion 5 of TASK-54 (commit on feat/saves-api). The six model questions are still open.
 
 2027-01-02: The user rejected storing per-emulator files. A version is stored as one Sigil unit, the title identifier is not stored on the slot, and any file change is a new version. The shared design is in pull request 40 to main; the models are reworked on feat/saves-api after it.
+
+2027-01-02: Models reworked on feat/saves-api: SaveVersion.unit (SaveUnit) replaces the per-emulator files, and SaveLease holds emulator, core, options, profile, RomFacts, save_paths and the checkout archive. ruff and 21 tests pass. Waiting for the user's agreement, with these questions open: current version derived from pinned_branch_id, game_id plus platform_slug, required_emulator without a slot kind, play time on the version, and the left-out fields (fake time, favourite, tags, session_id).
 <!-- SECTION:NOTES:END -->
