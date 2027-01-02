@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@feat/storage-api'
 created_date: '2027-01-01T23:59:14Z'
-updated_date: '2027-01-02T03:07:13Z'
+updated_date: '2027-01-02T03:08:31Z'
 labels:
   - storage_api
   - models
@@ -13,6 +13,7 @@ dependencies: []
 references:
   - services/backend/storage_api/app/models/database_models.py
   - ./.vnoc/nodes/K0/248VSHHYBDFQ0SB9156335HEK0/storage-api-capabilities.md
+  - https://github.com/nyc-design/Gamer/pull/39
 ordinal: 1000
 ---
 
@@ -44,4 +45,6 @@ The classes in `services/backend/storage_api/app/models/database_models.py` are 
 
 <!-- SECTION:NOTES:BEGIN -->
 This chat in the Gamer-Agents workspace owns the task. The claim of 2027-01-02 02:58 UTC came from an agent the user started by mistake in another workspace and then stopped; that agent pushed no branch.
+
+The fields are committed to feat/storage-api and are in draft pull request 39. ruff and the service's 9 tests pass. The LikeC4 collection storage_files needed no change, because its name and description already match StorageFile. Waiting for the user's agreement to the models, and to five proposals: Gamer's own storage as a fourth kind of location, a move that keeps file_id, the caller choosing the path, no field for what a file is for, and no content hash.
 <!-- SECTION:NOTES:END -->
