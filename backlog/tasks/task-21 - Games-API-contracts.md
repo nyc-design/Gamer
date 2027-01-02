@@ -4,11 +4,13 @@ title: 'Games API: contracts'
 status: To Do
 assignee: []
 created_date: '2027-01-01T23:59:19Z'
+updated_date: '2027-01-02T02:15:25Z'
 labels:
   - games_api
   - contracts
 dependencies:
   - TASK-20
+  - TASK-2
 references:
   - services/backend/gamer_shared/src/gamer_shared/contracts/games_contracts/
   - ./.vnoc/nodes/0E/6D7NX8CSA97XNV0CEN478MSA0E/games-api-capabilities.md
