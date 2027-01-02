@@ -1,9 +1,11 @@
 """Saves Route of the Saves API: Save slots, the checkout that leases a slot to a session, save uploads, branches and versions. A branch identifier is written once per version, and restoring an older version copies it into a new branch.
 
-Every endpoint is a stub that answers 501. Its contracts are typed but have no fields yet, and it has no auth dependency yet.
+Every endpoint is a stub that answers 501 and has no auth dependency yet. An endpoint that takes a save is one multipart request, with its request model as JSON in the form field `request` and the save as `file`. `export_version` answers with the save's bytes.
 """
 
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, Response, UploadFile
 from gamer_shared.contracts.saves_contracts.saves_contracts import (
     CreateBranchRequest,
     CreateBranchResponse,
@@ -13,24 +15,28 @@ from gamer_shared.contracts.saves_contracts.saves_contracts import (
     CreateSlotResponse,
     CreateSlotSaveRequest,
     CreateSlotSaveResponse,
-    ExportVersionResponse,
+    ExportVersionQuery,
     GetSlotResponse,
     ListSlotsResponse,
     ListVersionsResponse,
-    UpdateCheckoutRequest,
+    SaveSlotKind,
     UpdateCheckoutResponse,
     UpdateSlotRequest,
     UpdateSlotResponse,
     UpdateVersionRequest,
     UpdateVersionResponse,
 )
+from gamer_shared.http.files import FILE_RESPONSE, JsonPart
+from gamer_shared.pagination import PageQuery
 
 router = APIRouter(prefix="/api", tags=["saves-route"])
 
 
 # STUB: list_slots
 @router.get("/slots")
-async def list_slots() -> ListSlotsResponse:
+async def list_slots(
+    game_id: str, kind: SaveSlotKind | None = None
+) -> ListSlotsResponse:
     """Stub for `GET /slots`.
 
     Client API: List save slots for a game, with current version, its play time and console clock, and checkout status
@@ -41,7 +47,10 @@ async def list_slots() -> ListSlotsResponse:
 
 # STUB: create_slot
 @router.post("/slots")
-async def create_slot(body: CreateSlotRequest) -> CreateSlotResponse:
+async def create_slot(
+    body: Annotated[CreateSlotRequest, JsonPart(CreateSlotRequest)],
+    file: UploadFile | None = None,
+) -> CreateSlotResponse:
     """Stub for `POST /slots`.
 
     Client API: Create an empty save slot, with a clock mode and a console clock for its first session when the user chose them
@@ -91,7 +100,9 @@ async def delete_slot(slot_id: str) -> None:
 # STUB: create_slot_save
 @router.post("/slots/{slot_id}/saves")
 async def create_slot_save(
-    slot_id: str, body: CreateSlotSaveRequest
+    slot_id: str,
+    body: Annotated[CreateSlotSaveRequest, JsonPart(CreateSlotSaveRequest)],
+    file: UploadFile,
 ) -> CreateSlotSaveResponse:
     """Stub for `POST /slots/{slot_id}/saves`.
 
@@ -123,9 +134,7 @@ async def create_checkout(body: CreateCheckoutRequest) -> CreateCheckoutResponse
 
 # STUB: update_checkout
 @router.patch("/checkouts/{lease_id}")
-async def update_checkout(
-    lease_id: str, body: UpdateCheckoutRequest
-) -> UpdateCheckoutResponse:
+async def update_checkout(lease_id: str) -> UpdateCheckoutResponse:
     """Stub for `PATCH /checkouts/{lease_id}`.
 
     Arcade API: Renew a lease before it expires, so a session that has not saved for a long time keeps its slot
@@ -167,7 +176,9 @@ async def delete_branch(branch_id: str) -> None:
 
 # STUB: list_versions
 @router.get("/versions")
-async def list_versions() -> ListVersionsResponse:
+async def list_versions(
+    slot_id: str, page: PageQuery, branch_id: str | None = None
+) -> ListVersionsResponse:
     """Stub for `GET /versions`.
 
     Client API: List the save versions of a save slot with the parent, the branch, the client it came from, the console clock and the play time of each, or only the versions of the branch given in the query
@@ -188,8 +199,10 @@ async def update_version(
 
 
 # STUB: export_version
-@router.get("/versions/{version_id}/export")
-async def export_version(version_id: str) -> ExportVersionResponse:
+@router.get("/versions/{version_id}/export", **FILE_RESPONSE)
+async def export_version(
+    version_id: str, query: Annotated[ExportVersionQuery, Query()]
+) -> Response:
     """Stub for `GET /versions/{version_id}/export`.
 
     Client API: Download a save version as it is stored, or converted for a chosen emulator as one raw file or one archive with paths relative to the save root
