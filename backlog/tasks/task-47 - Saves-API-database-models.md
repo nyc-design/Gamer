@@ -1,9 +1,11 @@
 ---
 id: TASK-47
 title: 'Saves API: database models'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@feat/saves-api'
 created_date: '2027-01-01T23:59:27Z'
+updated_date: '2027-01-02T02:55:22Z'
 labels:
   - saves_api
   - models
