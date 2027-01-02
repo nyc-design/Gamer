@@ -4,6 +4,7 @@ title: 'create_checkout: POST /checkouts'
 status: To Do
 assignee: []
 created_date: '2027-01-01T23:59:30Z'
+updated_date: '2027-01-02T06:47:24Z'
 labels:
   - saves_api
   - route:saves
@@ -26,5 +27,6 @@ ordinal: 55000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Arcade API: Check out the save slot named in the request, which is refused while another lease on the slot is active (the list of save files with their identifiers, relative paths and sizes, the lease and the base version)
+- [ ] #1 Arcade API: Check out the save slot named in the request for an emulator, which is refused while another lease on the slot is active. The request names the emulator, its core and options, the profile where the emulator keeps saves per profile, and the ROM facts of the release, which the caller got from the Games API (the lease and when it expires, the base version, the paths the emulator saves to, and the download link of the save archive, which is left out for an empty slot)
+- [ ] #2 Arcade API: Get the current version as one archive converted for the emulator, in which every path is relative to the emulator's save root, as in RomM. The archive of a PC game names a place with the first folder of each path, which is game for the install folder and prefix for the Proton prefix
 <!-- AC:END -->
