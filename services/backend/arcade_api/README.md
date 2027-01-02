@@ -2,7 +2,7 @@
 
 Arcades, sessions, emulators, tools, configurations and the command queue. The Arcade API decides everything an arcade does and tells the Arcade Agent through signed commands (`docs/arcade-architecture.md`). The agent itself is in the repository `nyc-design/Gamer-Arcade`.
 
-Every endpoint of this service is a stub: a typed route function that answers 501, marked `# STUB: function_name`. The 80 endpoints are in 10 route files under `app/api/`, and `tests/test_routes.py` lists each one. The contracts are empty classes in `gamer_shared/contracts/arcade_contracts/`, except those of the Agent Route, which are in `app/models/contracts/agent_contracts.py`. The database models are empty classes in `app/models/database_models.py`. No endpoint has an auth dependency yet.
+Every endpoint of this service is a stub: a typed route function that answers 501, marked `# STUB: function_name`. The 80 endpoints are in 10 route files under `app/api/`, and `tests/test_routes.py` lists each one. The contracts are empty classes in `gamer_shared/contracts/arcade_contracts/`, except those of the Agent Route, which are in `app/models/contracts/agent_contracts.py`. The database models have their fields and are split by area in `app/models/database/`, whose `__init__.py` lists the files. Shipped definitions of emulators and tools are not stored: the database holds what a user adds to them. No endpoint has an auth dependency yet.
 
 The endpoints and what each consumer uses them for are in the capability note `.vnoc/nodes/N4/23T3MW9QZWR8Z6FWTW8CJT1GN4/arcade-api-capabilities.md`. The LikeC4 model in `.likec4/models/backend/arcade-api/` has one element per endpoint, named after the route function.
 
