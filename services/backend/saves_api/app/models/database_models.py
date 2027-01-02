@@ -8,12 +8,19 @@ A save slot is pinned to one branch. A branch is not stored. Each save version c
 
 A save version carries the console clock it was saved at, and a save slot says how that clock moves between sessions. Rule 25 of `docs/api-conventions.md` describes the clock.
 
+The values of `SaveSlotKind`, `ClockMode` and `CaptureKind` are defined with the contracts, in `gamer_shared.contracts.saves_contracts`, because responses return them.
+
 Above each field, "Written by" and "Read by" name the route functions that create or change the field and those that use it. `prune_save_versions` is the background job that frees the storage of old versions; it has no code yet.
 """
 
 from datetime import datetime
 from typing import Literal
 
+from gamer_shared.contracts.saves_contracts.captures_contracts import CaptureKind
+from gamer_shared.contracts.saves_contracts.saves_contracts import (
+    ClockMode,
+    SaveSlotKind,
+)
 from pydantic import BaseModel, Field
 
 # How a save unit is packed, as Sigil names it (RomM SaveShape).
@@ -25,20 +32,6 @@ SaveUnitShape = Literal["single", "multi", "folder"]
 # "pc": a ZIP of a PC game's save folders, stored as it was uploaded, with `game` or `prefix` as the first folder of each path.
 # "native": an emulator's own file, stored as it was uploaded and never converted. Every version of a state slot is native.
 SaveUnitKind = Literal["sigil", "pc", "native"]
-
-# What a save slot holds.
-# "save": the game's own save, such as a battery file or a memory card.
-# "state": an emulator's snapshot of the whole machine, such as an mGBA `.ss1` file, which only that emulator reads.
-SaveSlotKind = Literal["save", "state"]
-
-# How the console clock of a save slot moves between sessions.
-# "real": the emulator uses the real clock, and no clock is set.
-# "paused": the clock stops between sessions. A session starts at the clock of the version it loads plus `clock_gap_seconds`.
-# "running": the clock keeps running between sessions. A session starts at the clock of the version it loads plus the real time since that version was saved.
-ClockMode = Literal["real", "paused", "running"]
-
-# What a capture is. "screenshot": one picture. "video": a clip, such as the last 30 seconds of play.
-CaptureKind = Literal["screenshot", "video"]
 
 
 class Capture(BaseModel):

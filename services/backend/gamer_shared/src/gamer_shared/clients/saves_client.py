@@ -9,7 +9,7 @@ its contract in ``saves_contracts``, then regenerate.
 
 from __future__ import annotations
 
-from gamer_shared.contracts.saves_contracts import CreateBranchRequest, CreateBranchResponse, CreateCaptureRequest, CreateCaptureResponse, CreateCheckoutRequest, CreateCheckoutResponse, CreateSlotRequest, CreateSlotResponse, CreateSlotSaveRequest, CreateSlotSaveResponse, ExportVersionResponse, GetSlotResponse, ListCapturesResponse, ListSlotsResponse, ListVersionsResponse, ResolveCaptureResponse, UpdateCaptureRequest, UpdateCaptureResponse, UpdateCheckoutRequest, UpdateCheckoutResponse, UpdateSlotRequest, UpdateSlotResponse, UpdateVersionRequest, UpdateVersionResponse
+from gamer_shared.contracts.saves_contracts import CaptureSummary, CreateBranchRequest, CreateBranchResponse, CreateCaptureRequest, CreateCaptureResponse, CreateCheckoutRequest, CreateCheckoutResponse, CreateSlotRequest, CreateSlotResponse, CreateSlotSaveRequest, CreateSlotSaveResponse, ExportVersionResponse, GetSlotResponse, ListCapturesResponse, ListSlotsResponse, ListVersionsResponse, ResolveCaptureResponse, SaveVersionSummary, UpdateCaptureRequest, UpdateCaptureResponse, UpdateCheckoutResponse, UpdateSlotRequest, UpdateSlotResponse, UpdateVersionRequest, UpdateVersionResponse
 from gamer_shared.core.services import Service
 from gamer_shared.http.internal_transport import InternalTransport
 from pydantic import TypeAdapter
@@ -20,14 +20,14 @@ class SavesClient:
         self.transport = transport
 
 
-    async def list_slots(self, *, on_behalf_of: str | None = None) -> ListSlotsResponse:
+    async def list_slots(self, game_id: str, *, kind: str | None = None, on_behalf_of: str | None = None) -> ListSlotsResponse:
         """``GET /api/slots``: Stub for `GET /slots`.
 
 Client API: List save slots for a game, with current version, its play time and console clock, and checkout status
 Client API: List the save slots of a game with the kind of each, save or save state, so the two are shown apart, and with the emulator a slot requires when its saves load in one emulator only
         """
 
-        response = await self.transport.get(Service.SAVES_API, "/api/slots", on_behalf_of=on_behalf_of)
+        response = await self.transport.get(Service.SAVES_API, "/api/slots", params={key: value for key, value in {"game_id": game_id, "kind": kind}.items() if value is not None}, on_behalf_of=on_behalf_of)
 
         return ListSlotsResponse.model_validate(response.json())
 
@@ -116,13 +116,13 @@ Arcade API: Refuse to check out a slot whose clock mode is paused or running for
         return CreateCheckoutResponse.model_validate(response.json())
 
 
-    async def update_checkout(self, lease_id: str, body: UpdateCheckoutRequest, *, on_behalf_of: str | None = None, idempotency_key: str | None = None) -> UpdateCheckoutResponse:
+    async def update_checkout(self, lease_id: str, *, on_behalf_of: str | None = None, idempotency_key: str | None = None) -> UpdateCheckoutResponse:
         """``PATCH /api/checkouts/{lease_id}``: Stub for `PATCH /checkouts/{lease_id}`.
 
 Arcade API: Renew a lease before it expires, so a session that has not saved for a long time keeps its slot
         """
 
-        response = await self.transport.patch(Service.SAVES_API, f"/api/checkouts/{lease_id}", json=TypeAdapter(UpdateCheckoutRequest).dump_python(body, mode="json", exclude_unset=True), on_behalf_of=on_behalf_of, idempotency_key=idempotency_key)
+        response = await self.transport.patch(Service.SAVES_API, f"/api/checkouts/{lease_id}", on_behalf_of=on_behalf_of, idempotency_key=idempotency_key)
 
         return UpdateCheckoutResponse.model_validate(response.json())
 
@@ -158,15 +158,26 @@ Client API: Reject ending a branch while its slot is checked out
         await self.transport.delete(Service.SAVES_API, f"/api/branches/{branch_id}", on_behalf_of=on_behalf_of, idempotency_key=idempotency_key)
 
 
-    async def list_versions(self, *, on_behalf_of: str | None = None) -> ListVersionsResponse:
+    async def list_versions(self, slot_id: str, *, branch_id: str | None = None, limit: int = 50, offset: int = 0, on_behalf_of: str | None = None) -> ListVersionsResponse:
         """``GET /api/versions``: Stub for `GET /versions`.
 
 Client API: List the save versions of a save slot with the parent, the branch, the client it came from, the console clock and the play time of each, or only the versions of the branch given in the query
         """
 
-        response = await self.transport.get(Service.SAVES_API, "/api/versions", on_behalf_of=on_behalf_of)
+        response = await self.transport.get(Service.SAVES_API, "/api/versions", params={key: value for key, value in {"slot_id": slot_id, "branch_id": branch_id, "limit": limit, "offset": offset}.items() if value is not None}, on_behalf_of=on_behalf_of)
 
         return ListVersionsResponse.model_validate(response.json())
+
+
+    async def list_versions_all_pages(self, slot_id: str, *, branch_id: str | None = None, on_behalf_of: str | None = None) -> list[SaveVersionSummary]:
+        """``GET /api/versions``, every page: Stub for `GET /versions`.
+
+Client API: List the save versions of a save slot with the parent, the branch, the client it came from, the console clock and the play time of each, or only the versions of the branch given in the query
+        """
+
+        items = await self.transport.get_all_pages(Service.SAVES_API, "/api/versions", page_key="versions", params={key: value for key, value in {"slot_id": slot_id, "branch_id": branch_id}.items() if value is not None}, on_behalf_of=on_behalf_of)
+
+        return TypeAdapter(list[SaveVersionSummary]).validate_python(items)
 
 
     async def update_version(self, version_id: str, body: UpdateVersionRequest, *, on_behalf_of: str | None = None, idempotency_key: str | None = None) -> UpdateVersionResponse:
@@ -192,15 +203,26 @@ Arcade API: Download the version that was checked out as one archive converted f
         return ExportVersionResponse.model_validate(response.json())
 
 
-    async def list_captures(self, *, on_behalf_of: str | None = None) -> ListCapturesResponse:
+    async def list_captures(self, *, game_id: str | None = None, slot_id: str | None = None, limit: int = 50, offset: int = 0, on_behalf_of: str | None = None) -> ListCapturesResponse:
         """``GET /api/captures``: Stub for `GET /captures`.
 
 Client API: List captures for a game / save slot
         """
 
-        response = await self.transport.get(Service.SAVES_API, "/api/captures", on_behalf_of=on_behalf_of)
+        response = await self.transport.get(Service.SAVES_API, "/api/captures", params={key: value for key, value in {"game_id": game_id, "slot_id": slot_id, "limit": limit, "offset": offset}.items() if value is not None}, on_behalf_of=on_behalf_of)
 
         return ListCapturesResponse.model_validate(response.json())
+
+
+    async def list_captures_all_pages(self, *, game_id: str | None = None, slot_id: str | None = None, on_behalf_of: str | None = None) -> list[CaptureSummary]:
+        """``GET /api/captures``, every page: Stub for `GET /captures`.
+
+Client API: List captures for a game / save slot
+        """
+
+        items = await self.transport.get_all_pages(Service.SAVES_API, "/api/captures", page_key="captures", params={key: value for key, value in {"game_id": game_id, "slot_id": slot_id}.items() if value is not None}, on_behalf_of=on_behalf_of)
+
+        return TypeAdapter(list[CaptureSummary]).validate_python(items)
 
 
     async def create_capture(self, body: CreateCaptureRequest, *, on_behalf_of: str | None = None, idempotency_key: str | None = None) -> CreateCaptureResponse:

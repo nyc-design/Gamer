@@ -1,6 +1,6 @@
 """Captures Route of the Saves API: Screenshots and video clips of play. A capture belongs to a save slot and is kept whether or not its session added a save version.
 
-Every endpoint is a stub that answers 501. Its contracts are typed but have no fields yet, and it has no auth dependency yet.
+Every endpoint is a stub that answers 501 and has no auth dependency yet. Its contracts have their fields, except that `create_capture` does not take the file yet.
 """
 
 from fastapi import APIRouter, HTTPException
@@ -12,13 +12,16 @@ from gamer_shared.contracts.saves_contracts.captures_contracts import (
     UpdateCaptureRequest,
     UpdateCaptureResponse,
 )
+from gamer_shared.pagination import PageQuery
 
 router = APIRouter(prefix="/api/captures", tags=["captures-route"])
 
 
 # STUB: list_captures
 @router.get("")
-async def list_captures() -> ListCapturesResponse:
+async def list_captures(
+    page: PageQuery, game_id: str | None = None, slot_id: str | None = None
+) -> ListCapturesResponse:
     """Stub for `GET /captures`.
 
     Client API: List captures for a game / save slot

@@ -1,6 +1,6 @@
 """Saves Route of the Saves API: Save slots, the checkout that leases a slot to a session, save uploads, branches and versions. A branch identifier is written once per version, and restoring an older version copies it into a new branch.
 
-Every endpoint is a stub that answers 501. Its contracts are typed but have no fields yet, and it has no auth dependency yet.
+Every endpoint is a stub that answers 501 and has no auth dependency yet. Its contracts have their fields, except that the endpoints that carry a file do not take or return the file yet.
 """
 
 from fastapi import APIRouter, HTTPException
@@ -17,20 +17,23 @@ from gamer_shared.contracts.saves_contracts.saves_contracts import (
     GetSlotResponse,
     ListSlotsResponse,
     ListVersionsResponse,
-    UpdateCheckoutRequest,
+    SaveSlotKind,
     UpdateCheckoutResponse,
     UpdateSlotRequest,
     UpdateSlotResponse,
     UpdateVersionRequest,
     UpdateVersionResponse,
 )
+from gamer_shared.pagination import PageQuery
 
 router = APIRouter(prefix="/api", tags=["saves-route"])
 
 
 # STUB: list_slots
 @router.get("/slots")
-async def list_slots() -> ListSlotsResponse:
+async def list_slots(
+    game_id: str, kind: SaveSlotKind | None = None
+) -> ListSlotsResponse:
     """Stub for `GET /slots`.
 
     Client API: List save slots for a game, with current version, its play time and console clock, and checkout status
@@ -123,9 +126,7 @@ async def create_checkout(body: CreateCheckoutRequest) -> CreateCheckoutResponse
 
 # STUB: update_checkout
 @router.patch("/checkouts/{lease_id}")
-async def update_checkout(
-    lease_id: str, body: UpdateCheckoutRequest
-) -> UpdateCheckoutResponse:
+async def update_checkout(lease_id: str) -> UpdateCheckoutResponse:
     """Stub for `PATCH /checkouts/{lease_id}`.
 
     Arcade API: Renew a lease before it expires, so a session that has not saved for a long time keeps its slot
@@ -167,7 +168,9 @@ async def delete_branch(branch_id: str) -> None:
 
 # STUB: list_versions
 @router.get("/versions")
-async def list_versions() -> ListVersionsResponse:
+async def list_versions(
+    slot_id: str, page: PageQuery, branch_id: str | None = None
+) -> ListVersionsResponse:
     """Stub for `GET /versions`.
 
     Client API: List the save versions of a save slot with the parent, the branch, the client it came from, the console clock and the play time of each, or only the versions of the branch given in the query
