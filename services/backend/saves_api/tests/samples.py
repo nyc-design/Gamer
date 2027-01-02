@@ -4,7 +4,7 @@ Write one realistic record per database model as a constant, such as `POKEMON_X 
 
 The records tell three stories.
 
-Pokémon Emerald has a slot with two branches. The user uploaded a save (version 1). A first session checked the slot out and saved version 2, and then lost its connection, so its lease expired. A second session checked the slot out and saved version 3. The first session then came back and saved under its expired lease. Version 2 already had a child and another lease held the slot, so that late save started a side branch. The slot's console clock is paused between sessions and runs in May 2005, when the game came out: the uploaded save has no clock, the user set the clock for the first session, and each later save continues it. The game also has a second slot that is still empty, whose first session will start on a date the user set.
+Pokémon Emerald has a slot with two branches. The user uploaded a save (version 1). A first session checked the slot out and saved version 2, and then lost its connection, so its lease expired. A second session checked the slot out and saved version 3. The first session then came back and saved under its expired lease. Version 2 already had a child and another lease held the slot, so that late save started a side branch. The slot's console clock is paused between sessions and runs in May 2005, when the game came out: the uploaded save has no clock, the user set the clock for the first session, and each later save continues it. The game also has a second slot that is still empty, whose first session will start on a date the user set, and a slot for save states, which only mGBA can load.
 
 Pokémon X has a slot with one save, made by a session that has released its lease. Its save is a folder.
 
@@ -168,6 +168,40 @@ EMERALD_EMPTY_SLOT = SaveSlot(
     created_at=datetime(2027, 1, 1, 20, 0, tzinfo=UTC),
 )
 
+EMERALD_STATE_VERSION = SaveVersion(
+    version_id="version-emerald-state-1",
+    slot_id="slot-emerald-state",
+    parent_version_id=None,
+    branch_id="version-emerald-state-1",
+    version_number=1,
+    client="gamer-arcade",
+    emulator="mgba",
+    emulator_version="0.10.5",
+    # A save state is stored as mGBA wrote it, and is never converted.
+    unit=SaveUnit(
+        kind="native",
+        shape="single",
+        file_name="Pokemon - Emerald Version (USA, Europe).ss1",
+        size_bytes=398336,
+        content_hash="3b6e0c92d5f14a7e8c21b9a4d07f6e53",
+        storage_file_id="file-emerald-state-version-1",
+    ),
+    total_play_time_seconds=900,
+    created_at=datetime(2027, 1, 1, 18, 30, tzinfo=UTC),
+)
+
+EMERALD_STATE_SLOT = SaveSlot(
+    slot_id="slot-emerald-state",
+    user_id=USER_ID,
+    game_id=POKEMON_EMERALD_GAME_ID,
+    platform_slug="gba",
+    kind="state",
+    name="Before the Elite Four",
+    required_emulator="mgba",
+    pinned_branch_id="version-emerald-state-1",
+    created_at=datetime(2027, 1, 1, 18, 0, tzinfo=UTC),
+)
+
 EMERALD_SCREENSHOT = Capture(
     capture_id="capture-emerald-screenshot",
     user_id=USER_ID,
@@ -270,6 +304,7 @@ SAMPLES: dict[str, list[BaseModel]] = {
     "save_slots": [
         EMERALD_MAIN_SLOT,
         EMERALD_EMPTY_SLOT,
+        EMERALD_STATE_SLOT,
         POKEMON_X_SLOT,
         DIGIMON_SLOT,
     ],
@@ -278,6 +313,7 @@ SAMPLES: dict[str, list[BaseModel]] = {
         EMERALD_FIRST_SESSION_VERSION,
         EMERALD_SECOND_SESSION_VERSION,
         EMERALD_LATE_SAVE_VERSION,
+        EMERALD_STATE_VERSION,
         POKEMON_X_VERSION,
         DIGIMON_UPLOADED_VERSION,
     ],

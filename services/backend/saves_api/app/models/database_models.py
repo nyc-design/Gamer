@@ -2,7 +2,7 @@
 
 Each class is one object label of the capability note and one collection of the LikeC4 model. `SlotCheckout` and `SaveUnit` are embedded in a document and have no collection.
 
-A save version is stored as one save unit, and a save travels to and from a caller as one archive whose paths are relative to the emulator's save root. Rules 21 to 24 of `docs/api-conventions.md` describe both.
+A save version is stored as one save unit, and a save travels to and from a caller as one archive whose paths are relative to the emulator's save root. Rules 21 to 24 of `docs/api-conventions.md` describe both. A save state is a slot of kind 'state', which rules 27 and 28 describe.
 
 A save slot is pinned to one branch. A branch is not stored. Each save version carries a branch identifier that is written once, and the current version of a slot is the version with the highest `version_number` among the versions that carry the slot's `pinned_branch_id`. Rules 15 and 16 of `docs/api-conventions.md` describe branches and leases.
 
@@ -23,7 +23,13 @@ SaveUnitShape = Literal["single", "multi", "folder"]
 # Who defines the content of a save unit.
 # "sigil": Sigil built it from an emulator's save files, and converts it for an emulator at checkout.
 # "pc": a ZIP of a PC game's save folders, stored as it was uploaded, with `game` or `prefix` as the first folder of each path.
-SaveUnitKind = Literal["sigil", "pc"]
+# "native": an emulator's own file, stored as it was uploaded and never converted. Every version of a state slot is native.
+SaveUnitKind = Literal["sigil", "pc", "native"]
+
+# What a save slot holds.
+# "save": the game's own save, such as a battery file or a memory card.
+# "state": an emulator's snapshot of the whole machine, such as an mGBA `.ss1` file, which only that emulator reads.
+SaveSlotKind = Literal["save", "state"]
 
 # How the console clock of a save slot moves between sessions.
 # "real": the emulator uses the real clock, and no clock is set.
@@ -192,6 +198,13 @@ class SaveSlot(BaseModel):
         description="The platform of the game as Sigil and RomM name it, such as 'gba' or 'switch'. Sigil needs it to read and convert a save."
     )
 
+    # Written by: create_slot
+    # Read by: list_slots, get_slot, create_slot_save, create_checkout, export_version
+    kind: SaveSlotKind = Field(
+        default="save",
+        description="Whether the slot holds saves or save states. It is set when the slot is created and never changes.",
+    )
+
     # Written by: create_slot, update_slot
     # Read by: list_slots, get_slot
     name: str = Field(
@@ -203,7 +216,7 @@ class SaveSlot(BaseModel):
     # Read by: list_slots, get_slot, create_checkout
     required_emulator: str | None = Field(
         default=None,
-        description="The only emulator the slot's saves load in. None when the saves can be converted for any emulator of the platform.",
+        description="The only emulator the slot's saves load in, and a checkout for another emulator is refused. A state slot always has it, from creation on, and it never changes. A save slot gets it when a save arrives that Sigil cannot convert for another emulator. None when the saves can be converted for any emulator of the platform.",
     )
 
     # Written by: create_slot, create_slot_save, update_slot
@@ -250,13 +263,13 @@ class SaveSlot(BaseModel):
 class SaveUnit(BaseModel):
     """The stored form of a save version: one file in storage. Embedded in the version.
 
-    For an emulated game the file is a Sigil unit, which is one raw file, or one ZIP of several files or of the save folders. For a PC game the file is a ZIP of the save folders the Ludusavi Manifest names.
+    For an emulated game the file is a Sigil unit, which is one raw file, or one ZIP of several files or of the save folders. For a PC game the file is a ZIP of the save folders the Ludusavi Manifest names. For a save state the file is the emulator's own state file.
     """
 
     # Written by: create_slot, create_slot_save, create_branch
     # Read by: create_checkout, export_version
     kind: SaveUnitKind = Field(
-        description="Whether Sigil defines the content, or the unit is the ZIP of a PC game's save folders."
+        description="Whether Sigil defines the content, the unit is the ZIP of a PC game's save folders, or the unit is an emulator's own file."
     )
 
     # Written by: create_slot, create_slot_save, create_branch
