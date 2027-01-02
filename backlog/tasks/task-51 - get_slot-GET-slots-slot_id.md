@@ -27,5 +27,6 @@ ordinal: 51000
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Client API: Show save slot details
-- [ ] #2 Client API: List the branches of a save slot with its details, each with its identifier, its latest version, the version it split off after, whether it is ended and whether the slot is pinned to it. A branch is not stored: it is the versions that carry its identifier plus the versions they grew out of
+- [ ] #2 Client API: Show the clock settings of a save slot, which are the clock mode, the gap of the paused mode and the console clock set for the next session
+- [ ] #3 Client API: List the branches of a save slot with its details, each with its identifier, its latest version, the version it split off after, whether it is ended and whether the slot is pinned to it. A branch is not stored: it is the versions that carry its identifier plus the versions they grew out of
 <!-- AC:END -->

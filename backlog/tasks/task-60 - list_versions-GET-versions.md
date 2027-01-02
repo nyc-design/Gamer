@@ -26,5 +26,5 @@ ordinal: 60000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Client API: List the save versions of a save slot with the parent and the branch of each, or only the versions of the branch given in the query
+- [ ] #1 Client API: List the save versions of a save slot with the parent, the branch, the client it came from, the console clock and the play time of each, or only the versions of the branch given in the query
 <!-- AC:END -->

@@ -26,7 +26,7 @@ ordinal: 50000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Client API: Create an empty save slot
+- [ ] #1 Client API: Create an empty save slot, with a clock mode and a console clock for its first session when the user chose them
 - [ ] #2 Client API: Create a save slot from an uploaded save, which becomes the first version of the branch the slot is pinned to
 - [ ] #3 Client API: Create a save slot from the latest version of a branch of another slot, as the start of a new history
 <!-- AC:END -->

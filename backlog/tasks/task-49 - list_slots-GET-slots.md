@@ -26,5 +26,5 @@ ordinal: 49000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Client API: List save slots for a game, with current version and checkout status
+- [ ] #1 Client API: List save slots for a game, with current version, its play time and console clock, and checkout status
 <!-- AC:END -->

@@ -26,6 +26,6 @@ ordinal: 58000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Client API: Restore the older version named in the request as a new branch. The Saves API makes a copy of the version with a new identifier and the same parent, and the copy is the first version of the new branch, so the branch the version came from keeps every version
+- [ ] #1 Client API: Restore the older version named in the request as a new branch. The Saves API makes a copy of the version with a new identifier and the same parent, and the copy is the first version of the new branch, so the branch the version came from keeps every version. The copy names the version it copies, and has its console clock and play time
 - [ ] #2 Client API: Reject restoring a version while its slot is checked out
 <!-- AC:END -->

@@ -27,6 +27,8 @@ ordinal: 52000
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Client API: Rename a save slot
-- [ ] #2 Client API: Pin a save slot to another branch, named by its branch identifier. A slot is pinned to a whole branch and never to an older version of one, so its current version is always the latest version of the pinned branch
-- [ ] #3 Client API: Reject a change of the pinned branch or version while the slot is checked out
+- [ ] #2 Client API: Set how the console clock of a save slot moves between sessions. With real the emulator uses the real clock. With paused the clock stops between sessions, so a session starts at the clock of the version it loads plus a gap the user sets. With running the clock keeps going, so a session starts at that clock plus the real time since the version was saved
+- [ ] #3 Client API: Set the console clock the next session starts at, to begin a playthrough on a chosen date or to jump to one, or remove it
+- [ ] #4 Client API: Pin a save slot to another branch, named by its branch identifier. A slot is pinned to a whole branch and never to an older version of one, so its current version is always the latest version of the pinned branch
+- [ ] #5 Client API: Reject a change of the pinned branch or version while the slot is checked out
 <!-- AC:END -->
