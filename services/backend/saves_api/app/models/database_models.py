@@ -1,6 +1,8 @@
 """Database models of the Saves API, one class per MongoDB document.
 
-Each class is one object label of the capability note and one collection of the LikeC4 model. `SlotCheckout` and `SaveFile` are embedded in a document and have no collection.
+Each class is one object label of the capability note and one collection of the LikeC4 model. `SlotCheckout`, `SaveUnit` and `RomFacts` are embedded in a document and have no collection.
+
+A save version is stored as one save unit, and a save travels to and from a caller as one archive whose paths are relative to the emulator's save root. Rules 21 to 24 of `docs/api-conventions.md` describe both.
 
 A save slot is pinned to one branch. A branch is not stored. Each save version carries a branch identifier that is written once, and the current version of a slot is the version with the highest `version_number` among the versions that carry the slot's `pinned_branch_id`. Rules 15 and 16 of `docs/api-conventions.md` describe branches and leases.
 
@@ -18,6 +20,15 @@ from pydantic import BaseModel, Field
 # "restore": a copy of an older version of the same slot, which starts a new branch.
 # "copy": a copy of a version of another slot, which is the first version of a new slot.
 SaveVersionSource = Literal["session", "upload", "restore", "copy"]
+
+# How a save unit is packed, as Sigil names it (RomM SaveShape).
+# "single": one raw file. "multi": a flat ZIP of several files. "folder": a ZIP of the save folders.
+SaveUnitShape = Literal["single", "multi", "folder"]
+
+# Who defines the content of a save unit.
+# "sigil": Sigil built it from an emulator's save files, and converts it for an emulator at checkout.
+# "pc": a ZIP of a PC game's save folders, stored as it was uploaded, with `game` or `prefix` as the first folder of each path.
+SaveUnitKind = Literal["sigil", "pc"]
 
 # What a capture is. "screenshot": one picture. "video": a clip, such as the last 30 seconds of play.
 CaptureKind = Literal["screenshot", "video"]
@@ -95,6 +106,55 @@ class Capture(BaseModel):
     created_at: datetime = Field(description="When the capture was added.")
 
 
+class RomFacts(BaseModel):
+    """What the Saves API must know about the release a session plays. Embedded in the lease.
+
+    The caller gets these facts from the Games API with the release's files and passes them on, because the Saves API does not call the Games API. They are not stored on the slot, because one game can have releases with different title identifiers. The field names are to be agreed with the Games API (TASK-307).
+    """
+
+    # Written by: create_checkout
+    # Read by: create_slot_save
+    file_name: str | None = Field(
+        default=None,
+        description="The file name the emulator loads the game under, such as 'Pokemon - Emerald Version (USA, Europe).gba'. Many emulators name the save after it. None for a PC game.",
+    )
+
+    # Written by: create_checkout
+    # Read by: create_slot_save
+    title_id: str | None = Field(
+        default=None,
+        description="The platform's own identifier of the game, which Sigil read from the file, such as '0004000000055D00'. None where the platform has none.",
+    )
+
+    # Written by: create_checkout
+    # Read by: create_slot_save
+    save_id: str | None = Field(
+        default=None,
+        description="The name of the game's save folder or file as Sigil gives it, such as '00040000/00055d00'. None where saves are named after the file.",
+    )
+
+    # Written by: create_checkout
+    # Read by: create_slot_save
+    features: int | None = Field(
+        default=None,
+        description="Sigil's feature flags of the game as one number, such as the flag for a cartridge with a clock. None when Sigil read none.",
+    )
+
+    # Written by: create_checkout
+    # Read by: create_slot_save
+    game_ids: list[str] = Field(
+        default_factory=list,
+        description="Every identifier the game's saves can carry, as Sigil gives them, such as the disc identifiers of a multi-disc game.",
+    )
+
+    # Written by: create_checkout
+    # Read by: create_slot_save
+    store_app_id: str | None = Field(
+        default=None,
+        description="For a PC game: the store's identifier of the game, such as a Steam app identifier, which finds its save folders in the Ludusavi Manifest. None for an emulated game.",
+    )
+
+
 class SaveLease(BaseModel):
     """The lease a session holds on a checked-out slot. Each save upload renews it.
 
@@ -102,7 +162,7 @@ class SaveLease(BaseModel):
     Unique index: `lease_id`.
     Lookup index: `slot_id`.
 
-    The lease does not hold the time it expires. That time is in the slot's `checkout`, which is the lock. The lease's record stays after the lock has passed to another lease, because a session can still save under an expired lease, and `latest_version_id` and `base_version_id` then name the parent of that save. A lease's record is removed with its slot.
+    The lease does not hold the time it expires. That time is in the slot's `checkout`, which is the lock. The lease's record stays after the lock has passed to another lease, because a session can still save under an expired lease, and `latest_version_id` and `base_version_id` then name the parent of that save. The lease also remembers what the slot was checked out for, which is the emulator, its options, the profile and the ROM facts, so a save under the lease is read the same way. A lease's record is removed with its slot.
     """
 
     # Written by: create_checkout
@@ -122,7 +182,47 @@ class SaveLease(BaseModel):
     # Written by: create_checkout
     # Read by: create_slot_save
     emulator: str = Field(
-        description="The emulator the slot was checked out for. The checked out files follow its folder layout, and so do the files the session saves."
+        description="The emulator the slot was checked out for, as Sigil names it. The archive of the checkout follows its save layout, and so do the archives the session saves."
+    )
+
+    # Written by: create_checkout
+    # Read by: create_slot_save
+    core: str | None = Field(
+        default=None,
+        description="The libretro core, when the emulator is RetroArch. None otherwise.",
+    )
+
+    # Written by: create_checkout
+    # Read by: create_slot_save
+    options: dict[str, str] = Field(
+        default_factory=dict,
+        description="Emulator options that change the shape of a save, by option name, as RomM's `option` parameter carries them.",
+    )
+
+    # Written by: create_checkout
+    # Read by: create_slot_save
+    profile: str | None = Field(
+        default=None,
+        description="The emulator's user profile whose saves are taken, such as a Switch profile identifier. None for an emulator that keeps no profiles.",
+    )
+
+    # Written by: create_checkout
+    # Read by: create_slot_save
+    rom: RomFacts = Field(
+        description="The facts of the release the session plays, which name the save's files for this checkout."
+    )
+
+    # Written by: create_checkout
+    # Read by: create_slot_save
+    save_paths: list[str] = Field(
+        description="The files and folders the emulator saves to, relative to the save root. The checkout returns them, and a saved archive holds only paths under them."
+    )
+
+    # Written by: create_checkout, delete_checkout
+    # Read by: delete_checkout
+    archive_storage_file_id: str | None = Field(
+        default=None,
+        description="The Storage API's identifier of the archive built for this checkout, which is deleted when the lease is released. None for an empty slot, and after the release.",
     )
 
     # Written by: create_checkout
@@ -176,7 +276,7 @@ class SaveSlot(BaseModel):
     slot_id: str = Field(description="Identifier of this save slot.")
 
     # Written by: create_slot
-    # Read by: list_slots, get_slot, update_slot, delete_slot, create_slot_save, create_checkout, create_branch, delete_branch, list_versions, update_version, export_version, resolve_version_file
+    # Read by: list_slots, get_slot, update_slot, delete_slot, create_slot_save, create_checkout, create_branch, delete_branch, list_versions, update_version, export_version
     user_id: str = Field(description="The user who owns the slot.")
 
     # Written by: create_slot
@@ -224,44 +324,44 @@ class SaveSlot(BaseModel):
     created_at: datetime = Field(description="When the slot was created.")
 
 
-class SaveFile(BaseModel):
-    """One file of a save version, at the path where one emulator expects it. Embedded in the version.
+class SaveUnit(BaseModel):
+    """The stored form of a save version: one file in storage. Embedded in the version.
 
-    A version holds the files as the emulator that wrote them laid them out. When the version is checked out for another emulator, the files Sigil converts for that emulator are added to the same list, so each emulator's layout is converted once.
+    For an emulated game the file is a Sigil unit, which is one raw file, or one ZIP of several files or of the save folders. For a PC game the file is a ZIP of the save folders the Ludusavi Manifest names.
     """
 
-    # Written by: create_slot, create_slot_save, create_branch, create_checkout
-    # Read by: create_checkout, resolve_version_file
-    file_id: str = Field(
-        description="Identifier of this file, which a checkout returns and `resolve_version_file` takes. It is not the Storage API's identifier."
-    )
-
-    # Written by: create_slot, create_slot_save, create_branch, create_checkout
+    # Written by: create_slot, create_slot_save, create_branch
     # Read by: create_checkout, export_version
-    emulator: str = Field(
-        description="The emulator whose folder layout `relative_path` follows."
+    kind: SaveUnitKind = Field(
+        description="Whether Sigil defines the content, or the unit is the ZIP of a PC game's save folders."
     )
 
-    # Written by: create_slot, create_slot_save, create_branch, create_checkout
+    # Written by: create_slot, create_slot_save, create_branch
     # Read by: create_checkout, export_version
-    relative_path: str = Field(
-        description="Path of the file inside the emulator's save folder, with forward slashes, such as 'Pokemon Ruby.sav'."
+    shape: SaveUnitShape = Field(
+        description="Whether the unit is one raw file, a flat ZIP of several files, or a ZIP of folders."
     )
 
-    # Written by: create_slot, create_slot_save, create_branch, create_checkout
-    # Read by: create_checkout, list_versions
-    size_bytes: int = Field(ge=0, description="Size of the file in bytes.")
+    # Written by: create_slot, create_slot_save, create_branch
+    # Read by: create_checkout, export_version
+    file_name: str = Field(
+        description="The name the unit travels under, as Sigil gave it, such as 'save.sram' or '0100ABCD12345000.zip'. Sigil reads the name as a hint when it converts the unit."
+    )
 
-    # Written by: create_slot, create_slot_save, create_branch, create_checkout
+    # Written by: create_slot, create_slot_save, create_branch
+    # Read by: list_versions
+    size_bytes: int = Field(ge=0, description="Size of the stored file in bytes.")
+
+    # Written by: create_slot, create_slot_save, create_branch
     # Read by: create_slot_save
-    sha256: str = Field(
-        description="SHA-256 of the file's bytes, as lowercase hexadecimal."
+    content_hash: str = Field(
+        description="Hash of the unit's content as RomM and Sigil compute it: of the bytes of a raw file, or of the name and hash of each file of a ZIP. Two saves with the same files have the same hash, so a repeated save makes no new version. A change of the in-game clock changes it."
     )
 
-    # Written by: create_slot, create_slot_save, create_branch, create_checkout
-    # Read by: resolve_version_file, export_version, create_slot, create_branch, delete_slot, prune_save_versions
+    # Written by: create_slot, create_slot_save, create_branch
+    # Read by: create_checkout, export_version, create_slot, create_branch, delete_slot, prune_save_versions
     storage_file_id: str = Field(
-        description="The Storage API's identifier of the stored file. No response returns it. Each version has its own stored files, also when it is a copy."
+        description="The Storage API's identifier of the stored file. No response returns it. Each version has its own stored file, also when it is a copy."
     )
 
 
@@ -269,12 +369,12 @@ class SaveVersion(BaseModel):
     """One immutable save of a slot, with its parent version and its branch identifier.
 
     `version_id` identifies a document.
-    Unique indexes: `version_id`, `files.file_id`, and (`branch_id`, `version_number`).
+    Unique indexes: `version_id`, and (`branch_id`, `version_number`).
     Lookup index: (`slot_id`, `created_at`).
 
     The index on (`branch_id`, `version_number`) is what makes a branch a single line. The first child of a version takes its parent's branch and the next number. A second child would take the same pair, so MongoDB refuses it, and the child starts a branch named after itself. A save under an expired lease also starts a branch named after itself when another lease holds the slot, even as a first child.
 
-    Only `is_kept`, `branch_ended_at`, `pruned_at` and the converted entries of `files` change after a version is created. The record stays when its files are pruned, so the history is complete, and it is removed only with its slot.
+    Only `is_kept`, `branch_ended_at` and `pruned_at` change after a version is created. The record stays when its stored file is pruned, so the history is complete, and it is removed only with its slot.
     """
 
     # Written by: create_slot, create_slot_save, create_branch
@@ -282,7 +382,7 @@ class SaveVersion(BaseModel):
     version_id: str = Field(description="Identifier of this save version.")
 
     # Written by: create_slot, create_slot_save, create_branch
-    # Read by: get_slot, list_versions, update_version, export_version, resolve_version_file, create_branch, delete_branch, delete_slot, prune_save_versions
+    # Read by: get_slot, list_versions, update_version, export_version, create_branch, delete_branch, delete_slot, prune_save_versions
     slot_id: str = Field(description="The save slot the version belongs to.")
 
     # Written by: create_slot, create_slot_save, create_branch
@@ -337,16 +437,10 @@ class SaveVersion(BaseModel):
         description="The libretro core that wrote the save when the emulator is RetroArch. None otherwise.",
     )
 
-    # Written by: create_slot, create_slot_save, create_branch, create_checkout
-    # Read by: create_checkout, resolve_version_file, export_version, list_versions, create_slot, create_branch, delete_slot, prune_save_versions
-    files: list[SaveFile] = Field(
-        description="The save's files, for the emulator that wrote them and for each emulator the version was converted for."
-    )
-
     # Written by: create_slot, create_slot_save, create_branch
-    # Read by: create_slot_save
-    content_digest: str = Field(
-        description="SHA-256 over the path and `sha256` of each file the writing emulator saved, sorted by path. Two saves with the same files have the same digest, so a repeated save makes no new version."
+    # Read by: create_checkout, export_version, list_versions, create_slot, create_slot_save, create_branch, delete_slot, prune_save_versions
+    unit: SaveUnit = Field(
+        description="The stored save. A checkout and an export convert it for an emulator, and never change it."
     )
 
     # Written by: create_slot, create_slot_save, create_branch
@@ -365,10 +459,10 @@ class SaveVersion(BaseModel):
     )
 
     # Written by: prune_save_versions
-    # Read by: get_slot, list_versions, create_checkout, export_version, resolve_version_file, create_branch, create_slot
+    # Read by: get_slot, list_versions, create_checkout, export_version, create_branch, create_slot
     pruned_at: datetime | None = Field(
         default=None,
-        description="When pruning deleted the stored files. `files` then describes files that are gone. None while the files exist. The latest version of a branch is never pruned.",
+        description="When pruning deleted the stored file. `unit` then describes a file that is gone. None while the file exists. The latest version of a branch is never pruned.",
     )
 
     # Written by: create_slot, create_slot_save, create_branch
