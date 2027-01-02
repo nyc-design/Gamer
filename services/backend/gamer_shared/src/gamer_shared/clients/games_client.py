@@ -155,6 +155,7 @@ Client API: Fill the executable path of the first release of a PC game when the 
         """``GET /api/library/files``: Stub for `GET /library/files`.
 
 Arcade API: List the files a session launches for the library item given in the query, with their sizes, relative paths and roles for the session WebDAV, which are the files of the release named in the query, or of the preferred or most recently added release when the query names none, the compatible DLC and a generated playlist for a multi-disc game
+Arcade API: Get the ROM facts of the release with its files, which are the file name the emulator loads and the title identifier, save identifier, features and game identifiers that Sigil read from that file, to pass them on to the Saves API when a save slot is checked out. The Saves API does not call the Games API, so every caller passes these facts on
         """
 
         response = await self.transport.get(Service.GAMES_API, "/api/library/files", on_behalf_of=on_behalf_of)

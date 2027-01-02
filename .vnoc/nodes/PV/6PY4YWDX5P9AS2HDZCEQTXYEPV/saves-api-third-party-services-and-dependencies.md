@@ -12,13 +12,13 @@ Every choice here is a proposal from 2026-12-30. Rate limits, terms of use and p
 
 ## Sigil
 
-The library `rommapp/argosy-sigil`. It turns the save files an emulator writes into one save unit and back, and gives a save an identity hash that ignores the clock inside it. A save travels between the Arcade API and the Saves API as a Sigil binary (decided 2026-12-19). RomM calls it from `backend/adapters/services/sigil.py`.
+The library `rommapp/argosy-sigil`. It turns the save files an emulator writes into one save unit and back, and gives a save a content hash that is the same for the same files. A save version is stored as one Sigil unit. A save travels to and from a caller as one archive whose paths are relative to the emulator's save root, and only the Saves API runs Sigil (decided 2027-01-02, which replaces the Sigil binary of 2026-12-19). RomM calls it from `backend/adapters/services/sigil.py`.
 
 ### Saves Route
 - DEP(Sigil, #Saves: POST /slots, #SaveSlot, #SaveVersion, #library): Read an imported save file, recognise its format and turn it into the first version of a new slot
-- DEP(Sigil, #Saves: POST /slots/{slot_id}/saves, #SaveVersion, #library): Turn the session's save files into one save unit, and compute the content digest and the identity hash that show whether the session made progress
-- DEP(Sigil, #Saves: POST /checkouts, #SaveVersion, #SaveLease, #library): Turn the current version into the native files of the session's emulator, with the paths where that emulator expects them
-- DEP(Sigil, #Saves: GET /versions/{version_id}/export, #SaveVersion, #library): Convert a save version into the format the user chose for the download
+- DEP(Sigil, #Saves: POST /slots/{slot_id}/saves, #SaveVersion, #library): Turn the files of the uploaded archive into one save unit, and compute the content hash that shows whether anything changed since the previous save
+- DEP(Sigil, #Saves: POST /checkouts, #SaveVersion, #SaveLease, #library): Turn the current version into the files of the requested emulator, at their paths under that emulator's save root, and name the paths the emulator saves to
+- DEP(Sigil, #Saves: GET /versions/{version_id}/export, #SaveVersion, #library): Convert a save version into the files of the emulator the user chose for the download
 
 ## Ludusavi Manifest
 

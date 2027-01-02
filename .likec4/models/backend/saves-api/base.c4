@@ -3,7 +3,7 @@ model {
         api SavesAPI {
             title 'Saves API'
             technology 'Python, FastAPI'
-            description 'Owns save slots, their versions and branches, the lease a session holds on a checked-out slot, and the captures made during play. A save travels as a Sigil binary, so an arcade never processes saves itself. It resolves the download link of its own files through the Storage API.'
+            description 'Owns save slots, their versions and branches, the lease a session holds on a checked-out slot, and the captures made during play. A save version is stored as one Sigil unit and travels as one archive with paths relative to the save root of an emulator, so no caller processes save formats itself. It resolves the download link of its own files through the Storage API.'
         }
     }
 }

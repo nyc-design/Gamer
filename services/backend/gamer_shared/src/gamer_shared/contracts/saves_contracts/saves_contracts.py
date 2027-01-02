@@ -93,13 +93,6 @@ class ListVersionsResponse(BaseModel):
     """What `list_versions` returns."""
 
 
-# GET /versions/files/{file_id}/resolve
-
-
-class ResolveVersionFileResponse(BaseModel):
-    """What `resolve_version_file` returns."""
-
-
 # PATCH /versions/{version_id}
 
 
