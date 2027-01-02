@@ -4,6 +4,7 @@ title: 'Client API: let the user manage a save slot''s console clock and see pla
 status: To Do
 assignee: []
 created_date: '2027-01-02T17:34:07Z'
+updated_date: '2027-01-02T18:13:18Z'
 labels:
   - client_api
 dependencies: []
@@ -28,4 +29,5 @@ Requested by the Saves API's agent on 2027-01-02, after the user's decisions. A 
 - [ ] #4 The version list shows the console clock, the play time and the client of each version
 - [ ] #5 An upload from the web app names the client, and the emulator and ROM facts when the save is in an emulator's layout
 - [ ] #6 The Client API's capability note, the save slot wireframes and the LikeC4 model carry these capabilities
+- [ ] #7 The user can create a save slot for save states of one emulator, and the slot list shows saves and save states apart, with the emulator a slot requires (rules 27 and 28, pull request 44)
 <!-- AC:END -->
