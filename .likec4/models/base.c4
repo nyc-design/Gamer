@@ -1,10 +1,11 @@
 // Top-level systems. Children live in models/<system>/, one API per folder under models/backend/.
-// Flows these elements follow: docs/user-flows.md. Arcade design: docs/arcade-architecture.md.
+// The model is built from the capability notes (.vnoc/nodes/*/*/*-capabilities.md), the third-party notes next to
+// them and the flow diagrams in docs/user-flows/. Change a note first, then the model.
 
 model {
     actor user {
         title 'User'
-        description 'Builds a session in the web app, then plays the streamed game from a Punktfunk client.'
+        description 'Adds games, builds a session in the web app, then plays the streamed game from a Punktfunk client.'
     }
 
     system Frontend {
@@ -26,18 +27,26 @@ model {
     system Database {
         title 'Gamer Database'
         technology 'MongoDB'
-        description 'Per-API databases. Only the collections that the mapped flows touch are modelled so far.'
+        description 'One database per API. A collection stands for one database model that the capability notes name as an object label.'
     }
 
     external RedisPubSub {
+        #public_api
         title 'Redis Pub/Sub'
         technology 'Upstash Redis'
-        description 'Tells an Arcade Agent that commands are waiting. Carries no command data, because the Command Queue is the source of truth. An agent that missed a nudge asks for its commands when it next connects. The agent\'s subscription to its arcade\'s channel is also how the Arcade API knows the arcade is online: it asks Redis how many subscribers the channel has.'
+        description 'Tells an Arcade Agent that commands are waiting. Carries no command data, because the commands collection is the source of truth. An agent that missed a nudge asks for its commands when it next connects. The agent\'s subscription to its arcade\'s channel is also how the Arcade API knows the arcade is online: it asks Redis how many subscribers the channel has.'
         icon tech:redis
     }
 
     external ObjectStorage {
-        title 'Object Storage / Providers'
-        description 'R2, GCS, Google Drive and the other providers that hold emulators, games, firmware and saves. Arcades reach them only through presigned URLs, so file bytes never pass through the backend.'
+        #public_api
+        title 'Cloud storage providers'
+        description 'R2, GCS, Google Drive and the other providers that hold emulators, games, firmware and saves. Arcades reach them only through download links, so file bytes never pass through the backend.'
+    }
+
+    external Zitadel {
+        #public_api
+        title 'ZITADEL'
+        description 'The identity provider. It shows the sign-in and account creation forms and sends the user back to the web app, so Gamer keeps no passwords.'
     }
 }

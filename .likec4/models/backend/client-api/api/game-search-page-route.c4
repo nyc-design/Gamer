@@ -1,0 +1,16 @@
+model {
+    extend Backend.ClientAPI {
+        route GameSearchPageRoute {
+            title 'Game Search Page Route'
+            description 'Serves the Game Search Page: the first endpoint loads what it shows, and the others are its actions.'
+
+            endpoint search_games {
+                title 'Client: GET /search'
+                description 'Game Search Page: Game search
+Game Search Page: Mark each search result that is already in the library'
+                -> Backend.GamesAPI.GamesRoute.list_games 'calls GET /games'
+                -> Backend.GamesAPI.LibraryRoute.list_library_items 'calls GET /library'
+            }
+        }
+    }
+}

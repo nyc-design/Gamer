@@ -1,0 +1,30 @@
+model {
+    extend Backend.ClientAPI {
+        route SourceEntrySearchModalRoute {
+            title 'Source Entry Search Modal Route'
+            description 'Serves the Source Entry Search Modal: the first endpoint loads what it shows, and the others are its actions.'
+
+            endpoint list_source_entries {
+                title 'Client: GET /source-entries'
+                description 'Source Entry Search Modal: Search the entries of all game sources and catalogs
+Source Entry Search Modal: Search the entries of one game source, when the modal is opened from that source
+Source Entry Search Modal: Filter entries by match status, such as needs review or unresolved'
+                -> Backend.GamesAPI.SourcesRoute.list_source_entries 'calls GET /sources/entries'
+            }
+
+            endpoint list_source_entry_game_options {
+                title 'Client: GET /source-entries/game-options'
+                description 'Source Entry Search Modal: Show live game search results while the user types the game an entry belongs to'
+                -> Backend.GamesAPI.GamesRoute.list_games 'calls GET /games'
+            }
+
+            endpoint set_source_entry_match {
+                title 'Client: PUT /source-entries/{entry_id}/match'
+                description 'Source Entry Search Modal: Correct the game or content type matched to a source entry
+Source Entry Search Modal: Confirm that a match that needs review is right, without opening the correction sheet
+Source Entry Search Modal: Match an entry to the game the modal was opened from in one tap'
+                -> Backend.GamesAPI.SourcesRoute.update_source_entry 'calls PATCH /sources/entries/{entry_id}'
+            }
+        }
+    }
+}

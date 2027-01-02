@@ -2,9 +2,124 @@ model {
     extend Backend.ArcadeAPI {
         route ToolsRoute {
             title 'Tools Route'
-            description 'Lists the tools a user can add to a session to run alongside the emulator, and records the tools chosen in Tools Selection.'
+            description 'Tools that run next to the emulator in a session, with their releases, packages, actions and options.'
 
-            -> Database.ArcadeDatabase.Tools 'reads tools'
+            endpoint list_tools {
+                title 'Arcade: GET /tools'
+                description 'Client API: List tools
+Client API: Mark which tools are shipped and which the user created'
+                -> Database.ArcadeDatabase.Tools 'reads'
+            }
+
+            endpoint create_tool {
+                title 'Arcade: POST /tools'
+                description 'Client API: Add tools'
+                -> Database.ArcadeDatabase.Tools 'reads and writes'
+                -> Jsonschema 'Check that a new tool\'s option schema is itself a valid schema'
+            }
+
+            endpoint get_tool {
+                title 'Arcade: GET /tools/{tool_id}'
+                description 'Client API: Show tool details and releases
+Client API: Show whether a tool is shipped, and so cannot be changed
+Client API: List the options of a tool, and which of them no release\'s launch command uses
+Client API: List the actions of a tool, each as a key press or a command'
+                -> Database.ArcadeDatabase.Tools 'reads'
+            }
+
+            endpoint update_tool {
+                title 'Arcade: PATCH /tools/{tool_id}'
+                description 'Client API: Modify tool settings
+Client API: Set when a tool runs: before launch, around the emulator, alongside it, or loaded by the emulator
+Client API: Set the operating systems, platforms, emulators and runners a tool works with
+Client API: Set the default release of a tool'
+                -> Database.ArcadeDatabase.Tools 'reads and writes'
+                -> Jsonschema 'Check changed tool settings against the tool\'s schema'
+            }
+
+            endpoint delete_tool {
+                title 'Arcade: DELETE /tools/{tool_id}'
+                description 'Client API: Delete tools'
+                -> Database.ArcadeDatabase.Tools 'reads and writes'
+            }
+
+            endpoint create_tool_release {
+                title 'Arcade: POST /tools/releases'
+                description 'Client API: Add tool release'
+                -> Database.ArcadeDatabase.Tools 'reads and writes'
+                -> GitHubReleases 'Fetch the package of a tool release in the same way'
+            }
+
+            endpoint get_tool_release {
+                title 'Arcade: GET /tools/releases/{release_id}'
+                description 'Client API: List the tool\'s options as placeholders for the launch command
+Client API: Show a release with its packages, launch command and file placements'
+                -> Database.ArcadeDatabase.Tools 'reads'
+            }
+
+            endpoint update_tool_release {
+                title 'Arcade: PATCH /tools/releases/{release_id}'
+                description 'Client API: Set the launch arguments and environment variables of a release of a tool the user created, for every package or for one
+Client API: Set the files a release of a tool the user created places inside the emulator\'s folders, for a tool the emulator loads'
+                -> Database.ArcadeDatabase.Tools 'reads and writes'
+            }
+
+            endpoint delete_tool_release {
+                title 'Arcade: DELETE /tools/releases/{release_id}'
+                description 'Client API: Delete tool release'
+                -> Database.ArcadeDatabase.Tools 'reads and writes'
+            }
+
+            endpoint create_tool_package {
+                title 'Arcade: POST /tools/packages'
+                description 'Client API: Add a package for one operating system and CPU, with its executable path and whether it is unpacked'
+                -> Database.ArcadeDatabase.Tools 'reads and writes'
+            }
+
+            endpoint delete_tool_package {
+                title 'Arcade: DELETE /tools/packages/{package_id}'
+                description 'Client API: Remove a package from a release'
+                -> Database.ArcadeDatabase.Tools 'reads and writes'
+            }
+
+            endpoint create_tool_action {
+                title 'Arcade: POST /tools/actions'
+                description 'Client API: Add an action to a tool the user created, as a key press with modifiers and a target window, or a command with parameters
+Client API: Reject an action whose name the tool already uses'
+                -> Database.ArcadeDatabase.Tools 'reads and writes'
+            }
+
+            endpoint update_tool_action {
+                title 'Arcade: PATCH /tools/actions/{action_id}'
+                description 'Client API: Modify an action of a tool the user created'
+                -> Database.ArcadeDatabase.Tools 'reads and writes'
+            }
+
+            endpoint delete_tool_action {
+                title 'Arcade: DELETE /tools/actions/{action_id}'
+                description 'Client API: Delete an action of a tool the user created
+Client API: Remove the hotkey bindings of an action when the action is deleted'
+                -> Database.ArcadeDatabase.Tools 'reads and writes'
+                -> Database.ArcadeDatabase.HotkeyProfiles 'reads and writes'
+            }
+
+            endpoint create_tool_option {
+                title 'Arcade: POST /tools/options'
+                description 'Client API: Add an option to a tool the user created: a name, a type of on/off, number, text or choice, the choices and a default'
+                -> Database.ArcadeDatabase.Tools 'reads and writes'
+            }
+
+            endpoint update_tool_option {
+                title 'Arcade: PATCH /tools/options/{option_id}'
+                description 'Client API: Modify an option of a tool the user created'
+                -> Database.ArcadeDatabase.Tools 'reads and writes'
+            }
+
+            endpoint delete_tool_option {
+                title 'Arcade: DELETE /tools/options/{option_id}'
+                description 'Client API: Delete an option of a tool the user created'
+                -> Database.ArcadeDatabase.Tools 'reads and writes'
+            }
         }
     }
 }

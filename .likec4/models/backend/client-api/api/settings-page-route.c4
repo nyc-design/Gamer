@@ -1,0 +1,46 @@
+model {
+    extend Backend.ClientAPI {
+        route SettingsPageRoute {
+            title 'Settings Page Route'
+            description 'Serves the Settings Page: the first endpoint loads what it shows, and the others are its actions.'
+
+            endpoint get_settings {
+                title 'Client: GET /settings'
+                description 'Settings Page: List settings for user
+Settings Page: Show list of connected / not connected providers'
+                -> Database.ClientDatabase.UserSettings 'reads'
+                -> Backend.CredentialsAPI.ConnectionsRoute.list_providers 'calls GET /providers'
+            }
+
+            endpoint update_settings {
+                title 'Client: PATCH /settings'
+                description 'Settings Page: Set settings (including defaults for providers)'
+                -> Database.ClientDatabase.UserSettings 'reads and writes'
+            }
+
+            endpoint start_settings_provider_login {
+                title 'Client: POST /settings/providers/{provider_id}/login'
+                description 'Settings Page: Login to providers'
+                -> Backend.CredentialsAPI.ConnectionsRoute.create_connection 'calls POST /connections'
+            }
+
+            endpoint get_settings_provider_login {
+                title 'Client: GET /settings/providers/{provider_id}/login'
+                description 'Settings Page: Show login status while a provider waits for approval'
+                -> Backend.CredentialsAPI.ConnectionsRoute.get_connection 'calls GET /connections/{connection_id}'
+            }
+
+            endpoint complete_settings_provider_login {
+                title 'Client: POST /settings/providers/{provider_id}/login/complete'
+                description 'Settings Page: Finish a login after the provider sends the user back to the web app'
+                -> Backend.CredentialsAPI.ConnectionsRoute.complete_connection 'calls POST /connections/{connection_id}/complete'
+            }
+
+            endpoint logout_settings_provider {
+                title 'Client: POST /settings/providers/{provider_id}/logout'
+                description 'Settings Page: Logout'
+                -> Backend.CredentialsAPI.ConnectionsRoute.delete_connection 'calls DELETE /connections/{connection_id}'
+            }
+        }
+    }
+}

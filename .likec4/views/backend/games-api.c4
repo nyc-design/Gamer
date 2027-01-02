@@ -1,11 +1,32 @@
 views {
 
-    view gamesApi of Backend.GamesAPI {
+    view gamesAPI of Backend.GamesAPI {
         title 'API: Games API'
-        description 'Game records, the user\'s library and the routes that read them.'
+        description 'The routes of the Games API, who calls them and what they reach.'
 
-        include Backend.GamesAPI, Backend.GamesAPI.*
+        include Backend.GamesAPI.*
         include * -> Backend.GamesAPI.*, Backend.GamesAPI.* -> *
+        include Database.GamesDatabase.*
+    }
+
+    view gamesAPIGamesRoute of Backend.GamesAPI.GamesRoute {
+        title 'API: Games API, Games Route endpoints'
+        include *
+    }
+
+    view gamesAPISourcesRoute of Backend.GamesAPI.SourcesRoute {
+        title 'API: Games API, Sources Route endpoints'
+        include *
+    }
+
+    view gamesAPILibraryRoute of Backend.GamesAPI.LibraryRoute {
+        title 'API: Games API, Library Route endpoints'
+        include *
+    }
+
+    view gamesAPIAssetsRoute of Backend.GamesAPI.AssetsRoute {
+        title 'API: Games API, Assets Route endpoints'
+        include *
     }
 
 }

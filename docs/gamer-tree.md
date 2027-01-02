@@ -65,6 +65,6 @@ A scaffold is a service that starts and answers `GET /healthz`, with the shared 
 | Storage API | `services/backend/storage_api` | Scaffold. |
 | Credentials API | `services/backend/credentials_api` | Scaffold. |
 | RomM API | `services/backend/romm_api` | Scaffold. |
-| Saves API | `services/backend/saves_api` | Scaffold. Routes are stubbed on the branch `saves-api` (pull request 30). |
-| Arcade API | `services/backend/arcade_api` | Scaffold. Routes are stubbed and `start_session` is implemented on the branch `arcade-api` (pull request 29). |
+| Saves API | `services/backend/saves_api` | Scaffold. The branch `saves-api` (closed pull request 30) holds an older design, kept to copy from. |
+| Arcade API | `services/backend/arcade_api` | Scaffold. The branch `arcade-api` (closed pull request 29) holds an older design with `start_session` implemented, kept to copy from. |
 | Frontend | `services/frontend` | Scaffold: a Vite and React app that lists the planned pages. |

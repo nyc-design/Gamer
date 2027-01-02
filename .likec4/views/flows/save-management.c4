@@ -1,0 +1,41 @@
+// Written from the capability notes. docs/user-flows/save-management.md only named the flow.
+views {
+
+    dynamic view flowSaveManagement {
+        title 'Flow: Save management'
+        description 'The user creates save slots for a game and manages their versions and branches.'
+
+        Frontend.WebApp.GameDetailsPage -> Frontend.WebApp.SaveSlotCreationModal 'Adds a save slot'
+        Frontend.WebApp.SaveSlotCreationModal -> Backend.ClientAPI.GameDetailsPageRoute.create_game_save_slot 'Creates an empty slot, or one from an uploaded save'
+        Backend.ClientAPI.GameDetailsPageRoute.create_game_save_slot -> Backend.SavesAPI.SavesRoute.create_slot 'Creates the save slot'
+        Backend.SavesAPI.SavesRoute.create_slot -> Sigil 'Read an imported save file, recognise its format and turn it into the first version of a new slot'
+        Backend.SavesAPI.SavesRoute.create_slot -> LudusaviManifest 'Recognise an imported PC save by the folders it holds'
+        Backend.SavesAPI.SavesRoute.create_slot -> Backend.StorageAPI.FilesRoute.create_file 'Creates the storage record of an uploaded save'
+        Backend.SavesAPI.SavesRoute.create_slot -> Backend.StorageAPI.FilesRoute.set_file_content 'Uploads the save to the user\'s cloud storage'
+        Frontend.WebApp.GameDetailsPage -> Frontend.WebApp.SaveSlotModal 'Opens a save slot'
+        Frontend.WebApp.SaveSlotModal -> Backend.ClientAPI.SaveSlotModalRoute.get_save_slot 'Loads the slot, its branches and their versions'
+        Backend.ClientAPI.SaveSlotModalRoute.get_save_slot -> Backend.SavesAPI.SavesRoute.get_slot 'Slot details with its branches'
+        Backend.ClientAPI.SaveSlotModalRoute.get_save_slot -> Backend.SavesAPI.SavesRoute.list_versions 'Versions of a branch'
+        Frontend.WebApp.SaveSlotModal -> Backend.ClientAPI.SaveSlotModalRoute.create_save_slot_save 'Upload a save to the slot, which becomes the next version of the branch the slot is pinned to'
+        Backend.ClientAPI.SaveSlotModalRoute.create_save_slot_save -> Backend.SavesAPI.SavesRoute.create_slot_save 'Uploads a save with no lease, as the next version of the pinned branch'
+        Frontend.WebApp.SaveSlotModal -> Backend.ClientAPI.SaveSlotModalRoute.restore_save_slot_version 'Restore an older version, which makes a copy of it as the first version of a new branch and pins the slot to that branch, so the branch it came from keeps every version'
+        Backend.ClientAPI.SaveSlotModalRoute.restore_save_slot_version -> Backend.SavesAPI.SavesRoute.create_branch 'Copies the older version into a new branch'
+        Backend.ClientAPI.SaveSlotModalRoute.restore_save_slot_version -> Backend.SavesAPI.SavesRoute.update_slot 'Pins the slot to the new branch'
+        Frontend.WebApp.SaveSlotModal -> Backend.ClientAPI.SaveSlotModalRoute.set_save_slot_branch 'Pin the slot to another branch'
+        Backend.ClientAPI.SaveSlotModalRoute.set_save_slot_branch -> Backend.SavesAPI.SavesRoute.update_slot 'Pins the slot to another branch'
+        Frontend.WebApp.SaveSlotModal -> Backend.ClientAPI.SaveSlotModalRoute.set_save_slot_version_keep 'Keep a save version, so automatic pruning skips it, or stop keeping it'
+        Backend.ClientAPI.SaveSlotModalRoute.set_save_slot_version_keep -> Backend.SavesAPI.SavesRoute.update_version 'Keeps the version, or stops keeping it'
+        Frontend.WebApp.SaveSlotModal -> Backend.ClientAPI.SaveSlotModalRoute.export_save_slot_version 'Download a save version in a chosen format'
+        Backend.ClientAPI.SaveSlotModalRoute.export_save_slot_version -> Backend.SavesAPI.SavesRoute.export_version 'Converts the version to the chosen format'
+        Backend.SavesAPI.SavesRoute.export_version -> Sigil 'Convert a save version into the format the user chose for the download'
+        Backend.SavesAPI.SavesRoute.export_version -> Backend.StorageAPI.FilesRoute.resolve_file 'Resolves the stored save'
+        Frontend.WebApp.SaveSlotModal -> Backend.ClientAPI.SaveSlotModalRoute.delete_save_slot_branch 'End a branch, which hides it'
+        Backend.ClientAPI.SaveSlotModalRoute.delete_save_slot_branch -> Backend.SavesAPI.SavesRoute.delete_branch 'Ends the branch'
+        Frontend.WebApp.SaveSlotModal -> Backend.ClientAPI.SaveSlotModalRoute.copy_save_slot_branch 'Create a save slot'
+        Backend.ClientAPI.SaveSlotModalRoute.copy_save_slot_branch -> Backend.SavesAPI.SavesRoute.create_slot 'Creates a slot from the latest version of the branch'
+        Frontend.WebApp.SaveSlotModal -> Backend.ClientAPI.SaveSlotModalRoute.delete_save_slot 'Delete a save slot'
+        Backend.ClientAPI.SaveSlotModalRoute.delete_save_slot -> Backend.SavesAPI.SavesRoute.delete_slot 'Deletes the slot with its versions and branches'
+        Backend.SavesAPI.SavesRoute.delete_slot -> Backend.StorageAPI.FilesRoute.delete_file 'Deletes the save files'
+    }
+
+}

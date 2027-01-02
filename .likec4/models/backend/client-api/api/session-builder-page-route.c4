@@ -1,0 +1,55 @@
+model {
+    extend Backend.ClientAPI {
+        route SessionBuilderPageRoute {
+            title 'Session Builder Page Route'
+            description 'Serves the Session Builder Page: the first endpoint loads what it shows, and the others are its actions.'
+
+            endpoint get_session_builder {
+                title 'Client: GET /session-builder'
+                description 'Session Builder Page: Show list of available arcades'
+                -> Backend.ArcadeAPI.ArcadesRoute.list_arcades 'calls GET /arcades'
+            }
+
+            endpoint list_session_builder_games {
+                title 'Client: GET /session-builder/games'
+                description 'Session Builder Page: Search the library as the user types, to add a game to the session'
+                -> Backend.GamesAPI.LibraryRoute.list_library_items 'calls GET /library'
+            }
+
+            endpoint get_session_builder_choices {
+                title 'Client: GET /session-builder/choices'
+                description 'Session Builder Page: List the releases of each added game that are ready, to choose one per game, with the preferred release chosen first, or the most recently added release when the game has no preferred one
+Session Builder Page: List the save slots of each added game, to choose one or none per game
+Session Builder Page: Emulators, arcades, tools, and configurations
+Session Builder Page: List the shipped shaders and the user\'s shader presets, to choose one or no shader
+Session Builder Page: Show missing firmware for the selected emulator
+Session Builder Page: Show the options of each selected tool, with their defaults
+Session Builder Page: Show how many bindings of the chosen hotkey profile work with the chosen emulator and tools
+Session Builder Page: Warn about each setting of the chosen emulator configuration that the chosen emulator release does not have'
+                -> Backend.GamesAPI.LibraryRoute.get_library_item 'calls GET /library/{item_id}'
+                -> Backend.SavesAPI.SavesRoute.list_slots 'calls GET /slots'
+                -> Backend.ArcadeAPI.ArcadesRoute.list_arcades 'calls GET /arcades'
+                -> Backend.ArcadeAPI.EmulatorsRoute.list_emulators 'calls GET /emulators'
+                -> Backend.ArcadeAPI.EmulatorsRoute.get_emulator 'calls GET /emulators/{emulator_id}'
+                -> Backend.ArcadeAPI.FirmwareRoute.list_firmware 'calls GET /firmware'
+                -> Backend.ArcadeAPI.EmulatorsRoute.list_emulator_configurations 'calls GET /emulators/configurations'
+                -> Backend.ArcadeAPI.ToolsRoute.list_tools 'calls GET /tools'
+                -> Backend.ArcadeAPI.ToolsRoute.get_tool 'calls GET /tools/{tool_id}'
+                -> Backend.ArcadeAPI.ControllerMappingsRoute.list_controller_mappings 'calls GET /controller-mappings'
+                -> Backend.ArcadeAPI.HotkeyProfilesRoute.list_hotkey_profiles 'calls GET /hotkey-profiles'
+                -> Backend.ArcadeAPI.HotkeyProfilesRoute.get_hotkey_profile 'calls GET /hotkey-profiles/{profile_id}'
+                -> Backend.ArcadeAPI.ShadersRoute.list_shaders 'calls GET /shaders'
+                -> Backend.ArcadeAPI.ShadersRoute.list_shader_presets 'calls GET /shaders/presets'
+            }
+
+            endpoint start_session {
+                title 'Client: POST /session-builder/start'
+                description 'Session Builder Page: Session start
+Session Builder Page: Mark one added game as the launch game, which is the game the emulator starts
+Session Builder Page: Start each game with the release chosen for it
+Session Builder Page: Require a save slot, existing or new, for the launch game only'
+                -> Backend.ArcadeAPI.SessionsRoute.create_session 'calls POST /sessions'
+            }
+        }
+    }
+}

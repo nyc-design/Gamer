@@ -2,24 +2,139 @@ model {
     extend Backend.SavesAPI {
         route SavesRoute {
             title 'Saves Route'
-            description 'Save slots, the lease a client holds on a slot, and save versions. Every slot belongs to one game. check_out_save_slot creates a lease, and until the lease ends or release_save_slot is called, no other client can check the slot out or change it. add_save_version takes the lease ID. The new version becomes current when the current version of the slot is still the one the lease started from, and otherwise becomes a branch that the user can make current with update_save_slot. No endpoint deletes a version.'
+            description 'Save slots, the checkout that leases a slot to a session, save uploads, branches and versions. A branch identifier is written once per version, and restoring an older version copies it into a new branch.'
 
-            endpoint create_save_slot 'Saves: POST /api/saves/slots'
-            endpoint list_save_slots 'Saves: GET /api/saves/slots'
-            endpoint get_save_slot 'Saves: GET /api/saves/slots/{save_slot_id}'
-            endpoint update_save_slot 'Saves: PATCH /api/saves/slots/{save_slot_id}'
-            endpoint delete_save_slot 'Saves: DELETE /api/saves/slots/{save_slot_id}'
-            endpoint check_out_save_slot 'Saves: POST /api/saves/slots/{save_slot_id}/checkout'
-            endpoint add_save_version 'Saves: POST /api/saves/slots/{save_slot_id}/versions'
-            endpoint release_save_slot 'Saves: DELETE /api/saves/slots/{save_slot_id}/checkout/{lease_id}'
-            endpoint list_save_versions 'Saves: GET /api/saves/versions'
-            endpoint get_save_version 'Saves: GET /api/saves/versions/{version_id}'
-            endpoint toggle_save_version_pin 'Saves: PUT /api/saves/versions/{version_id}/pin'
-            endpoint export_save_version 'Saves: GET /api/saves/export'
+            endpoint list_slots {
+                title 'Saves: GET /slots'
+                description 'Client API: List save slots for a game, with current version and checkout status'
+                -> Database.SavesDatabase.SaveSlots 'reads'
+            }
 
-            -> Database.SavesDatabase.SaveSlots 'reads and updates slots and their leases'
-            -> Database.SavesDatabase.SaveVersions 'reads and writes versions'
-            -> Backend.StorageAPI.FilesRoute 'stores save files'
+            endpoint create_slot {
+                title 'Saves: POST /slots'
+                description 'Client API: Create an empty save slot
+Client API: Create a save slot from an uploaded save, which becomes the first version of the branch the slot is pinned to
+Client API: Create a save slot from the latest version of a branch of another slot, as the start of a new history'
+                -> Database.SavesDatabase.SaveSlots 'reads and writes'
+                -> Database.SavesDatabase.SaveVersions 'reads and writes'
+                -> Sigil 'Read an imported save file, recognise its format and turn it into the first version of a new slot'
+                -> LudusaviManifest 'Recognise an imported PC save by the folders it holds'
+            }
+
+            endpoint get_slot {
+                title 'Saves: GET /slots/{slot_id}'
+                description 'Client API: Show save slot details
+Client API: List the branches of a save slot with its details, each with its identifier, its latest version, the version it split off after, whether it is ended and whether the slot is pinned to it. A branch is not stored: it is the versions that carry its identifier plus the versions they grew out of'
+                -> Database.SavesDatabase.SaveSlots 'reads'
+                -> Database.SavesDatabase.SaveVersions 'reads'
+            }
+
+            endpoint update_slot {
+                title 'Saves: PATCH /slots/{slot_id}'
+                description 'Client API: Rename a save slot
+Client API: Pin a save slot to another branch, named by its branch identifier. A slot is pinned to a whole branch and never to an older version of one, so its current version is always the latest version of the pinned branch
+Client API: Reject a change of the pinned branch or version while the slot is checked out'
+                -> Database.SavesDatabase.SaveSlots 'reads and writes'
+            }
+
+            endpoint delete_slot {
+                title 'Saves: DELETE /slots/{slot_id}'
+                description 'Client API: Delete a save slot with its versions and branches (blocked while checked out)'
+                -> Database.SavesDatabase.SaveSlots 'reads and writes'
+                -> Database.SavesDatabase.SaveVersions 'reads and writes'
+            }
+
+            endpoint create_slot_save {
+                title 'Saves: POST /slots/{slot_id}/saves'
+                description 'Client API: Upload a save to a slot, with no lease. The Saves API adds it as the next version of the branch the slot is pinned to, and the slot stays pinned to that branch
+Client API: Reject an upload with no lease while the slot is checked out
+Arcade API: Save the session\'s files under its lease, without naming a parent version. The first save of a lease follows the version that was checked out, and each later save follows the lease\'s previous save. The lease stays active and each save renews it, so a session can save many times, and the answer has the new version with its branch, which the session shows as its save result
+Arcade API: Make no new version when the files are identical to the lease\'s previous save, so a repeated call is harmless
+Arcade API: Accept a save under a lease that has expired. When the slot\'s current version is no longer the save\'s parent, the save starts a side branch and the slot stays pinned where it is
+Arcade API: Pin an empty slot to the branch its first save starts. An empty slot has no versions, so that save has no parent and starts a branch
+Arcade API: Give each new version its branch identifier once, when it is created: the branch of its parent when it is the parent\'s first child, and its own identifier when it is a later child or has no parent'
+                -> Database.SavesDatabase.SaveVersions 'reads and writes'
+                -> Database.SavesDatabase.SaveSlots 'reads and writes'
+                -> Database.SavesDatabase.SaveLeases 'reads and writes'
+                -> Sigil 'Turn the session\'s save files into one save unit, and compute the content digest and the identity hash that show whether the session made progress'
+                -> LudusaviManifest 'Say which of the session\'s files belong to the save of a PC game'
+            }
+
+            endpoint create_checkout {
+                title 'Saves: POST /checkouts'
+                description 'Arcade API: Check out the save slot named in the request, which is refused while another lease on the slot is active (the list of save files with their identifiers, relative paths and sizes, the lease and the base version)'
+                -> Database.SavesDatabase.SaveSlots 'reads and writes'
+                -> Database.SavesDatabase.SaveLeases 'reads and writes'
+                -> Database.SavesDatabase.SaveVersions 'reads and writes'
+                -> Sigil 'Turn the current version into the native files of the session\'s emulator, with the paths where that emulator expects them'
+                -> LudusaviManifest 'Give the save folders of a PC game, so the session knows where to place the checked out save'
+            }
+
+            endpoint update_checkout {
+                title 'Saves: PATCH /checkouts/{lease_id}'
+                description 'Arcade API: Renew a lease before it expires, so a session that has not saved for a long time keeps its slot'
+                -> Database.SavesDatabase.SaveLeases 'reads and writes'
+            }
+
+            endpoint delete_checkout {
+                title 'Saves: DELETE /checkouts/{lease_id}'
+                description 'Arcade API: Release the lease of a checked out save slot, when the session ends or when the slot was not used. Saving never releases it'
+                -> Database.SavesDatabase.SaveLeases 'reads and writes'
+            }
+
+            endpoint create_branch {
+                title 'Saves: POST /branches'
+                description 'Client API: Restore the older version named in the request as a new branch. The Saves API makes a copy of the version with a new identifier and the same parent, and the copy is the first version of the new branch, so the branch the version came from keeps every version
+Client API: Reject restoring a version while its slot is checked out'
+                -> Database.SavesDatabase.SaveVersions 'reads and writes'
+                -> Database.SavesDatabase.SaveSlots 'reads and writes'
+            }
+
+            endpoint delete_branch {
+                title 'Saves: DELETE /branches/{branch_id}'
+                description 'Client API: End a branch, which hides it, by marking the version the branch is named after as ended
+Client API: Reject ending a branch while its slot is checked out'
+                -> Database.SavesDatabase.SaveVersions 'reads and writes'
+                -> Database.SavesDatabase.SaveSlots 'reads and writes'
+            }
+
+            endpoint list_versions {
+                title 'Saves: GET /versions'
+                description 'Client API: List the save versions of a save slot with the parent and the branch of each, or only the versions of the branch given in the query'
+                -> Database.SavesDatabase.SaveVersions 'reads'
+            }
+
+            endpoint resolve_version_file {
+                title 'Saves: GET /versions/files/{file_id}/resolve'
+                description 'Arcade API: Resolve the download link of one save file of a checked out version, at the moment the session WebDAV reads the file'
+                -> Database.SavesDatabase.SaveVersions 'reads'
+            }
+
+            endpoint update_version {
+                title 'Saves: PATCH /versions/{version_id}'
+                description 'Client API: Keep a save version, so automatic pruning skips it, or stop keeping it'
+                -> Database.SavesDatabase.SaveVersions 'reads and writes'
+            }
+
+            endpoint export_version {
+                title 'Saves: GET /versions/{version_id}/export'
+                description 'Client API: Download a save version in a chosen format'
+                -> Database.SavesDatabase.SaveVersions 'reads'
+                -> Sigil 'Convert a save version into the format the user chose for the download'
+            }
         }
     }
+
+    // Callers, as the capability note lists them per consumer.
+    Backend.ArcadeAPI -> Backend.SavesAPI.SavesRoute.create_slot_save 'Save the session\'s files under its lease, without naming a parent version. The first save of a lease follows the version that was checked out, and each later save follows the lease\'s previous save. The lease stays active and each save renews it, so a session can save many times, and the answer has the new version with its branch, which the session shows as its save result' {
+        description 'Save the session\'s files under its lease, without naming a parent version. The first save of a lease follows the version that was checked out, and each later save follows the lease\'s previous save. The lease stays active and each save renews it, so a session can save many times, and the answer has the new version with its branch, which the session shows as its save result
+Make no new version when the files are identical to the lease\'s previous save, so a repeated call is harmless
+Accept a save under a lease that has expired. When the slot\'s current version is no longer the save\'s parent, the save starts a side branch and the slot stays pinned where it is
+Pin an empty slot to the branch its first save starts. An empty slot has no versions, so that save has no parent and starts a branch
+Give each new version its branch identifier once, when it is created: the branch of its parent when it is the parent\'s first child, and its own identifier when it is a later child or has no parent'
+    }
+    Backend.ArcadeAPI -> Backend.SavesAPI.SavesRoute.create_checkout 'Check out the save slot named in the request, which is refused while another lease on the slot is active (the list of save files with their identifiers, relative paths and sizes, the lease and the base version)'
+    Backend.ArcadeAPI -> Backend.SavesAPI.SavesRoute.update_checkout 'Renew a lease before it expires, so a session that has not saved for a long time keeps its slot'
+    Backend.ArcadeAPI -> Backend.SavesAPI.SavesRoute.delete_checkout 'Release the lease of a checked out save slot, when the session ends or when the slot was not used. Saving never releases it'
+    Backend.ArcadeAPI -> Backend.SavesAPI.SavesRoute.resolve_version_file 'Resolve the download link of one save file of a checked out version, at the moment the session WebDAV reads the file'
 }

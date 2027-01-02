@@ -1,0 +1,13 @@
+model {
+    extend Database {
+        database StorageDatabase {
+            title 'Storage Database'
+            description 'Owned by the Storage API. One collection per database model that its capability note names.'
+
+            collection StorageFiles {
+                title 'storage_files'
+                description 'One stored file: where it is, on which provider, and the state of an upload or a copy.'
+            }
+        }
+    }
+}

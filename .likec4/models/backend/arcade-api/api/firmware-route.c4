@@ -1,0 +1,28 @@
+model {
+    extend Backend.ArcadeAPI {
+        route FirmwareRoute {
+            title 'Firmware Route'
+            description 'The firmware files a platform needs, required and added.'
+
+            endpoint list_firmware {
+                title 'Arcade: GET /firmware'
+                description 'Client API: List required and added firmware files'
+                -> Database.ArcadeDatabase.FirmwareFiles 'reads'
+                -> RetroBIOS 'List the firmware files each emulator requires, so the page can show which ones are missing'
+            }
+
+            endpoint create_firmware {
+                title 'Arcade: POST /firmware'
+                description 'Client API: Add firmware file'
+                -> Database.ArcadeDatabase.FirmwareFiles 'reads and writes'
+                -> RetroBIOS 'Recognise an uploaded firmware file by its hash and reject a file that matches nothing'
+            }
+
+            endpoint delete_firmware {
+                title 'Arcade: DELETE /firmware/{firmware_id}'
+                description 'Client API: Delete firmware file'
+                -> Database.ArcadeDatabase.FirmwareFiles 'reads and writes'
+            }
+        }
+    }
+}

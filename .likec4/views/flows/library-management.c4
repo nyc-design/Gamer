@@ -1,0 +1,38 @@
+// Written from the capability notes. docs/user-flows/library-management.md only named the flow.
+views {
+
+    dynamic view flowLibraryManagement {
+        title 'Flow: Library management'
+        description 'The user browses the library and manages the releases, files and artwork of a game.'
+
+        user -> Frontend.WebApp.GameLibraryPage 'Opens the Library tab'
+        Frontend.WebApp.GameLibraryPage -> Backend.ClientAPI.GameLibraryPageRoute.get_library 'Games lists + search'
+        Backend.ClientAPI.GameLibraryPageRoute.get_library -> Backend.GamesAPI.LibraryRoute.list_library_items 'Lists and searches the games'
+        Backend.ClientAPI.GameLibraryPageRoute.get_library -> Backend.GamesAPI.AssetsRoute.list_assets 'Box art of each game'
+        Frontend.WebApp.GameLibraryPage -> Frontend.WebApp.GameDetailsPage 'Opens a game'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.get_game 'Loads the page'
+        Backend.ClientAPI.GameDetailsPageRoute.get_game -> Backend.GamesAPI.LibraryRoute.get_library_item 'Releases, DLC, files, identification and warnings'
+        Backend.ClientAPI.GameDetailsPageRoute.get_game -> Backend.SavesAPI.SavesRoute.list_slots 'Save slots of the game'
+        Backend.ClientAPI.GameDetailsPageRoute.get_game -> Backend.SavesAPI.CapturesRoute.list_captures 'Captures of the game'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.set_game_preferred_release 'Choose the release that Play launches, or clear the choice so the most recently added release launches'
+        Backend.ClientAPI.GameDetailsPageRoute.set_game_preferred_release -> Backend.GamesAPI.LibraryRoute.update_library_item 'Sets or clears the preferred release'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.set_game_release_executable_path 'Choose the file of a PC release that Play starts, from the files of the release, when Gamer found none or found the wrong one'
+        Backend.ClientAPI.GameDetailsPageRoute.set_game_release_executable_path -> Backend.GamesAPI.LibraryRoute.update_library_release 'Sets the file a PC release starts'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.move_game_release 'Move storage location of a release'
+        Backend.ClientAPI.GameDetailsPageRoute.move_game_release -> Backend.GamesAPI.LibraryRoute.update_library_release 'Moves the storage location of the release'
+        Backend.GamesAPI.LibraryRoute.update_library_release -> Backend.StorageAPI.FilesRoute.update_file 'Moves each file to the other storage location'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.resolve_game_file 'Download a file of a release or a DLC'
+        Backend.ClientAPI.GameDetailsPageRoute.resolve_game_file -> Backend.GamesAPI.LibraryRoute.resolve_library_file 'Resolves the download link'
+        Backend.GamesAPI.LibraryRoute.resolve_library_file -> Backend.StorageAPI.FilesRoute.resolve_file 'Resolves the stored file'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.create_game_asset 'Upload game / platform / manufacturer assets'
+        Backend.ClientAPI.GameDetailsPageRoute.create_game_asset -> Backend.GamesAPI.AssetsRoute.create_asset 'Adds the artwork'
+        Backend.GamesAPI.AssetsRoute.create_asset -> Backend.StorageAPI.FilesRoute.create_file 'Creates the storage record of the artwork'
+        Backend.GamesAPI.AssetsRoute.create_asset -> Backend.StorageAPI.FilesRoute.set_file_content 'Uploads the artwork'
+        Frontend.WebApp.GameDetailsPage -> Backend.ClientAPI.GameDetailsPageRoute.delete_game_release 'Release deletion'
+        Backend.ClientAPI.GameDetailsPageRoute.delete_game_release -> Backend.GamesAPI.LibraryRoute.delete_library_release 'Deletes the release'
+        Backend.GamesAPI.LibraryRoute.delete_library_release -> Backend.StorageAPI.FilesRoute.delete_file 'Deletes the files no other release or DLC uses'
+        Frontend.WebApp.GameLibraryPage -> Backend.ClientAPI.GameLibraryPageRoute.delete_library_game 'Game deletions'
+        Backend.ClientAPI.GameLibraryPageRoute.delete_library_game -> Backend.GamesAPI.LibraryRoute.delete_library_item 'Deletes the game from the library'
+    }
+
+}

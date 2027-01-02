@@ -1,4 +1,5 @@
 // Programs on an arcade. Design: docs/arcade-architecture.md.
+// The calls of the Arcade Agent and of rclone to the Arcade API are in the Agent Route and WebDAV Route files.
 // One Arcade Agent runs on the machine itself. Everything a session needs runs inside the Gamer environment, where systemd runs each command for the agent.
 model {
     extend Host {
@@ -8,7 +9,6 @@ model {
             description 'The only Gamer program on an arcade, and a thin, generic command runner with no Gamer business logic. It runs on the machine itself, keeps one Redis subscription to its arcade\'s channel for nudges, and asks for commands on a nudge, when it starts and each time it subscribes again, never on a timer. That subscription is also what makes the arcade count as online. It enrolls its machine once with a one-time code from the web app and calls with the credential it gets back. It verifies the signature of each command\'s envelope and then runs the command\'s procedure script, with the envelope\'s parameters, without knowing what the script does. Where the script runs is written on the command: boot and shutdown run on the machine itself as a plain process, and every other command runs inside the Gamer environment as a systemd unit named after the command. Either way the agent forwards the ::progress:: and ::result:: marker lines that the script prints, and reports its exit code. The agent reaches the environment over SSH to a local port when the environment is a virtual machine, and directly when the machine is itself the environment.'
 
             -[nudge]-> RedisPubSub 'subscribes'
-            -> Backend.ArcadeAPI.ArcadeRoute 'claims commands, reports markers'
             -> Host.Environment.Systemd 'starts, follows and stops one unit per command; boot and shutdown start and stop the environment'
         }
 
@@ -31,7 +31,6 @@ model {
                 technology 'rclone mount over FUSE'
                 description 'One rclone process per session mounts that session\'s WebDAV with a full local VFS cache, through a union that lays a local scratch folder over it. Only the synced folders (the save folder and the state folder) write to the server; everything else an emulator or tool creates stays in the scratch folder and is deleted with the session. Command scripts pre-cache emulators and games by reading them fully before launch. A save file uploads after it has been left untouched for --vfs-write-back, which is set per emulator, and the flush command makes pending uploads due and waits on rclone rc vfs/stats until nothing is queued.'
 
-                -> Backend.ArcadeAPI.WebDAVRoute 'WebDAV listings and save writes'
                 -> ObjectStorage '302 redirect, file bytes'
             }
 

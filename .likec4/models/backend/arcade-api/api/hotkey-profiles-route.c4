@@ -1,0 +1,65 @@
+model {
+    extend Backend.ArcadeAPI {
+        route HotkeyProfilesRoute {
+            title 'Hotkey Profiles Route'
+            description 'Hotkey profiles with their bindings, and the actions a binding can use: Gamer\'s own, the common emulator actions and the actions of one emulator or tool.'
+
+            endpoint list_hotkey_profiles {
+                title 'Arcade: GET /hotkey-profiles'
+                description 'Client API: List hotkey profiles'
+                -> Database.ArcadeDatabase.HotkeyProfiles 'reads'
+            }
+
+            endpoint create_hotkey_profile {
+                title 'Arcade: POST /hotkey-profiles'
+                description 'Client API: Create new hotkey profile for a controller or a keyboard, which starts with Gamer\'s default bindings'
+                -> Database.ArcadeDatabase.HotkeyProfiles 'reads and writes'
+            }
+
+            endpoint list_hotkey_profile_actions {
+                title 'Arcade: GET /hotkey-profiles/actions'
+                description 'Client API: List the actions a hotkey can be bound to: Gamer\'s actions, the common emulator actions with the emulators that support each, and the specific actions of each emulator and tool'
+                -> Database.ArcadeDatabase.Emulators 'reads'
+                -> Database.ArcadeDatabase.Tools 'reads'
+            }
+
+            endpoint create_hotkey_profile_binding {
+                title 'Arcade: POST /hotkey-profiles/bindings'
+                description 'Client API: Add a binding to a hotkey profile, in one of three groups: Gamer actions, common emulator actions, and actions of one emulator or tool
+Client API: Reject a new binding whose combination another binding of the hotkey profile has, and name the binding that has it'
+                -> Database.ArcadeDatabase.HotkeyProfiles 'reads and writes'
+            }
+
+            endpoint update_hotkey_profile_binding {
+                title 'Arcade: PATCH /hotkey-profiles/bindings/{binding_id}'
+                description 'Client API: Change the combination or the action of a binding of a hotkey profile
+Client API: Reject a change that gives two bindings of a hotkey profile the same combination, and name the binding that has it'
+                -> Database.ArcadeDatabase.HotkeyProfiles 'reads and writes'
+            }
+
+            endpoint delete_hotkey_profile_binding {
+                title 'Arcade: DELETE /hotkey-profiles/bindings/{binding_id}'
+                description 'Client API: Remove a binding from a hotkey profile'
+                -> Database.ArcadeDatabase.HotkeyProfiles 'reads and writes'
+            }
+
+            endpoint get_hotkey_profile {
+                title 'Arcade: GET /hotkey-profiles/{profile_id}'
+                description 'Client API: Show hotkey profile details'
+                -> Database.ArcadeDatabase.HotkeyProfiles 'reads'
+            }
+
+            endpoint update_hotkey_profile {
+                title 'Arcade: PATCH /hotkey-profiles/{profile_id}'
+                description 'Client API: Modify hotkey profile'
+                -> Database.ArcadeDatabase.HotkeyProfiles 'reads and writes'
+            }
+
+            endpoint delete_hotkey_profile {
+                title 'Arcade: DELETE /hotkey-profiles/{profile_id}'
+                description 'Client API: Delete hotkey profile'
+                -> Database.ArcadeDatabase.HotkeyProfiles 'reads and writes'
+            }
+        }
+    }
+}

@@ -1,0 +1,48 @@
+model {
+    extend Database {
+        database GamesDatabase {
+            title 'Games Database'
+            description 'Owned by the Games API. One collection per database model that its capability note names.'
+
+            collection Assets {
+                title 'assets'
+                description 'One piece of artwork of a game, a platform or a manufacturer.'
+            }
+
+            collection Games {
+                title 'games'
+                description 'A game is one title on one platform, filled from the metadata providers.'
+            }
+
+            collection GameDlcs {
+                title 'game_dlcs'
+                description 'One DLC of a game in a library, kept apart from the releases.'
+            }
+
+            collection GameFiles {
+                title 'game_files'
+                description 'One file, stored once and referenced by any number of releases and DLC.'
+            }
+
+            collection GameReleases {
+                title 'game_releases'
+                description 'One release of a game in a library: a list of files matched by hash. An update makes a new release and keeps the old one.'
+            }
+
+            collection LibraryItems {
+                title 'library_items'
+                description 'One game in a user\'s library, with its preferred release.'
+            }
+
+            collection Sources {
+                title 'sources'
+                description 'A place games come from: a feed, a catalog file, a link or a torrent.'
+            }
+
+            collection SourceEntries {
+                title 'source_entries'
+                description 'One thing a source offers, matched to a game. Indexing reads only names, sizes and listed paths, so the identity of an entry is a guess until the file has been acquired.'
+            }
+        }
+    }
+}

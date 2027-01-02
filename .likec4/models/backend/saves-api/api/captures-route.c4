@@ -2,17 +2,40 @@ model {
     extend Backend.SavesAPI {
         route CapturesRoute {
             title 'Captures Route'
-            description 'Screenshots and video clips of play. A capture belongs to a save slot, and it is kept whether or not its session added a save version.'
+            description 'Screenshots and video clips of play. A capture belongs to a save slot and is kept whether or not its session added a save version.'
 
-            endpoint list_captures 'Saves: GET /api/captures'
-            endpoint create_capture 'Saves: POST /api/captures'
-            endpoint get_capture 'Saves: GET /api/captures/{capture_id}'
-            endpoint update_capture 'Saves: PATCH /api/captures/{capture_id}'
-            endpoint delete_capture 'Saves: DELETE /api/captures/{capture_id}'
-            endpoint download_capture 'Saves: GET /api/captures/{capture_id}/download'
+            endpoint list_captures {
+                title 'Saves: GET /captures'
+                description 'Client API: List captures for a game / save slot'
+                -> Database.SavesDatabase.Captures 'reads'
+            }
 
-            -> Database.SavesDatabase.Captures 'records captures'
-            -> Backend.StorageAPI.FilesRoute 'stores capture files'
+            endpoint create_capture {
+                title 'Saves: POST /captures'
+                description 'Arcade API: Add a capture for the session\'s save slot'
+                -> Database.SavesDatabase.Captures 'reads and writes'
+            }
+
+            endpoint resolve_capture {
+                title 'Saves: GET /captures/{capture_id}/resolve'
+                description 'Client API: View / download a capture'
+                -> Database.SavesDatabase.Captures 'reads'
+            }
+
+            endpoint update_capture {
+                title 'Saves: PATCH /captures/{capture_id}'
+                description 'Client API: Rename a capture or change its caption'
+                -> Database.SavesDatabase.Captures 'reads and writes'
+            }
+
+            endpoint delete_capture {
+                title 'Saves: DELETE /captures/{capture_id}'
+                description 'Client API: Delete a capture'
+                -> Database.SavesDatabase.Captures 'reads and writes'
+            }
         }
     }
+
+    // Callers, as the capability note lists them per consumer.
+    Backend.ArcadeAPI -> Backend.SavesAPI.CapturesRoute.create_capture 'Add a capture for the session\'s save slot'
 }

@@ -1,0 +1,17 @@
+model {
+    extend Backend.StorageAPI {
+        route TorrentsRoute {
+            title 'Torrents Route'
+            description 'Says whether a debrid service already has a torrent cached.'
+
+            endpoint get_torrent {
+                title 'Storage: GET /torrents/{info_hash}'
+                description 'Games API: Check if a torrent is cached'
+                -> DebridService 'Ask whether the service already holds a torrent, and list the files inside it'
+            }
+        }
+    }
+
+    // Callers, as the capability note lists them per consumer.
+    Backend.GamesAPI -> Backend.StorageAPI.TorrentsRoute.get_torrent 'Check if a torrent is cached'
+}

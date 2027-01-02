@@ -1,0 +1,24 @@
+// Written from the capability notes. docs/user-flows/session-recovery.md only named the flow.
+views {
+
+    dynamic view flowSessionRecovery {
+        title 'Flow: Session recovery'
+        description 'A session whose arcade went away or whose command failed: what the user sees and how the saves stay safe.'
+
+        Frontend.WebApp.PlayPage -> Backend.ClientAPI.PlayPageRoute.list_sessions 'List the active sessions, each with its game, arcade and status'
+        Backend.ClientAPI.PlayPageRoute.list_sessions -> Backend.ArcadeAPI.SessionsRoute.list_sessions 'Lists the sessions with their status'
+        Frontend.WebApp.PlayPage -> Frontend.WebApp.SessionManagementPage 'Opens the session'
+        Frontend.WebApp.SessionManagementPage -> Backend.ClientAPI.SessionManagementPageRoute.get_session 'Shows the status, and the error with the end of the log when a command failed'
+        Backend.ClientAPI.SessionManagementPageRoute.get_session -> Backend.ArcadeAPI.SessionsRoute.get_session 'Checks the session, recovering or removing a stale or failed one'
+        Backend.ArcadeAPI.SessionsRoute.get_session -> RedisPubSub 'Asks whether the arcade is still subscribed'
+        Host.ArcadeAgent -> RedisPubSub 'Subscribes again after it reconnects'
+        Host.ArcadeAgent -> Backend.ArcadeAPI.AgentRoute.claim_agent_commands 'Asks for the commands it missed'
+        Host.ArcadeAgent -> Backend.ArcadeAPI.AgentRoute.create_agent_command_marker 'Reports where each running command is'
+        Host.Environment.Rclone -> Backend.ArcadeAPI.WebDAVRoute.write_webdav_file 'Writes the save files it still held'
+        Backend.ArcadeAPI.WebDAVRoute.write_webdav_file -> Backend.SavesAPI.SavesRoute.create_slot_save 'Saves under the lease, even an expired one; a late save becomes a side branch when its parent already has a child'
+        Frontend.WebApp.SessionManagementPage -> Backend.ClientAPI.SessionManagementPageRoute.stop_session 'Ends a session that cannot recover'
+        Backend.ClientAPI.SessionManagementPageRoute.stop_session -> Backend.ArcadeAPI.SessionsRoute.stop_session 'Ends the session'
+        Backend.ArcadeAPI.SessionsRoute.stop_session -> Backend.SavesAPI.SavesRoute.delete_checkout 'Releases the lease when the arcade can no longer finish the end commands'
+    }
+
+}

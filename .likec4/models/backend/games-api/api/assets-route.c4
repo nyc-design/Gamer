@@ -1,0 +1,40 @@
+model {
+    extend Backend.GamesAPI {
+        route AssetsRoute {
+            title 'Assets Route'
+            description 'Artwork of games, platforms and manufacturers, shipped or uploaded by a user.'
+
+            endpoint list_assets {
+                title 'Games: GET /assets'
+                description 'Client API: Get Platform assets
+Client API: Get Game assets
+Client API: Get Manufacturer assets'
+                -> Database.GamesDatabase.Assets 'reads'
+                -> IGDB 'Get cover and artwork addresses of a game'
+                -> SteamGridDB 'Get covers, logos and backgrounds of a PC game, which the retro databases cover poorly'
+                -> ScreenScraper 'Get box art, logo, fan art, screenshot, bezel, manual and video of a game, by region' {
+                    description 'Get box art, logo, fan art, screenshot, bezel, manual and video of a game, by region
+Get logo, wheel, photo, controller and background of a platform
+Get the logo of a manufacturer, which is the company of a platform, developer or publisher'
+                }
+                -> LaunchBoxGamesDatabase 'Get box art, clear logo, fan art, screenshots and banners of a game' {
+                    description 'Get box art, clear logo, fan art, screenshots and banners of a game
+Get clear logo, banner, device photo and fan art of a platform'
+                }
+                -> LibretroThumbnails 'Get the box art of the exact regional release of a game, by the dump name of the release'
+            }
+
+            endpoint create_asset {
+                title 'Games: POST /assets'
+                description 'Client API: Upload game/platform/manufacturer assets'
+                -> Database.GamesDatabase.Assets 'reads and writes'
+            }
+
+            endpoint delete_asset {
+                title 'Games: DELETE /assets/{asset_id}'
+                description 'Client API: Delete game/platform/manufacturer assets'
+                -> Database.GamesDatabase.Assets 'reads and writes'
+            }
+        }
+    }
+}

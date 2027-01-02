@@ -47,3 +47,5 @@ These rules hold for every Gamer API: the Client API and the internal services. 
 17. **A CAP line carries at most one endpoint label.** A need that takes two calls is two lines, such as creating a storage record with `POST /files` and uploading its content with `PUT /files/{file_id}/content`.
 
 18. **A CAP line says what one consumer uses an endpoint for.** The endpoint still returns the same response to every caller. `GET /library/{item_id}` returns the full library item, and the Arcade API's line only says that it reads the platform from it.
+
+19. **The Client API's endpoint list names the service endpoints each endpoint calls.** They are a plain list under the endpoint, one line per call, such as `- Saves API: POST /branches` under `POST /save-slots/versions/{version_id}/restore`. An endpoint that calls no service says "no service call". Change this list when a Client API endpoint or the service endpoint behind it changes.

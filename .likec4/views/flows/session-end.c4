@@ -1,0 +1,32 @@
+// Written from the capability notes. docs/user-flows/session-end.md only named the flow.
+views {
+
+    dynamic view flowSessionEnd {
+        title 'Flow: Session end'
+        description 'The user ends a session. The arcade writes the last save, the Saves API adds a version, and the lease is released.'
+
+        Host.Environment.Rclone -> Backend.ArcadeAPI.WebDAVRoute.write_webdav_file 'Writes changed save files during play'
+        Backend.ArcadeAPI.WebDAVRoute.write_webdav_file -> Backend.SavesAPI.SavesRoute.create_slot_save 'Saves the session\'s files under its lease, which also renews the lease'
+        Host.ArcadeAgent -> Backend.ArcadeAPI.AgentRoute.create_agent_command_marker 'Reports that the session is still running'
+        Backend.ArcadeAPI.AgentRoute.create_agent_command_marker -> Backend.SavesAPI.SavesRoute.update_checkout 'Renews the lease of a session that has not saved for a long time'
+        Frontend.WebApp.SessionManagementPage -> Backend.ClientAPI.SessionManagementPageRoute.stop_session 'Ends the session'
+        Backend.ClientAPI.SessionManagementPageRoute.stop_session -> Backend.ArcadeAPI.SessionsRoute.stop_session 'Ends the session'
+        Backend.ArcadeAPI.SessionsRoute.stop_session -> RedisPubSub 'Publishes a nudge when the end commands are released'
+        RedisPubSub -> Host.ArcadeAgent 'Delivers the nudge'
+        Host.ArcadeAgent -> Backend.ArcadeAPI.AgentRoute.claim_agent_commands 'Claims the end commands'
+        Host.ArcadeAgent -> Host.Environment.Systemd 'Runs stop, flush and unmount'
+        Host.Environment.Systemd -> Host.Environment.Emulator 'Stops the emulator'
+        Host.Environment.Systemd -> Host.Environment.Rclone 'Flushes the last writes, then unmounts'
+        Host.Environment.Rclone -> Backend.ArcadeAPI.WebDAVRoute.write_webdav_file 'Writes the last save files'
+        Backend.ArcadeAPI.WebDAVRoute.write_webdav_file -> Backend.SavesAPI.SavesRoute.create_slot_save 'Saves the final files; identical files make no new version'
+        Backend.SavesAPI.SavesRoute.create_slot_save -> Sigil 'Turn the session\'s save files into one save unit, and compute the content digest and the identity hash that show whether the session made progress'
+        Backend.SavesAPI.SavesRoute.create_slot_save -> LudusaviManifest 'Say which of the session\'s files belong to the save of a PC game'
+        Backend.SavesAPI.SavesRoute.create_slot_save -> Backend.StorageAPI.FilesRoute.create_file 'Creates the storage record of the save'
+        Backend.SavesAPI.SavesRoute.create_slot_save -> Backend.StorageAPI.FilesRoute.set_file_content 'Uploads the save to the user\'s cloud storage'
+        Host.ArcadeAgent -> Backend.ArcadeAPI.AgentRoute.finish_agent_command 'Reports that the end commands finished'
+        Backend.ArcadeAPI.AgentRoute.finish_agent_command -> Backend.SavesAPI.SavesRoute.delete_checkout 'Releases the lease once the end commands have finished'
+        Frontend.WebApp.SessionManagementPage -> Backend.ClientAPI.SessionManagementPageRoute.get_session 'Shows the new save version and its branch'
+        Backend.ClientAPI.SessionManagementPageRoute.get_session -> Backend.ArcadeAPI.SessionsRoute.get_session 'Reads the save result of the session'
+    }
+
+}

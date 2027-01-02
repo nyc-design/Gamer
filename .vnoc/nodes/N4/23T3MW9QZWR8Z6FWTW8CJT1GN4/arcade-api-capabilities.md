@@ -14,6 +14,7 @@ hint: services/backend/arcade_api
 ### Sessions Route
 - CAP(Client API, #Sessions: POST /sessions, #Session, #Command): Start session
 - CAP(Client API, #Sessions: POST /sessions, #Session, #Command): Start a session with one launch game and any number of other games, each with the save slot chosen for it or none
+- CAP(Client API, #Sessions: POST /sessions, #Session, #Command): Take the release chosen for each game of the session, and use the preferred or most recently added release of a game when the request names none
 - CAP(Client API, #Sessions: POST /sessions, #Session, #Emulator): Pick the runner of a PC launch game from the game sources each runner handles, without a choice by the user
 - CAP(Client API, #Sessions: POST /sessions, #Session): Refuse to start a session when the user does not have one of its games or the games are not all on one platform, by getting each game from the Games API and comparing the platforms in the Arcade API
 - CAP(Client API, #Sessions: GET /sessions, #Session): List the user's sessions
@@ -26,6 +27,7 @@ hint: services/backend/arcade_api
 - CAP(Client API, #Sessions: PATCH /sessions/{session_id}, #Session, #ControllerMapping, #HotkeyProfile, #ShaderPreset, #Command): Switch the controller mapping, hotkey profile or shader of a running session, through optional fields of the same request that adds games, save slots and tools
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #Command): Show status of configuration change during session
 - CAP(Client API, #Sessions: PATCH /sessions/{session_id}, #Session, #Command): Add a game, a save slot for a game that has none, or a tool to a running session, through add-only fields, so nothing is removed from a session
+- CAP(Client API, #Sessions: PATCH /sessions/{session_id}, #Session, #Command): Take the release chosen for an added game, and use the preferred or most recently added release when the request names none
 - CAP(Client API, #Sessions: PATCH /sessions/{session_id}, #Session, #Command): Return the commands a change queued, so that the status of each can be shown
 - CAP(Client API, #Sessions: GET /sessions/{session_id}, #Session, #Command): Show status of additions to session
 - CAP(Client API, #Sessions: POST /sessions/{session_id}/actions, #Session, #Command): Initiate action

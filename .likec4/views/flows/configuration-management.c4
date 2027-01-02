@@ -1,0 +1,46 @@
+// Written from the capability notes. docs/user-flows/configuration-management.md only named the flow.
+views {
+
+    dynamic view flowConfigurationManagement {
+        title 'Flow: Configuration management'
+        description 'The user makes the controller mappings, hotkey profiles, shader presets and emulator configurations that sessions reuse.'
+
+        user -> Frontend.WebApp.ConfigurationsPage 'Opens the Configurations tab'
+        Frontend.WebApp.ConfigurationsPage -> Backend.ClientAPI.ConfigurationsPageRoute.list_controller_mappings 'List the controller mappings of every emulator, each with its emulator and platform'
+        Backend.ClientAPI.ConfigurationsPageRoute.list_controller_mappings -> Backend.ArcadeAPI.ControllerMappingsRoute.list_controller_mappings 'Lists the controller mappings'
+        Frontend.WebApp.ConfigurationsPage -> Frontend.WebApp.ControllerMappingModal 'Adds or opens a mapping'
+        Frontend.WebApp.ControllerMappingModal -> Backend.ClientAPI.ConfigurationsPageRoute.list_controller_mapping_emulators 'List the emulators and their platforms a mapping can be made for'
+        Backend.ClientAPI.ConfigurationsPageRoute.list_controller_mapping_emulators -> Backend.ArcadeAPI.EmulatorsRoute.list_emulators 'Lists the emulators and their platforms'
+        Frontend.WebApp.ControllerMappingModal -> Backend.ClientAPI.ConfigurationsPageRoute.list_controller_mapping_emulator_controls 'List the controls of the chosen emulator and platform'
+        Backend.ClientAPI.ConfigurationsPageRoute.list_controller_mapping_emulator_controls -> Backend.ArcadeAPI.ControllerMappingsRoute.list_controller_mapping_controls 'Lists the controls of the emulator and platform'
+        Frontend.WebApp.ControllerMappingModal -> Backend.ClientAPI.ConfigurationsPageRoute.create_controller_mapping 'Create a controller mapping for one emulator and platform'
+        Backend.ClientAPI.ConfigurationsPageRoute.create_controller_mapping -> Backend.ArcadeAPI.ControllerMappingsRoute.create_controller_mapping 'Creates the mapping'
+        Frontend.WebApp.ConfigurationsPage -> Backend.ClientAPI.ConfigurationsPageRoute.list_hotkey_profiles 'Opens the Hotkeys tab'
+        Backend.ClientAPI.ConfigurationsPageRoute.list_hotkey_profiles -> Backend.ArcadeAPI.HotkeyProfilesRoute.list_hotkey_profiles 'Lists the hotkey profiles'
+        Frontend.WebApp.ConfigurationsPage -> Backend.ClientAPI.ConfigurationsPageRoute.create_hotkey_profile 'Create a hotkey profile for a controller or a keyboard, which starts with Gamer\'s default bindings'
+        Backend.ClientAPI.ConfigurationsPageRoute.create_hotkey_profile -> Backend.ArcadeAPI.HotkeyProfilesRoute.create_hotkey_profile 'Creates a profile with Gamer\'s default bindings'
+        Frontend.WebApp.ConfigurationsPage -> Backend.ClientAPI.ConfigurationsPageRoute.set_hotkey_profile_default 'Makes a profile the default, which the Client API keeps in the user\'s settings'
+        Frontend.WebApp.ConfigurationsPage -> Frontend.WebApp.HotkeyProfileModal 'Opens a profile'
+        Frontend.WebApp.HotkeyProfileModal -> Backend.ClientAPI.ConfigurationsPageRoute.get_hotkey_profile 'Show a hotkey profile with its bindings in three groups: Gamer actions, common emulator actions, and actions of one emulator or tool'
+        Backend.ClientAPI.ConfigurationsPageRoute.get_hotkey_profile -> Backend.ArcadeAPI.HotkeyProfilesRoute.get_hotkey_profile 'Reads the profile with its bindings'
+        Frontend.WebApp.HotkeyProfileModal -> Frontend.WebApp.HotkeyBindingModal 'Adds or changes a binding'
+        Frontend.WebApp.HotkeyBindingModal -> Backend.ClientAPI.ConfigurationsPageRoute.list_hotkey_actions 'List the actions a binding can use: Gamer\'s, the common emulator actions, and the specific actions of each emulator and tool'
+        Backend.ClientAPI.ConfigurationsPageRoute.list_hotkey_actions -> Backend.ArcadeAPI.HotkeyProfilesRoute.list_hotkey_profile_actions 'Lists the actions a binding can use'
+        Frontend.WebApp.HotkeyBindingModal -> Backend.ClientAPI.ConfigurationsPageRoute.create_hotkey_profile_binding 'Bind a combination of controller buttons, or of a key with modifiers, to an action'
+        Backend.ClientAPI.ConfigurationsPageRoute.create_hotkey_profile_binding -> Backend.ArcadeAPI.HotkeyProfilesRoute.create_hotkey_profile_binding 'Adds the binding, or rejects a combination the profile already uses'
+        Frontend.WebApp.ConfigurationsPage -> Backend.ClientAPI.ConfigurationsPageRoute.list_shaders 'Opens the Shaders tab'
+        Backend.ClientAPI.ConfigurationsPageRoute.list_shaders -> Backend.ArcadeAPI.ShadersRoute.list_shaders 'Lists the shipped shaders'
+        Backend.ClientAPI.ConfigurationsPageRoute.list_shaders -> Backend.ArcadeAPI.ShadersRoute.list_shader_presets 'Lists the user\'s shader presets'
+        Frontend.WebApp.ConfigurationsPage -> Frontend.WebApp.ShaderPresetModal 'Makes a preset from a shader'
+        Frontend.WebApp.ShaderPresetModal -> Backend.ClientAPI.ConfigurationsPageRoute.get_shader 'Show the parameters of a shipped shader, each with its range, step and default'
+        Backend.ClientAPI.ConfigurationsPageRoute.get_shader -> Backend.ArcadeAPI.ShadersRoute.get_shader 'Reads the parameters of the shader'
+        Frontend.WebApp.ShaderPresetModal -> Backend.ClientAPI.ConfigurationsPageRoute.create_shader_preset 'Create a shader preset from a shipped shader, with a name and the parameter values the user changed'
+        Backend.ClientAPI.ConfigurationsPageRoute.create_shader_preset -> Backend.ArcadeAPI.ShadersRoute.create_shader_preset 'Creates the preset'
+        Frontend.WebApp.EmulatorDetailsPage -> Frontend.WebApp.EmulatorConfigurationModal 'Adds an emulator configuration'
+        Frontend.WebApp.EmulatorConfigurationModal -> Backend.ClientAPI.EmulatorPagesRoute.list_emulator_configuration_settings 'List the fixed set of settings the emulator\'s definition offers, with the allowed values and default of each'
+        Backend.ClientAPI.EmulatorPagesRoute.list_emulator_configuration_settings -> Backend.ArcadeAPI.EmulatorsRoute.get_emulator 'Reads the fixed set of settings of the emulator'
+        Frontend.WebApp.EmulatorConfigurationModal -> Backend.ClientAPI.EmulatorPagesRoute.create_emulator_configuration 'Create emulator configuration'
+        Backend.ClientAPI.EmulatorPagesRoute.create_emulator_configuration -> Backend.ArcadeAPI.EmulatorsRoute.create_emulator_configuration 'Creates the configuration'
+    }
+
+}

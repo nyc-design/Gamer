@@ -1,12 +1,62 @@
 views {
 
-    view arcadeApi of Backend.ArcadeAPI {
+    view arcadeAPI of Backend.ArcadeAPI {
         title 'API: Arcade API'
-        description 'Client-facing session routes, the agent-facing Arcade Route, and the session WebDAV.'
+        description 'The routes of the Arcade API, who calls them and what they reach.'
 
-        include Backend.ArcadeAPI, Backend.ArcadeAPI.*
+        include Backend.ArcadeAPI.*
         include * -> Backend.ArcadeAPI.*, Backend.ArcadeAPI.* -> *
-        include Database.ArcadeDatabase, Database.ArcadeDatabase.*
+        include Database.ArcadeDatabase.*
+    }
+
+    view arcadeAPIArcadesRoute of Backend.ArcadeAPI.ArcadesRoute {
+        title 'API: Arcade API, Arcades Route endpoints'
+        include *
+    }
+
+    view arcadeAPIAgentRoute of Backend.ArcadeAPI.AgentRoute {
+        title 'API: Arcade API, Agent Route endpoints'
+        include *
+    }
+
+    view arcadeAPISessionsRoute of Backend.ArcadeAPI.SessionsRoute {
+        title 'API: Arcade API, Sessions Route endpoints'
+        include *
+    }
+
+    view arcadeAPIEmulatorsRoute of Backend.ArcadeAPI.EmulatorsRoute {
+        title 'API: Arcade API, Emulators Route endpoints'
+        include *
+    }
+
+    view arcadeAPIFirmwareRoute of Backend.ArcadeAPI.FirmwareRoute {
+        title 'API: Arcade API, Firmware Route endpoints'
+        include *
+    }
+
+    view arcadeAPIToolsRoute of Backend.ArcadeAPI.ToolsRoute {
+        title 'API: Arcade API, Tools Route endpoints'
+        include *
+    }
+
+    view arcadeAPIControllerMappingsRoute of Backend.ArcadeAPI.ControllerMappingsRoute {
+        title 'API: Arcade API, Controller Mappings Route endpoints'
+        include *
+    }
+
+    view arcadeAPIHotkeyProfilesRoute of Backend.ArcadeAPI.HotkeyProfilesRoute {
+        title 'API: Arcade API, Hotkey Profiles Route endpoints'
+        include *
+    }
+
+    view arcadeAPIShadersRoute of Backend.ArcadeAPI.ShadersRoute {
+        title 'API: Arcade API, Shaders Route endpoints'
+        include *
+    }
+
+    view arcadeAPIWebDAVRoute of Backend.ArcadeAPI.WebDAVRoute {
+        title 'API: Arcade API, WebDAV Route endpoints'
+        include *
     }
 
 }
