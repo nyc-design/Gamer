@@ -17,17 +17,24 @@ class {{ name.title().replace("_", "") }}Client:
         self.transport = transport
 {% for method in methods %}
 {% set params %}{% raw %}{{% endraw %}{% for key in method.query %}"{{ key }}": {{ key }}{{ ", " if not loop.last }}{% endfor %}{% raw %}}{% endraw %}{% endset %}
-{% set call %}
-Service.{{ name.upper() }}_API, {{ 'f' if '{' in method.path }}"{{ method.path }}"
+{% set service %}Service.{{ name.upper() }}_API{% endset %}
+{% set rest %}
+{{ 'f' if '{' in method.path }}"{{ method.path }}"
 {%- if method.page_key is defined and method.page_key %}, page_key="{{ method.page_key }}"{% endif %}
 {%- if method.query and method.drop_unset %}, params={key: value for key, value in {{ params }}.items() if value is not None}
 {%- elif method.query %}, params={{ params }}{% endif %}
 {%- if method.body %}, json=TypeAdapter({{ method.body }}).dump_python(body, mode="json", exclude_unset=True){% endif %}
+{%- if method.json_part %}, data={"{{ method.json_part }}": TypeAdapter({{ method.json_part_model }}).dump_json(body, exclude_unset=True).decode()}{% endif %}
+{%- if method.files %}, files={name: part.as_httpx() for name, part in {{ "{" }}{% for key in method.files %}"{{ key }}": {{ key }}{{ ", " if not loop.last }}{% endfor %}{{ "}" }}.items() if part is not None}{% endif %}
 , on_behalf_of=on_behalf_of
 {%- if method.idempotent %}, idempotency_key=idempotency_key{% endif %}
 {% endset %}
+{% set call %}{{ service }}, {{ rest | trim }}{% endset %}
 
 
+{% if method.returns_file %}
+    @asynccontextmanager
+{% endif %}
     async def {{ method.name }}(self, {{ method.arguments | join(", ") }}) -> {{ method.returns }}:
         """``{{ method.route }}``{{ ", every page" if method.page_key is defined }}{{ ": " ~ method.doc if method.doc }}
 {{- '"""' if '\n' not in method.doc else '\n        """' }}
@@ -36,6 +43,10 @@ Service.{{ name.upper() }}_API, {{ 'f' if '{' in method.path }}"{{ method.path }
         items = await self.transport.get_all_pages({{ call | trim }})
 
         return TypeAdapter({{ method.returns }}).validate_python(items)
+    {% elif method.returns_file %}
+        # The body is not read yet, so the caller can pass a large file on without holding it in memory.
+        async with self.transport.stream({{ service }}, "{{ method.verb | upper }}", {{ rest | trim }}) as response:
+            yield response
     {% elif method.returns == "None" %}
         await self.transport.{{ method.verb }}({{ call | trim }})
     {% else %}

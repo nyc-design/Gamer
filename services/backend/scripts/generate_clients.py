@@ -24,6 +24,12 @@ client gets one method:
 A route taking ``limit`` and ``offset`` and answering with a ``Page`` (itself,
 or in one field of its model) also gets ``<name>_all_pages``.
 
+A route that takes a file is one multipart request (``gamer_shared.http.files``).
+Its method takes the request model as ``body`` and each ``UploadFile`` as a
+``FilePart``. A route declared with ``FILE_RESPONSE`` answers with bytes, so its
+method is an async context manager that yields the ``httpx.Response`` before
+the body is read.
+
 A route declared with ``openapi_extra=NO_GENERATED_CLIENT`` (from
 ``gamer_shared.clients``) gets no method, and its models need not be in the
 contracts module. That is for a route no Gamer service calls, such as the
@@ -44,6 +50,7 @@ from pathlib import Path
 from typing import Any
 
 from gamer_shared.clients import NO_GENERATED_CLIENT
+from gamer_shared.http.files import FILE_MEDIA_TYPE, JSON_PART_MODEL_KEY
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 BACKEND = Path(__file__).resolve().parents[1]
@@ -59,6 +66,8 @@ PRIMITIVES = {
     "null": "None",
 }
 PAGE_PARAMS = {"limit", "offset"}
+# The standard library packages a client can import from, whose imports are written first.
+STANDARD_LIBRARY = {"collections", "contextlib", "typing"}
 # The key a route sets to False in its OpenAPI operation to be left out.
 (CLIENT_FLAG,) = NO_GENERATED_CLIENT
 ZITADEL_SETTINGS = (
@@ -146,20 +155,24 @@ class Schema:
                 optional.append(f"{parameter['name']}: {annotation} = {default!r}")
 
         body = _json_schema(operation.get("requestBody", {}))
-        returned = _json_schema(
-            next(
-                (
-                    response
-                    for code, response in operation.get("responses", {}).items()
-                    if code.startswith("2")
-                ),
-                {},
-            )
+        succeeded = next(
+            (
+                response
+                for code, response in operation.get("responses", {}).items()
+                if code.startswith("2")
+            ),
+            {},
         )
+        returned = _json_schema(succeeded)
+        returns_file = FILE_MEDIA_TYPE in succeeded.get("content", {})
         returns = self.type_of(returned) if returned is not None else "None"
 
         if body is not None:
             required.append(f"body: {self.type_of(body)}")
+
+        form = self.form_of(operation)
+        required += form["required"]
+        optional += form["optional"]
 
         method = {
             "name": operation["operationId"],
@@ -176,11 +189,21 @@ class Schema:
             # httpx would send an unset parameter as an empty string.
             "drop_unset": nullable,
             "body": self.type_of(body) if body is not None else None,
-            "returns": returns,
+            # A multipart request: the model sent as JSON in one form field, and the files.
+            "json_part": form["json_part"],
+            "json_part_model": form["json_part_model"],
+            "files": form["files"],
+            "returns": "AsyncIterator[httpx.Response]" if returns_file else returns,
+            "returns_file": returns_file,
             # A single contract model validates itself; anything else needs an adapter.
             "is_model": hasattr(self.contracts, returns),
             "idempotent": verb != "get",
         }
+
+        if returns_file and (body is not None or form["files"] or form["json_part"]):
+            raise SystemExit(
+                f"{self.name}-api: {method['route']} answers with a file and takes a body, which the client generator does not support"
+            )
 
         if verb != "get" or not PAGE_PARAMS <= set(query) or returned is None:
             return [method]
@@ -203,6 +226,59 @@ class Schema:
         }
 
         return [method, every_page]
+
+    def form_of(self, operation: dict[str, Any]) -> dict[str, Any]:
+        """The method arguments of a multipart request body, and what the method sends for them.
+
+        Returns empty lists and ``None`` names for an operation that takes no multipart body.
+        """
+
+        form: dict[str, Any] = {
+            "required": [],
+            "optional": [],
+            "json_part": None,
+            "json_part_model": None,
+            "files": [],
+        }
+        schema = (
+            operation.get("requestBody", {})
+            .get("content", {})
+            .get("multipart/form-data", {})
+            .get("schema")
+        )
+
+        if schema is None:
+            return form
+
+        if ref := schema.get("$ref"):
+            schema = self.components[ref.rsplit("/", 1)[-1]]
+
+        for field, field_schema in schema.get("properties", {}).items():
+            is_required = field in schema.get("required", [])
+            options = field_schema.get("anyOf", [field_schema])
+
+            if model := field_schema.get(JSON_PART_MODEL_KEY):
+                if not hasattr(self.contracts, model) or not is_required:
+                    raise SystemExit(
+                        f"{self.name}-api: the JSON part of {operation['operationId']} must be a required model of contracts/{self.name}_contracts.py, and {model} is not"
+                    )
+
+                form["json_part"], form["json_part_model"] = field, model
+                # The model comes before the files, wherever FastAPI lists its field.
+                form["required"].insert(0, f"body: {model}")
+            elif any(option.get("format") == "binary" for option in options):
+                form["files"].append(field)
+
+                if is_required:
+                    form["required"].append(f"{field}: FilePart")
+                else:
+                    form["optional"].append(f"{field}: FilePart | None = None")
+            else:
+                raise SystemExit(
+                    f"{self.name}-api: the form field {field} of {operation['operationId']} is neither a file nor a JsonPart, which the client generator does not support"
+                )
+
+        return form
 
     def page_of(self, schema: dict[str, Any]) -> tuple[str | None, str | None]:
         """Where a response keeps its ``Page`` (``None`` for the whole body) and the item type."""
@@ -263,7 +339,13 @@ def render(name: str, document: dict[str, Any]) -> str | None:
         and model != "Page"
     )
     imports = [
+        "from collections.abc import AsyncIterator" if "AsyncIterator[" in body else "",
+        "from contextlib import asynccontextmanager"
+        if "@asynccontextmanager" in body
+        else "",
         "from typing import Any" if re.search(r"\bAny\b", body) else "",
+        "import httpx" if "httpx.Response" in body else "",
+        "from gamer_shared.http.files import FilePart" if "FilePart" in body else "",
         "from pydantic import TypeAdapter" if "TypeAdapter(" in body else "",
         f"from gamer_shared.contracts.{name}_contracts import {', '.join(contracts)}"
         if contracts
@@ -280,7 +362,10 @@ def render(name: str, document: dict[str, Any]) -> str | None:
         "\n".join(
             sorted(
                 filter(None, imports),
-                key=lambda line: (not line.startswith("from typing"), line),
+                key=lambda line: (
+                    line.split()[1].split(".")[0] not in STANDARD_LIBRARY,
+                    line,
+                ),
             )
         ),
     )
