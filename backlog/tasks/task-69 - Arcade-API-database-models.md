@@ -1,9 +1,11 @@
 ---
 id: TASK-69
 title: 'Arcade API: database models'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@feat/arcade-api'
 created_date: '2027-01-01T23:59:35Z'
+updated_date: '2027-01-02T02:54:17Z'
 labels:
   - arcade_api
   - models
