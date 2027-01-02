@@ -17,8 +17,8 @@ The library `rommapp/argosy-sigil`. It turns the save files an emulator writes i
 ### Saves Route
 - DEP(Sigil, #Saves: POST /slots, #SaveSlot, #SaveVersion, #library): Read an imported save file, recognise its format and turn it into the first version of a new slot
 - DEP(Sigil, #Saves: POST /slots/{slot_id}/saves, #SaveVersion, #library): Turn the files of the uploaded archive into one save unit, and compute the content hash that shows whether anything changed since the previous save
-- DEP(Sigil, #Saves: POST /checkouts, #SaveVersion, #SaveLease, #library): Turn the current version into the files of the requested emulator, at their paths under that emulator's save root, and name the paths the emulator saves to
-- DEP(Sigil, #Saves: GET /versions/{version_id}/export, #SaveVersion, #library): Convert a save version into the files of the emulator the user chose for the download
+- DEP(Sigil, #Saves: POST /checkouts, #SaveVersion, #SaveLease, #library): Name the paths the requested emulator saves to, under that emulator's save root
+- DEP(Sigil, #Saves: GET /versions/{version_id}/export, #SaveVersion, #library): Convert a save version into the files of the emulator named in the request, at their paths under that emulator's save root
 
 ## Ludusavi Manifest
 

@@ -10,5 +10,5 @@
     }
   },
   "forwardPorts": [],
-  "postCreateCommand": ""
+  "postCreateCommand": "uv sync --all-packages --frozen"
 }
