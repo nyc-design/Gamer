@@ -4,11 +4,16 @@ title: 'Arcade API: contracts'
 status: To Do
 assignee: []
 created_date: '2027-01-01T23:59:35Z'
+updated_date: '2027-01-02T02:15:27Z'
 labels:
   - arcade_api
   - contracts
 dependencies:
   - TASK-69
+  - TASK-21
+  - TASK-48
+  - TASK-2
+  - TASK-11
 references:
   - services/backend/gamer_shared/src/gamer_shared/contracts/arcade_contracts/
   - services/backend/arcade_api/app/models/contracts/agent_contracts.py
