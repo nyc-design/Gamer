@@ -21,7 +21,7 @@ model {
 
             collection Emulators {
                 title 'emulators'
-                description 'An emulator or a runner from a shipped definition, with its releases, packages and actions.'
+                description 'What one user added to a shipped emulator or runner: releases with their packages, own actions and defaults. The definition itself is loaded from files and not stored.'
             }
 
             collection EmulatorConfigurations {
@@ -61,7 +61,7 @@ model {
 
             collection Tools {
                 title 'tools'
-                description 'A tool that runs next to the emulator, shipped or created by the user, with its releases, packages, actions and options.'
+                description 'A tool a user created, with its releases, packages, actions and options, or the releases a user added to a tool Gamer ships.'
             }
         }
     }
