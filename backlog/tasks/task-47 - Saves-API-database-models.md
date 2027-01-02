@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@feat/saves-api'
 created_date: '2027-01-01T23:59:27Z'
-updated_date: '2027-01-02T02:55:22Z'
+updated_date: '2027-01-02T02:58:46Z'
 labels:
   - saves_api
   - models
@@ -29,3 +29,13 @@ The classes in `services/backend/saves_api/app/models/database_models.py` are em
 - [ ] #3 The collections in `.likec4/models/database/` have the same names and descriptions as the classes
 - [ ] #4 The user has agreed to the models
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Take the fields from the CAP lines of saves-api-capabilities.md, docs/api-conventions.md rules 15 and 16, and the user's decisions of 2026-12-19 to 2027-01-01.
+2. Fill in SaveSlot, SaveVersion, SaveLease and Capture in services/backend/saves_api/app/models/database_models.py, with the embedded models SlotCheckout and SaveFile. Every field gets a type, a description and its Written by and Read by lines. Each class docstring names the identifier and the indexes.
+3. Keep the first docstring line of each class equal to its collection's description in .likec4/models/database/saves-database.c4.
+4. Run ruff, the service's tests and likec4 validate, push feat/saves-api and open the service's draft pull request.
+5. Show the user the models with the open questions and wait for agreement.
+<!-- SECTION:PLAN:END -->
