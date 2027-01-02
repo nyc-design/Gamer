@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@feat/storage-api'
 created_date: '2027-01-01T23:59:14Z'
-updated_date: '2027-01-02T03:08:31Z'
+updated_date: '2027-01-02T08:31:44Z'
 labels:
   - storage_api
   - models
@@ -47,4 +47,6 @@ The classes in `services/backend/storage_api/app/models/database_models.py` are 
 This chat in the Gamer-Agents workspace owns the task. The claim of 2027-01-02 02:58 UTC came from an agent the user started by mistake in another workspace and then stopped; that agent pushed no branch.
 
 The fields are committed to feat/storage-api and are in draft pull request 39. ruff and the service's 9 tests pass. The LikeC4 collection storage_files needed no change, because its name and description already match StorageFile. Waiting for the user's agreement to the models, and to five proposals: Gamer's own storage as a fourth kind of location, a move that keeps file_id, the caller choosing the path, no field for what a file is for, and no content hash.
+
+Rebased feat/storage-api onto main after pull requests 40 and 41, and added nine StorageFile sample records to services/backend/storage_api/tests/samples.py, in the collection storage_files. test_example_database stores them in example_storage_api. The user and connection identifiers (user-ash, connection-ash-google-drive, connection-ash-real-debrid) are defined there until the Credentials API has samples.
 <!-- SECTION:NOTES:END -->
