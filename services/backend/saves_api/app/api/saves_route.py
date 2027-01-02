@@ -1,9 +1,11 @@
 """Saves Route of the Saves API: Save slots, the checkout that leases a slot to a session, save uploads, branches and versions. A branch identifier is written once per version, and restoring an older version copies it into a new branch.
 
-Every endpoint is a stub that answers 501 and has no auth dependency yet. Its contracts have their fields, except that the endpoints that carry a file do not take or return the file yet.
+Every endpoint is a stub that answers 501 and has no auth dependency yet. An endpoint that takes a save is one multipart request, with its request model as JSON in the form field `request` and the save as `file`. `export_version` answers with the save's bytes.
 """
 
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, Response, UploadFile
 from gamer_shared.contracts.saves_contracts.saves_contracts import (
     CreateBranchRequest,
     CreateBranchResponse,
@@ -13,7 +15,7 @@ from gamer_shared.contracts.saves_contracts.saves_contracts import (
     CreateSlotResponse,
     CreateSlotSaveRequest,
     CreateSlotSaveResponse,
-    ExportVersionResponse,
+    ExportVersionQuery,
     GetSlotResponse,
     ListSlotsResponse,
     ListVersionsResponse,
@@ -24,6 +26,7 @@ from gamer_shared.contracts.saves_contracts.saves_contracts import (
     UpdateVersionRequest,
     UpdateVersionResponse,
 )
+from gamer_shared.http.files import FILE_RESPONSE, JsonPart
 from gamer_shared.pagination import PageQuery
 
 router = APIRouter(prefix="/api", tags=["saves-route"])
@@ -44,7 +47,10 @@ async def list_slots(
 
 # STUB: create_slot
 @router.post("/slots")
-async def create_slot(body: CreateSlotRequest) -> CreateSlotResponse:
+async def create_slot(
+    body: Annotated[CreateSlotRequest, JsonPart(CreateSlotRequest)],
+    file: UploadFile | None = None,
+) -> CreateSlotResponse:
     """Stub for `POST /slots`.
 
     Client API: Create an empty save slot, with a clock mode and a console clock for its first session when the user chose them
@@ -94,7 +100,9 @@ async def delete_slot(slot_id: str) -> None:
 # STUB: create_slot_save
 @router.post("/slots/{slot_id}/saves")
 async def create_slot_save(
-    slot_id: str, body: CreateSlotSaveRequest
+    slot_id: str,
+    body: Annotated[CreateSlotSaveRequest, JsonPart(CreateSlotSaveRequest)],
+    file: UploadFile,
 ) -> CreateSlotSaveResponse:
     """Stub for `POST /slots/{slot_id}/saves`.
 
@@ -191,8 +199,10 @@ async def update_version(
 
 
 # STUB: export_version
-@router.get("/versions/{version_id}/export")
-async def export_version(version_id: str) -> ExportVersionResponse:
+@router.get("/versions/{version_id}/export", **FILE_RESPONSE)
+async def export_version(
+    version_id: str, query: Annotated[ExportVersionQuery, Query()]
+) -> Response:
     """Stub for `GET /versions/{version_id}/export`.
 
     Client API: Download a save version as it is stored, or converted for a chosen emulator as one raw file or one archive with paths relative to the save root

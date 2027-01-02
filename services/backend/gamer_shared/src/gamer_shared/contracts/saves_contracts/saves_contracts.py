@@ -89,7 +89,10 @@ class EmulatorTarget(BaseModel):
 
 
 class SaveUpload(BaseModel):
-    """What a caller says about a save it sends. The save itself is one raw file or one archive with paths relative to the save root."""
+    """What a caller says about a save it sends.
+
+    The save itself is the file of the same multipart request: one raw file or one archive with paths relative to the save root. Sigil reads the file's name as a hint, so the caller sends the name the emulator gave it.
+    """
 
     client: str = Field(
         description="The client the save comes from, such as 'gamer-arcade', 'gamer-web' or the name of a RomM client."
@@ -223,7 +226,7 @@ class ListSlotsResponse(BaseModel):
 class CreateSlotRequest(BaseModel):
     """What `create_slot` takes as its body.
 
-    The slot starts empty unless `upload` or `copy_from_branch_id` is given. At most one of the two is allowed.
+    The slot starts empty unless `upload` or `copy_from_branch_id` is given. At most one of the two is allowed. The request is multipart, and the file is sent exactly when `upload` is given.
     """
 
     game_id: str = Field(description="The Games API's identifier of the game.")
@@ -317,7 +320,7 @@ class UpdateSlotResponse(BaseModel):
 
 
 class CreateSlotSaveRequest(SaveUpload):
-    """What `create_slot_save` takes as its body: what the caller says about the save it sends."""
+    """What `create_slot_save` takes as its body: what the caller says about the save in the file of the same multipart request."""
 
     lease_id: str | None = Field(
         default=None,
@@ -438,5 +441,44 @@ class UpdateVersionResponse(BaseModel):
 # GET /versions/{version_id}/export
 
 
-class ExportVersionResponse(BaseModel):
-    """What `export_version` returns. It has no fields until it is decided how a file travels."""
+class ExportVersionQuery(BaseModel):
+    """The query parameters of `export_version`. The endpoint answers with the file's bytes, so it has no response model.
+
+    They are the fields of `EmulatorTarget` written flat, because a query string holds no nested values. Without `emulator`, the version is sent as it is stored.
+    """
+
+    emulator: str | None = Field(
+        default=None,
+        description="The emulator to convert the save for, as Sigil names it. Leave it out to get the save as it is stored.",
+    )
+    core: str | None = Field(
+        default=None,
+        description="The libretro core, when the emulator is RetroArch.",
+    )
+    option: list[str] | None = Field(
+        default=None,
+        description="Emulator options that change the shape of a save, each written as 'name=value' and given once per option, as RomM's `option` parameter.",
+    )
+    profile: str | None = Field(
+        default=None,
+        description="The emulator's user profile to place the save under, such as a Switch profile identifier.",
+    )
+    rom_file_name: str | None = Field(
+        default=None, description="`RomFacts.file_name` of the release."
+    )
+    rom_title_id: str | None = Field(
+        default=None, description="`RomFacts.title_id` of the release."
+    )
+    rom_save_id: str | None = Field(
+        default=None, description="`RomFacts.save_id` of the release."
+    )
+    rom_features: int | None = Field(
+        default=None, description="`RomFacts.features` of the release."
+    )
+    rom_game_id: list[str] | None = Field(
+        default=None,
+        description="`RomFacts.game_ids` of the release, given once per identifier.",
+    )
+    rom_steam_app_id: str | None = Field(
+        default=None, description="`RomFacts.steam_app_id` of the release."
+    )

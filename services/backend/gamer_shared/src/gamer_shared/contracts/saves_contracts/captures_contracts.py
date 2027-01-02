@@ -53,7 +53,7 @@ class ListCapturesResponse(BaseModel):
 
 
 class CreateCaptureRequest(BaseModel):
-    """What `create_capture` takes as its body: what the caller says about the file it sends."""
+    """What `create_capture` takes as its body: what the caller says about the file of the same multipart request."""
 
     slot_id: str = Field(
         description="The save slot of the session that made the capture."

@@ -1,9 +1,11 @@
 """Captures Route of the Saves API: Screenshots and video clips of play. A capture belongs to a save slot and is kept whether or not its session added a save version.
 
-Every endpoint is a stub that answers 501 and has no auth dependency yet. Its contracts have their fields, except that `create_capture` does not take the file yet.
+Every endpoint is a stub that answers 501 and has no auth dependency yet. `create_capture` is one multipart request, with its request model as JSON in the form field `request` and the capture as `file`.
 """
 
-from fastapi import APIRouter, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, UploadFile
 from gamer_shared.contracts.saves_contracts.captures_contracts import (
     CreateCaptureRequest,
     CreateCaptureResponse,
@@ -12,6 +14,7 @@ from gamer_shared.contracts.saves_contracts.captures_contracts import (
     UpdateCaptureRequest,
     UpdateCaptureResponse,
 )
+from gamer_shared.http.files import JsonPart
 from gamer_shared.pagination import PageQuery
 
 router = APIRouter(prefix="/api/captures", tags=["captures-route"])
@@ -31,7 +34,10 @@ async def list_captures(
 
 # STUB: create_capture
 @router.post("")
-async def create_capture(body: CreateCaptureRequest) -> CreateCaptureResponse:
+async def create_capture(
+    body: Annotated[CreateCaptureRequest, JsonPart(CreateCaptureRequest)],
+    file: UploadFile,
+) -> CreateCaptureResponse:
     """Stub for `POST /captures`.
 
     Arcade API: Add a capture for the session's save slot
