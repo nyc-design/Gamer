@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@feat/saves-api'
 created_date: '2027-01-01T23:59:28Z'
-updated_date: '2027-01-02T18:19:27Z'
+updated_date: '2027-01-02T18:28:07Z'
 labels:
   - saves_api
   - contracts
@@ -44,4 +44,6 @@ The request and response classes of the Saves API's endpoints are empty stubs, n
 2027-01-02: RomFacts is a request contract now, used by create_checkout, create_slot_save and export_version. create_checkout takes whether the client can set the clock and returns the console clock to start at, and returns no archive link. create_slot_save takes client, console clock and seconds played.
 
 2027-01-02: Fields written on feat/saves-api (pull request 37). Started at the user's request although TASK-2 (Storage API contracts) is not done, so ResolveCaptureResponse (url, expires_at) is provisional. Waiting for the user's agreement, and for the decision on how a file travels for create_slot, create_slot_save, create_capture and export_version, which have their fields but do not carry the file yet. UpdateCheckoutRequest was removed because a renewal sends nothing.
+
+2027-01-02: The user agreed to multipart uploads and a byte response for export_version. Pull request 45 adds JsonPart, FILE_RESPONSE and FilePart to gamer_shared and teaches the client generator both shapes; feat/saves-api contains its branch. create_slot, create_slot_save and create_capture take the request model as JSON in the form field request plus the file, and export_version takes ExportVersionQuery and answers with bytes, so ExportVersionResponse is removed. The user will review the contracts next.
 <!-- SECTION:NOTES:END -->
